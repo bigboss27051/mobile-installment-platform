@@ -115,7 +115,11 @@ export function ShopSetupPage({
         <Section>
           <Alert tone="info">{t('shopSetup.ready')}</Alert>
           {savedAt ? <p>{t('shopSetup.completedAt', { at: savedAt })}</p> : null}
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={MIP_STACK.actions} flexWrap="wrap">
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={MIP_STACK.actions}
+            sx={{ flexWrap: 'wrap' }}
+          >
             <Button type="button" variant="primary" onClick={onOpenEnroll}>
               {t('shopSetup.goEnroll')}
             </Button>
