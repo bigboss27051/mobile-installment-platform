@@ -59,16 +59,7 @@ class LabProvisioningActivity : AppCompatActivity() {
         }
 
         fun readAdminExtras(extras: Bundle?): Map<String, String?> {
-            val bundle = extras?.getBundle(DevicePolicyManager.EXTRA_PROVISIONING_ADMIN_EXTRAS_BUNDLE)
-                ?: extras
-            if (bundle == null) {
-                return emptyMap()
-            }
-            return mapOf(
-                EnrollmentExtras.SESSION_KEY to bundle.getString(EnrollmentExtras.SESSION_KEY),
-                EnrollmentExtras.TOKEN_KEY to bundle.getString(EnrollmentExtras.TOKEN_KEY),
-                EnrollmentExtras.ENDPOINT_KEY to bundle.getString(EnrollmentExtras.ENDPOINT_KEY),
-            )
+            return EnrollmentAdminExtrasReader.fromIntentExtras(extras)
         }
     }
 }

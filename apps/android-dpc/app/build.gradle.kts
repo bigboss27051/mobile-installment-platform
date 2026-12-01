@@ -33,15 +33,15 @@ android {
     productFlavors {
         create("lab") {
             dimension = "channel"
-            versionCode = 26
-            versionName = "0.1.26-lab"
+            versionCode = 27
+            versionName = "0.1.27-lab"
             buildConfigField("String", "API_BASE_URL", "\"$labApiBaseUrl\"")
             buildConfigField("boolean", "ALLOW_DEVELOPER_MODE", "true")
         }
         create("shop") {
             dimension = "channel"
-            versionCode = 20
-            versionName = "0.2.0-shop"
+            versionCode = 21
+            versionName = "0.2.1-shop"
             buildConfigField("String", "API_BASE_URL", "\"$shopApiBaseUrl\"")
             buildConfigField("boolean", "ALLOW_DEVELOPER_MODE", "false")
         }
