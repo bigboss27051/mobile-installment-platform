@@ -36,7 +36,9 @@ const STAFF_PERMS: Permission[] = PERMISSIONS.filter(
     p !== 'mdmCredits.adjust',
 );
 
-const SUPER_ADMIN_PERMS: Permission[] = [...PERMISSIONS];
+const SUPER_ADMIN_PERMS: Permission[] = PERMISSIONS.filter(
+  (p) => p !== 'mdmCredits.purchase',
+);
 
 export function permissionsForRole(
   role: PlatformRole | null | undefined,
