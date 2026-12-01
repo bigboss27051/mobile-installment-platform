@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
 import Paper from '@mui/material/Paper';
@@ -30,6 +30,10 @@ import { PolicyPage } from './policy-page';
 import { ShopSetupPage } from './shop-setup-page';
 import { displayStatus } from './i18n';
 import { LanguageSwitch, useI18n } from './i18n-context';
+import {
+  readStripePublishableKey,
+  StripeEmbeddedCheckout,
+} from './stripe-embedded-checkout';
 import {
   Alert,
   Button,
@@ -1262,6 +1266,15 @@ function ContractsPage({
   const [promptPayError, setPromptPayError] = useState<string | null>(null);
   const [promptPaySubmitting, setPromptPaySubmitting] = useState(false);
   const promptPayKey = useRef(crypto.randomUUID());
+  const [collectRail, setCollectRail] = useState<'promptpay' | 'card'>('promptpay');
+  const [cardClientSecret, setCardClientSecret] = useState<string | null>(null);
+  const [cardIntentId, setCardIntentId] = useState<string | null>(null);
+  const [cardError, setCardError] = useState<string | null>(null);
+  const [cardSubmitting, setCardSubmitting] = useState(false);
+  const cardKey = useRef(crypto.randomUUID());
+  const onCardConfirmError = useCallback((message: string) => {
+    setCardError(message);
+  }, []);
 
   async function refresh() {
     setLoading(true);
@@ -1352,6 +1365,51 @@ function ContractsPage({
       window.clearInterval(timer);
     };
   }, [promptPay?.intentId, promptPay?.status, selected?.id]);
+
+  useEffect(() => {
+    if (!cardIntentId || !selected || !cardClientSecret) {
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setInterval(() => {
+      void (async () => {
+        try {
+          const latest = await apiRequest<{ id: string; status: string }>(
+            `/api/v1/payment-intents/${cardIntentId}`,
+          );
+          if (cancelled) {
+            return;
+          }
+          if (latest.status === 'SUCCEEDED') {
+            cardKey.current = crypto.randomUUID();
+            setCardClientSecret(null);
+            setCardIntentId(null);
+            setSelected(await apiRequest(`/api/v1/contracts/${selected.id}`));
+            setCollectNotice(t('contracts.cardCheckoutSucceeded'));
+          } else if (
+            latest.status === 'FAILED' ||
+            latest.status === 'CANCELLED' ||
+            latest.status === 'EXPIRED'
+          ) {
+            cardKey.current = crypto.randomUUID();
+            setCardError(t('contracts.cardCheckoutFailed'));
+          }
+        } catch (err) {
+          if (cancelled) {
+            return;
+          }
+          setCardError(
+            paymentTransportMessage(err, t('contracts.timeout'), t('contracts.network')) ??
+              (err instanceof ApiError ? apiError(err.message) : t('common.actionFailed')),
+          );
+        }
+      })();
+    }, 3000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [cardIntentId, cardClientSecret, selected?.id]);
 
   const outstanding = selected ? contractOutstanding(selected.scheduleItems) : '0.00';
   const collectIssue = collectItem ? collectionAmountIssue(collectAmount, outstanding) : null;
@@ -1537,138 +1595,258 @@ function ContractsPage({
             </tbody>
           </Table>
           {collectNotice ? <Alert tone="success">{collectNotice}</Alert> : null}
-          <Stack
-            component="form"
-            spacing={2}
-            sx={{ maxWidth: MIP_TOKENS.formMax }}
-            onSubmit={async (event) => {
-              event.preventDefault();
-              if (promptPaySubmitting) {
-                return;
-              }
-              setPromptPaySubmitting(true);
-              setPromptPayError(null);
-              try {
-                const intent = await apiRequest<{
-                  id: string;
-                  status: string;
-                  qrPayload: unknown;
-                }>(`/api/v1/contracts/${selected.id}/payment-intents`, {
-                  method: 'POST',
-                  headers: { 'Idempotency-Key': promptPayKey.current },
-                  body: JSON.stringify({ amount }),
-                  signal: AbortSignal.timeout(20000),
-                });
-                setPromptPay({
-                  intentId: intent.id,
-                  status: intent.status,
-                  qr: intent.qrPayload,
-                });
-                if (
-                  intent.status === 'SUCCEEDED' ||
-                  intent.status === 'FAILED' ||
-                  intent.status === 'CANCELLED' ||
-                  intent.status === 'EXPIRED'
-                ) {
-                  promptPayKey.current = crypto.randomUUID();
-                }
-                if (intent.status === 'SUCCEEDED') {
-                  await reloadSelected(selected.id);
-                  setCollectNotice(t('contracts.promptPaySucceeded'));
-                }
-                onError(null);
-              } catch (err) {
-                setPromptPayError(
-                  paymentTransportMessage(err, t('contracts.timeout'), t('contracts.network')) ??
-                    (err instanceof ApiError ? apiError(err.message) : t('common.actionFailed')),
-                );
-              } finally {
-                setPromptPaySubmitting(false);
-              }
-            }}
-          >
-            <FormField label={t('contracts.amount')} htmlFor="pay-amount" required>
-              <Input
-                id="pay-amount"
-                inputMode="decimal"
-                value={amount}
-                disabled={promptPaySubmitting}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setAmount((current) => {
-                    if (current !== next) {
+          <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+            <Button
+              type="button"
+              variant={collectRail === 'promptpay' ? 'primary' : 'secondary'}
+              disabled={promptPaySubmitting || cardSubmitting}
+              onClick={() => {
+                setCollectRail('promptpay');
+                setCardError(null);
+              }}
+            >
+              {t('contracts.collectMethodPromptPay')}
+            </Button>
+            <Button
+              type="button"
+              variant={collectRail === 'card' ? 'primary' : 'secondary'}
+              disabled={promptPaySubmitting || cardSubmitting}
+              onClick={() => {
+                setCollectRail('card');
+                setPromptPayError(null);
+              }}
+            >
+              {t('contracts.collectMethodCard')}
+            </Button>
+          </Stack>
+          {collectRail === 'promptpay' ? (
+            <>
+              <Stack
+                component="form"
+                spacing={2}
+                sx={{ maxWidth: MIP_TOKENS.formMax }}
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (promptPaySubmitting) {
+                    return;
+                  }
+                  setPromptPaySubmitting(true);
+                  setPromptPayError(null);
+                  try {
+                    const intent = await apiRequest<{
+                      id: string;
+                      status: string;
+                      qrPayload: unknown;
+                    }>(`/api/v1/contracts/${selected.id}/payment-intents`, {
+                      method: 'POST',
+                      headers: { 'Idempotency-Key': promptPayKey.current },
+                      body: JSON.stringify({ amount }),
+                      signal: AbortSignal.timeout(20000),
+                    });
+                    setPromptPay({
+                      intentId: intent.id,
+                      status: intent.status,
+                      qr: intent.qrPayload,
+                    });
+                    if (
+                      intent.status === 'SUCCEEDED' ||
+                      intent.status === 'FAILED' ||
+                      intent.status === 'CANCELLED' ||
+                      intent.status === 'EXPIRED'
+                    ) {
                       promptPayKey.current = crypto.randomUUID();
                     }
-                    return next;
-                  });
+                    if (intent.status === 'SUCCEEDED') {
+                      await reloadSelected(selected.id);
+                      setCollectNotice(t('contracts.promptPaySucceeded'));
+                    }
+                    onError(null);
+                  } catch (err) {
+                    setPromptPayError(
+                      paymentTransportMessage(err, t('contracts.timeout'), t('contracts.network')) ??
+                        (err instanceof ApiError ? apiError(err.message) : t('common.actionFailed')),
+                    );
+                  } finally {
+                    setPromptPaySubmitting(false);
+                  }
                 }}
-              />
-            </FormField>
-            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mt: 2 }}>
-              <Button
-                type="submit"
-                variant="primary"
-                loading={promptPaySubmitting}
-                disabled={selected.status !== 'ACTIVE' || promptPaySubmitting}
               >
-                {t('contracts.createIntent')}
-              </Button>
-            </Stack>
-          </Stack>
-          {promptPay ? (
-            <Alert
-              tone={
-                promptPay.status === 'SUCCEEDED'
-                  ? 'success'
-                  : promptPay.status === 'FAILED' ||
-                      promptPay.status === 'CANCELLED' ||
-                      promptPay.status === 'EXPIRED'
-                    ? 'error'
-                    : 'info'
-              }
-            >
-              {promptPay.status === 'SUCCEEDED'
-                ? t('contracts.promptPaySucceeded')
-                : promptPay.status === 'FAILED' ||
-                    promptPay.status === 'CANCELLED' ||
-                    promptPay.status === 'EXPIRED'
-                  ? t('contracts.promptPayFailed')
-                  : t('contracts.promptPayPending')}{' '}
-              {t('contracts.promptPayStatus', {
-                status: displayStatus(t, 'intent', promptPay.status),
-              })}
-            </Alert>
-          ) : null}
-          {promptPayError ? <Alert tone="error">{promptPayError}</Alert> : null}
-          {promptPay &&
-          typeof promptPay.qr === 'object' &&
-          promptPay.qr !== null &&
-          'imageUrlPng' in promptPay.qr &&
-          typeof (promptPay.qr as { imageUrlPng?: unknown }).imageUrlPng === 'string' &&
-          (promptPay.qr as { imageUrlPng: string }).imageUrlPng ? (
-            <Stack spacing={1}>
-              <img
-                src={(promptPay.qr as { imageUrlPng: string }).imageUrlPng}
-                alt="PromptPay QR"
-                width={240}
-                height={240}
-              />
-              {'hostedInstructionsUrl' in promptPay.qr &&
-              typeof (promptPay.qr as { hostedInstructionsUrl?: unknown }).hostedInstructionsUrl ===
-                'string' &&
-              (promptPay.qr as { hostedInstructionsUrl: string }).hostedInstructionsUrl ? (
-                <a
-                  href={(promptPay.qr as { hostedInstructionsUrl: string }).hostedInstructionsUrl}
-                  target="_blank"
-                  rel="noreferrer"
+                <FormField label={t('contracts.amount')} htmlFor="pay-amount" required>
+                  <Input
+                    id="pay-amount"
+                    inputMode="decimal"
+                    value={amount}
+                    disabled={promptPaySubmitting}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setAmount((current) => {
+                        if (current !== next) {
+                          promptPayKey.current = crypto.randomUUID();
+                        }
+                        return next;
+                      });
+                    }}
+                  />
+                </FormField>
+                <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mt: 2 }}>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={promptPaySubmitting}
+                    disabled={selected.status !== 'ACTIVE' || promptPaySubmitting}
+                  >
+                    {t('contracts.createIntent')}
+                  </Button>
+                </Stack>
+              </Stack>
+              {promptPay ? (
+                <Alert
+                  tone={
+                    promptPay.status === 'SUCCEEDED'
+                      ? 'success'
+                      : promptPay.status === 'FAILED' ||
+                          promptPay.status === 'CANCELLED' ||
+                          promptPay.status === 'EXPIRED'
+                        ? 'error'
+                        : 'info'
+                  }
                 >
-                  {(promptPay.qr as { hostedInstructionsUrl: string }).hostedInstructionsUrl}
-                </a>
+                  {promptPay.status === 'SUCCEEDED'
+                    ? t('contracts.promptPaySucceeded')
+                    : promptPay.status === 'FAILED' ||
+                        promptPay.status === 'CANCELLED' ||
+                        promptPay.status === 'EXPIRED'
+                      ? t('contracts.promptPayFailed')
+                      : t('contracts.promptPayPending')}{' '}
+                  {t('contracts.promptPayStatus', {
+                    status: displayStatus(t, 'intent', promptPay.status),
+                  })}
+                </Alert>
               ) : null}
+              {promptPayError ? <Alert tone="error">{promptPayError}</Alert> : null}
+              {promptPay &&
+              typeof promptPay.qr === 'object' &&
+              promptPay.qr !== null &&
+              'imageUrlPng' in promptPay.qr &&
+              typeof (promptPay.qr as { imageUrlPng?: unknown }).imageUrlPng === 'string' &&
+              (promptPay.qr as { imageUrlPng: string }).imageUrlPng ? (
+                <Stack spacing={1}>
+                  <img
+                    src={(promptPay.qr as { imageUrlPng: string }).imageUrlPng}
+                    alt="PromptPay QR"
+                    width={240}
+                    height={240}
+                  />
+                  {'hostedInstructionsUrl' in promptPay.qr &&
+                  typeof (promptPay.qr as { hostedInstructionsUrl?: unknown })
+                    .hostedInstructionsUrl === 'string' &&
+                  (promptPay.qr as { hostedInstructionsUrl: string }).hostedInstructionsUrl ? (
+                    <a
+                      href={
+                        (promptPay.qr as { hostedInstructionsUrl: string }).hostedInstructionsUrl
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {(promptPay.qr as { hostedInstructionsUrl: string }).hostedInstructionsUrl}
+                    </a>
+                  ) : null}
+                </Stack>
+              ) : promptPay?.qr ? (
+                <pre className="mip-pre">{JSON.stringify(promptPay.qr, null, 2)}</pre>
+              ) : null}
+            </>
+          ) : (
+            <Stack spacing={2} sx={{ maxWidth: MIP_TOKENS.formMax }}>
+              <Stack
+                component="form"
+                spacing={2}
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (cardSubmitting) {
+                    return;
+                  }
+                  const publishableKey = readStripePublishableKey();
+                  if (!publishableKey) {
+                    setCardError(t('contracts.stripeKeyMissing'));
+                    return;
+                  }
+                  setCardSubmitting(true);
+                  setCardError(null);
+                  setCardClientSecret(null);
+                  setCardIntentId(null);
+                  try {
+                    const session = await apiRequest<{
+                      id: string;
+                      status: string;
+                      client_secret: string;
+                      clientSecret?: string;
+                    }>(`/api/v1/contracts/${selected.id}/checkout-sessions`, {
+                      method: 'POST',
+                      headers: { 'Idempotency-Key': cardKey.current },
+                      body: JSON.stringify({ amount }),
+                      signal: AbortSignal.timeout(20000),
+                    });
+                    const secret = session.client_secret || session.clientSecret;
+                    if (!secret) {
+                      throw new Error('Missing client_secret');
+                    }
+                    setCardIntentId(session.id);
+                    setCardClientSecret(secret);
+                    onError(null);
+                  } catch (err) {
+                    setCardError(
+                      paymentTransportMessage(err, t('contracts.timeout'), t('contracts.network')) ??
+                        (err instanceof ApiError
+                          ? apiError(err.message)
+                          : t('contracts.cardCheckoutFailed')),
+                    );
+                  } finally {
+                    setCardSubmitting(false);
+                  }
+                }}
+              >
+                <FormField label={t('contracts.amount')} htmlFor="card-pay-amount" required>
+                  <Input
+                    id="card-pay-amount"
+                    inputMode="decimal"
+                    value={amount}
+                    disabled={cardSubmitting}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setAmount((current) => {
+                        if (current !== next) {
+                          cardKey.current = crypto.randomUUID();
+                          setCardClientSecret(null);
+                          setCardIntentId(null);
+                        }
+                        return next;
+                      });
+                    }}
+                  />
+                </FormField>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  loading={cardSubmitting}
+                  disabled={selected.status !== 'ACTIVE' || cardSubmitting}
+                >
+                  {t('contracts.startCardCheckout')}
+                </Button>
+              </Stack>
+              {cardClientSecret && readStripePublishableKey() ? (
+                <>
+                  <Alert tone="info">{t('contracts.cardCheckoutPending')}</Alert>
+                  <StripeEmbeddedCheckout
+                    publishableKey={readStripePublishableKey()!}
+                    clientSecret={cardClientSecret}
+                    onConfirmError={onCardConfirmError}
+                  />
+                </>
+              ) : null}
+              {cardError ? <Alert tone="error">{cardError}</Alert> : null}
             </Stack>
-          ) : promptPay?.qr ? (
-            <pre className="mip-pre">{JSON.stringify(promptPay.qr, null, 2)}</pre>
-          ) : null}
+          )}
           {collectItem ? (
             <CollectPaymentDialog
               title={t('contracts.collectTitle')}
