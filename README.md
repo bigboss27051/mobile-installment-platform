@@ -40,11 +40,14 @@ Postgres is published on **host port 5433** (container internal 5432) to avoid c
 
 ```bash
 cp .env.example .env
+# Prisma CLI reads backend/.env — point it at the repo-root env file
+ln -sfn ../.env backend/.env
 docker compose up -d
 docker compose ps   # postgres should be healthy on 5433, redis on 6379
 corepack enable
 pnpm install
-pnpm --filter @mip/backend exec prisma migrate dev
+pnpm --filter @mip/backend exec prisma migrate deploy
+# (or migrate dev while iterating on schema)
 pnpm --filter @mip/backend start:dev
 ```
 
