@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { MdmCreditWalletService } from './mdm-credit-wallet.service';
 
 @Module({
   imports: [PrismaModule],
-  providers: [],
+  providers: [MdmCreditWalletService],
   controllers: [],
-  exports: [],
+  exports: [MdmCreditWalletService],
 })
 export class MdmCreditsModule {}
