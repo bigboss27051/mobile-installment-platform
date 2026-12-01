@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
@@ -13,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LineConfigService } from './line-config.service';
 import { LineInstallmentQueryService } from './line-installment-query.service';
 import { LineLinkingService } from './line-linking.service';
+import { LinePaySessionService } from './line-pay-session.service';
 
 type LineEvent = {
   type: string;
@@ -36,6 +38,7 @@ export class LineWebhookService {
     private readonly lineConfig: LineConfigService,
     private readonly linking: LineLinkingService,
     private readonly installmentQuery: LineInstallmentQueryService,
+    private readonly paySessions: LinePaySessionService,
     @Inject(NOTIFICATION_CHANNEL)
     private readonly channel: NotificationChannelPort,
   ) {}
@@ -147,9 +150,20 @@ export class LineWebhookService {
         await this.reply(
           accessToken,
           lineUserId,
-          'คำสั่ง: BALANCE / ยอด, NEXT / งวดถัดไป, HISTORY / ประวัติ, HELP',
+          'คำสั่ง: BALANCE / ยอด, NEXT / งวดถัดไป, HISTORY / ประวัติ, PAY / จ่าย, HELP',
         );
         return 'help';
+      }
+
+      const payMatch = /^(?:PAY|จ่าย)(?:\s+(\S+))?$/i.exec(text);
+      if (payMatch) {
+        return this.handlePayCommand({
+          tenantId,
+          customerId: link.customerId,
+          lineUserId,
+          accessToken,
+          contractRef: payMatch[1],
+        });
       }
 
       // BALANCE C000001 / ยอด C000001 / SELECT C000001
@@ -220,6 +234,66 @@ export class LineWebhookService {
     }
 
     return null;
+  }
+
+  private async handlePayCommand(params: {
+    tenantId: string;
+    customerId: string;
+    lineUserId: string;
+    accessToken: string;
+    contractRef?: string;
+  }): Promise<string> {
+    const { contracts, selected } =
+      await this.installmentQuery.summarizeForCustomer(
+        params.tenantId,
+        params.customerId,
+        params.contractRef,
+      );
+
+    if (!selected && contracts.length !== 1) {
+      const list = this.installmentQuery.formatBalanceReply(contracts);
+      await this.reply(
+        params.accessToken,
+        params.lineUserId,
+        `${list}\nส่ง PAY ตามด้วยเลขที่สัญญา เช่น PAY C000001`,
+      );
+      return 'pay_pick';
+    }
+
+    const target = selected ?? contracts[0];
+    if (!target) {
+      await this.reply(
+        params.accessToken,
+        params.lineUserId,
+        'ไม่พบสัญญาที่จ่ายได้',
+      );
+      return 'pay_empty';
+    }
+
+    try {
+      const session = await this.paySessions.create({
+        tenantId: params.tenantId,
+        customerId: params.customerId,
+        lineUserId: params.lineUserId,
+        preferredContractId: target.contractId,
+      });
+      await this.reply(
+        params.accessToken,
+        params.lineUserId,
+        `เปิดหน้าจ่ายสัญญา ${target.contractNumber}:\n${session.payUrl}`,
+      );
+      return 'pay';
+    } catch (error: unknown) {
+      if (error instanceof ServiceUnavailableException) {
+        await this.reply(
+          params.accessToken,
+          params.lineUserId,
+          'ระบบจ่ายผ่าน LINE ยังไม่พร้อม กรุณาติดต่อร้าน',
+        );
+        return 'pay_unconfigured';
+      }
+      throw error;
+    }
   }
 
   private async reply(accessToken: string, toLineUserId: string, text: string) {
