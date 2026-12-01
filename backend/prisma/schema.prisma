@@ -314,6 +314,7 @@ model Tenant {
   lineChannelConfig       LineChannelConfig?
   lineCustomerLinks       LineCustomerLink[]
   lineLinkingTokens       LineLinkingToken[]
+  linePaySessions         LinePaySession[]
   lineWebhookEvents       LineWebhookEvent[]
   lineNotificationTemplates LineNotificationTemplate[]
   lineNotificationDeliveries LineNotificationDelivery[]
@@ -411,6 +412,7 @@ model Customer {
   deviceActivations     DeviceActivation[]
   lineCustomerLinks     LineCustomerLink[]
   lineLinkingTokens     LineLinkingToken[]
+  linePaySessions       LinePaySession[]
   lineNotificationDeliveries LineNotificationDelivery[]
 
   @@unique([tenantId, phone])
@@ -1158,6 +1160,23 @@ model LineLinkingToken {
   @@unique([tenantId, tokenHash])
   @@index([tenantId, customerId])
   @@map("line_linking_tokens")
+}
+
+model LinePaySession {
+  id                  String    @id @default(uuid()) @db.Uuid
+  tenantId            String    @map("tenant_id") @db.Uuid
+  customerId          String    @map("customer_id") @db.Uuid
+  lineUserId          String    @map("line_user_id")
+  tokenHash           String    @unique @map("token_hash")
+  expiresAt           DateTime  @map("expires_at")
+  consumedAt          DateTime? @map("consumed_at")
+  preferredContractId String?   @map("preferred_contract_id") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at")
+  tenant              Tenant    @relation(fields: [tenantId], references: [id])
+  customer            Customer  @relation(fields: [customerId], references: [id])
+
+  @@index([tenantId, customerId])
+  @@map("line_pay_sessions")
 }
 
 model LineWebhookEvent {
