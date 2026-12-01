@@ -20,6 +20,7 @@ import { UpsertLineConfigDto } from './dto/upsert-line-config.dto';
 import { LineConfigService } from './line-config.service';
 import { LineLinkingService } from './line-linking.service';
 import { LineNotifyService } from './line-notify.service';
+import { LineRichMenuService } from './line-rich-menu.service';
 
 @Controller('line')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -28,6 +29,7 @@ export class LineController {
     private readonly config: LineConfigService,
     private readonly linking: LineLinkingService,
     private readonly notify: LineNotifyService,
+    private readonly richMenu: LineRichMenuService,
   ) {}
 
   @Get('config')
@@ -48,7 +50,14 @@ export class LineController {
   @Delete('config')
   @RequirePermissions('line.config')
   async disconnect(@CurrentUser() user: TenantContext) {
+    await this.richMenu.cleanupBeforeDisconnect(user);
     return { data: await this.config.disconnect(user) };
+  }
+
+  @Post('rich-menu/publish')
+  @RequirePermissions('line.config')
+  async publishRichMenu(@CurrentUser() user: TenantContext) {
+    return { data: await this.richMenu.publish(user) };
   }
 
   @Get('customers/:customerId/link')

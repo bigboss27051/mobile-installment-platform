@@ -70,6 +70,8 @@ export class LineConfigService {
         maskedSecret: null,
         lastWebhookAt: null,
         lastError: null,
+        richMenuPublished: false,
+        richMenuPublishedAt: null,
       };
     }
     return this.toPublic(config);
@@ -92,6 +94,8 @@ export class LineConfigService {
         channelSecretEnc: wiped,
         accessTokenEnc: wiped,
         lastError: null,
+        richMenuId: null,
+        richMenuPublishedAt: null,
       },
     });
     return this.toPublic(config);
@@ -148,13 +152,18 @@ export class LineConfigService {
     status: LineChannelStatus;
     lastWebhookAt: Date | null;
     lastError: string | null;
+    richMenuId?: string | null;
+    richMenuPublishedAt?: Date | null;
   }) {
+    const publishedAt = config.richMenuPublishedAt ?? null;
     return {
       status: config.status,
       channelId: config.channelId,
       maskedSecret: '****',
       lastWebhookAt: config.lastWebhookAt,
       lastError: config.lastError,
+      richMenuPublished: Boolean(config.richMenuId),
+      richMenuPublishedAt: publishedAt,
     };
   }
 

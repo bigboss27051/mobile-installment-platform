@@ -23,6 +23,8 @@ type LineConfig = {
   maskedSecret: string | null;
   lastWebhookAt: string | null;
   lastError: string | null;
+  richMenuPublished?: boolean;
+  richMenuPublishedAt?: string | null;
 };
 
 type TenantMe = {
@@ -65,6 +67,8 @@ export function LineSettingsPage({
   const [reminderContractId, setReminderContractId] = useState('');
   const [reminderBusy, setReminderBusy] = useState(false);
   const [reminderResult, setReminderResult] = useState<string | null>(null);
+  const [richMenuBusy, setRichMenuBusy] = useState(false);
+  const [richMenuResult, setRichMenuResult] = useState<string | null>(null);
   const [apiOrigin, setApiOrigin] = useState(() => {
     const stored = localStorage.getItem('mip.line.apiOrigin');
     if (stored?.trim()) return stored.trim().replace(/\/$/, '');
@@ -105,6 +109,8 @@ export function LineSettingsPage({
         maskedSecret: null,
         lastWebhookAt: null,
         lastError: null,
+        richMenuPublished: false,
+        richMenuPublishedAt: null,
       });
     }
   }
@@ -156,6 +162,34 @@ export function LineSettingsPage({
       window.setTimeout(() => setCopied(null), 2000);
     } else {
       onError(t('line.copyFailed'));
+    }
+  }
+
+  async function onPublishRichMenu() {
+    setRichMenuBusy(true);
+    setRichMenuResult(null);
+    try {
+      const data = await apiRequest<{
+        richMenuPublished?: boolean;
+        richMenuPublishedAt?: string | null;
+      }>('/api/v1/line/rich-menu/publish', { method: 'POST' });
+      setConfig((prev) =>
+        prev
+          ? {
+              ...prev,
+              richMenuPublished: data.richMenuPublished ?? true,
+              richMenuPublishedAt: data.richMenuPublishedAt ?? prev.richMenuPublishedAt,
+            }
+          : prev,
+      );
+      setRichMenuResult(t('line.richMenuPublishOk'));
+      onError(null);
+    } catch (err) {
+      onError(
+        err instanceof ApiError ? apiError(err.message) : t('line.richMenuPublishFailed'),
+      );
+    } finally {
+      setRichMenuBusy(false);
     }
   }
 
@@ -337,6 +371,36 @@ export function LineSettingsPage({
           </li>
         </ul>
         <Alert tone="info">{t('line.linkFromCustomers')}</Alert>
+      </Section>
+
+      <Section title={t('line.richMenuSection')}>
+        <Stack spacing={2}>
+          <p>{t('line.richMenuHelp')}</p>
+          <Alert tone="info">{t('line.richMenuButtons')}</Alert>
+          <p>
+            {t('line.richMenuStatus')}:{' '}
+            <strong>
+              {config.richMenuPublished
+                ? `${t('line.richMenuPublishedAt')} ${formatBangkokDateTime(config.richMenuPublishedAt) ?? '—'}`
+                : t('line.richMenuNotPublished')}
+            </strong>
+          </p>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
+            <Button
+              type="button"
+              disabled={richMenuBusy || config.status !== 'CONNECTED'}
+              onClick={() => void onPublishRichMenu()}
+            >
+              {config.richMenuPublished
+                ? t('line.richMenuRepublish')
+                : t('line.richMenuPublish')}
+            </Button>
+          </Stack>
+          {config.status !== 'CONNECTED' ? (
+            <Alert tone="info">{t('line.richMenuNeedConnect')}</Alert>
+          ) : null}
+          {richMenuResult ? <Alert tone="success">{richMenuResult}</Alert> : null}
+        </Stack>
       </Section>
 
       <Section title={t('line.reminderSection')}>

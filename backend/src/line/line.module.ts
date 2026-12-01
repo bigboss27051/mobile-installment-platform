@@ -7,6 +7,7 @@ import { LineLinkingService } from './line-linking.service';
 import { LineNotifyService } from './line-notify.service';
 import { LinePayController } from './line-pay.controller';
 import { LinePaySessionService } from './line-pay-session.service';
+import { LineRichMenuService } from './line-rich-menu.service';
 import { LineWebhookController } from './line-webhook.controller';
 import { LineWebhookService } from './line-webhook.service';
 
@@ -19,6 +20,7 @@ import { LineWebhookService } from './line-webhook.service';
     LineInstallmentQueryService,
     LineNotifyService,
     LinePaySessionService,
+    LineRichMenuService,
     LineWebhookService,
   ],
   exports: [
@@ -26,6 +28,7 @@ import { LineWebhookService } from './line-webhook.service';
     LineConfigService,
     LineLinkingService,
     LinePaySessionService,
+    LineRichMenuService,
   ],
 })
 export class LineModule {}
