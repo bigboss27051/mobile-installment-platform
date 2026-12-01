@@ -40,6 +40,30 @@ export class PaymentsController {
     return { data: intent };
   }
 
+  @Post('contracts/:id/checkout-sessions')
+  async createCheckoutSession(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: CreatePaymentIntentDto,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @CurrentUser() user: TenantContext,
+  ) {
+    if (!idempotencyKey?.trim()) {
+      throw new BadRequestException('Idempotency-Key header is required.');
+    }
+    const session = await this.payments.createCheckoutSession(
+      user,
+      id,
+      dto.amount,
+      idempotencyKey,
+    );
+    return {
+      data: {
+        ...session,
+        client_secret: session.clientSecret,
+      },
+    };
+  }
+
   @Post('contracts/:id/collections')
   async recordCollection(
     @Param('id', new ParseUUIDPipe()) id: string,

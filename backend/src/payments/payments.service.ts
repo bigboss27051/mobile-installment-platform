@@ -25,7 +25,10 @@ import {
   PAYMENT_GATEWAY,
   PaymentGatewayPort,
 } from '../common/payments/payment-gateway.port';
-import { IgnorableStripeEventError } from '../common/payments/stripe-payment.adapter';
+import {
+  IgnorableStripeEventError,
+  StripePaymentAdapter,
+} from '../common/payments/stripe-payment.adapter';
 import { allocateFifo } from '../common/payments/allocate-fifo';
 import { parseThbMoneyString } from '../common/schedule/money';
 import { TenantContext } from '../common/tenant/tenant-context';
@@ -71,6 +74,10 @@ export type PaymentIntentResponse = {
   createdByCustomerId: string | null;
   createdAt: Date;
   updatedAt: Date;
+};
+
+export type CheckoutSessionResponse = PaymentIntentResponse & {
+  clientSecret: string;
 };
 
 export type CollectionMethod = 'CASH' | 'TRANSFER';
@@ -211,6 +218,120 @@ export class PaymentsService {
         },
       });
       return this.toResponse(updatedIntent);
+    } catch (error: unknown) {
+      await this.markIntentFailed(tenantId, intent.id);
+      throw error;
+    }
+  }
+
+  async createCheckoutSession(
+    ctx: TenantContext,
+    contractId: string,
+    amountInput: string,
+    idempotencyKey: string | undefined,
+  ): Promise<CheckoutSessionResponse> {
+    const tenantId = this.requireTenantId(ctx);
+    if (this.isCustomer(ctx)) {
+      throw new ForbiddenException(
+        'Customers cannot create card checkout sessions.',
+      );
+    }
+    this.requireMutateRole(ctx);
+    if (!(this.gateway instanceof StripePaymentAdapter)) {
+      throw new BadRequestException(
+        'Card checkout requires PAYMENT_PROVIDER=stripe.',
+      );
+    }
+    const normalizedIdempotencyKey = this.requireIdempotencyKey(idempotencyKey);
+    const amount = this.parseIntentAmount(amountInput);
+
+    const existing = await this.findByIdempotencyKey(
+      tenantId,
+      normalizedIdempotencyKey,
+    );
+    if (existing) {
+      this.assertIdempotencyPayloadMatches(existing, contractId, amount);
+      return this.toCheckoutResponse(existing);
+    }
+
+    const contract = await this.prisma.contract.findFirst({
+      where: { id: contractId, tenantId },
+      select: { id: true, status: true, contractNumber: true },
+    });
+    if (!contract) {
+      throw new NotFoundException('Contract not found.');
+    }
+    if (contract.status !== ContractStatus.ACTIVE) {
+      throw new ConflictException(
+        'Checkout sessions can only be created for ACTIVE contracts.',
+      );
+    }
+
+    const outstanding = await this.computeOutstanding(tenantId, contract.id);
+    if (amount.lte(0) || amount.gt(outstanding)) {
+      throw new UnprocessableEntityException(
+        'Amount must be greater than 0 and not exceed outstanding balance.',
+      );
+    }
+
+    const intentId = randomUUID();
+    let intent: PaymentIntentRecord;
+    try {
+      intent = await this.prisma.paymentIntent.create({
+        data: {
+          id: intentId,
+          tenantId,
+          contractId: contract.id,
+          amount,
+          currency: 'THB',
+          idempotencyKey: normalizedIdempotencyKey,
+          status: PaymentIntentStatus.CREATED,
+          provider: 'stripe',
+          providerRef: null,
+          qrPayloadJson: Prisma.JsonNull,
+          createdByUserId: ctx.userId,
+          createdByCustomerId: null,
+        },
+      });
+    } catch (error: unknown) {
+      if (this.isUniqueConstraintViolation(error)) {
+        const idempotentIntent = await this.findByIdempotencyKey(
+          tenantId,
+          normalizedIdempotencyKey,
+        );
+        if (idempotentIntent) {
+          this.assertIdempotencyPayloadMatches(
+            idempotentIntent,
+            contractId,
+            amount,
+          );
+          return this.toCheckoutResponse(idempotentIntent);
+        }
+      }
+      throw error;
+    }
+
+    try {
+      const session = await this.gateway.createEmbeddedCheckoutSession({
+        tenantId,
+        intentId: intent.id,
+        contractId: contract.id,
+        contractNumber: contract.contractNumber,
+        amount: amount.toFixed(2),
+      });
+      const updated = await this.prisma.paymentIntent.update({
+        where: { id: intent.id },
+        data: {
+          status: PaymentIntentStatus.AWAITING_PROVIDER,
+          provider: session.provider,
+          providerRef: session.providerRef,
+          qrPayloadJson: {
+            type: 'checkout_form',
+            clientSecret: session.clientSecret,
+          } as Prisma.InputJsonValue,
+        },
+      });
+      return this.toCheckoutResponse(updated);
     } catch (error: unknown) {
       await this.markIntentFailed(tenantId, intent.id);
       throw error;
@@ -991,6 +1112,17 @@ export class PaymentsService {
       throw new BadRequestException('Idempotency-Key header is required.');
     }
     return normalized;
+  }
+
+  private toCheckoutResponse(
+    intent: PaymentIntentRecord,
+  ): CheckoutSessionResponse {
+    const payload = intent.qrPayloadJson as { clientSecret?: string } | null;
+    const clientSecret = payload?.clientSecret;
+    if (!clientSecret) {
+      throw new BadRequestException('Checkout client secret is not available.');
+    }
+    return { ...this.toResponse(intent), clientSecret };
   }
 
   private toResponse(intent: PaymentIntentRecord): PaymentIntentResponse {

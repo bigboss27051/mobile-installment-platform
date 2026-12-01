@@ -15,6 +15,7 @@ import {
   Prisma,
   ScheduleItemStatus,
 } from '@prisma/client';
+import { StripePaymentAdapter } from '../common/payments/stripe-payment.adapter';
 import { PaymentsService } from './payments.service';
 
 describe('PaymentsService', () => {
@@ -1072,5 +1073,260 @@ describe('PaymentsService', () => {
       ),
     ).resolves.toEqual(expect.objectContaining({ replay: true, transactionId: 'txn-race' }));
     expect(paymentUnlock.onVerifiedPayment).not.toHaveBeenCalled();
+  });
+
+  it('createCheckoutSession rejects when gateway is not StripePaymentAdapter', async () => {
+    await expect(
+      service.createCheckoutSession(
+        tenantCtx,
+        'contract-1',
+        '1000.00',
+        'idem-cs-sandbox',
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  describe('createCheckoutSession with Stripe adapter', () => {
+    let sessionsCreate: jest.Mock;
+    let stripeService: PaymentsService;
+    let stripePrisma: typeof prisma;
+
+    beforeEach(() => {
+      sessionsCreate = jest.fn().mockResolvedValue({
+        id: 'cs_1',
+        client_secret: 'sec_1',
+      });
+      const stripeAdapter = new StripePaymentAdapter({
+        stripe: {
+          paymentIntents: { create: jest.fn(), confirm: jest.fn() },
+          checkout: { sessions: { create: sessionsCreate } },
+          webhooks: { constructEvent: jest.fn() },
+        } as never,
+        webhookSecret: 'whsec_test',
+        billingEmail: 'lab@example.com',
+      });
+
+      stripePrisma = {
+        contract: { findFirst: jest.fn() },
+        paymentScheduleItem: { findMany: jest.fn(), update: jest.fn() },
+        paymentIntent: {
+          findFirst: jest.fn(),
+          create: jest.fn(),
+          update: jest.fn(),
+          updateMany: jest.fn(),
+        },
+        paymentTransaction: {
+          findFirst: jest.fn(),
+          create: jest.fn(),
+        },
+        allocation: {
+          createMany: jest.fn(),
+        },
+        ledgerEntry: {
+          createMany: jest.fn(),
+        },
+        $queryRaw: jest.fn(),
+        $transaction: jest.fn(),
+      };
+      stripePrisma.$transaction.mockImplementation(
+        async (cb: (tx: typeof stripePrisma) => unknown) => cb(stripePrisma),
+      );
+      stripePrisma.paymentIntent.findFirst.mockResolvedValue(null);
+      stripePrisma.contract.findFirst.mockResolvedValue({
+        ...activeContract,
+        contractNumber: 'C000001',
+      });
+      stripePrisma.paymentScheduleItem.findMany.mockResolvedValue([
+        {
+          id: 'item-1',
+          totalDue: new Prisma.Decimal('1200.00'),
+          amountPaid: new Prisma.Decimal('200.00'),
+          status: ScheduleItemStatus.PARTIAL,
+        },
+        {
+          id: 'item-2',
+          totalDue: new Prisma.Decimal('500.00'),
+          amountPaid: new Prisma.Decimal('0.00'),
+          status: ScheduleItemStatus.PENDING,
+        },
+      ]);
+
+      stripeService = new PaymentsService(
+        stripePrisma as never,
+        stripeAdapter,
+        paymentUnlock as never,
+        lineNotify as never,
+      );
+    });
+
+    it('returns clientSecret and stores cs_ providerRef', async () => {
+      const created = {
+        ...intentRecord,
+        id: '22222222-2222-4222-8222-222222222222',
+        status: PaymentIntentStatus.CREATED,
+        provider: 'stripe',
+        providerRef: null,
+        qrPayloadJson: Prisma.JsonNull,
+        idempotencyKey: 'idem-cs-1',
+      };
+      const updated = {
+        ...created,
+        status: PaymentIntentStatus.AWAITING_PROVIDER,
+        providerRef: 'cs_1',
+        qrPayloadJson: { type: 'checkout_form', clientSecret: 'sec_1' },
+      };
+      stripePrisma.paymentIntent.create.mockResolvedValue(created);
+      stripePrisma.paymentIntent.update.mockResolvedValue(updated);
+
+      const result = await stripeService.createCheckoutSession(
+        tenantCtx,
+        'contract-1',
+        '1000.00',
+        'idem-cs-1',
+      );
+
+      expect(result.clientSecret).toBe('sec_1');
+      expect(result.providerRef).toBe('cs_1');
+      expect(result.status).toBe(PaymentIntentStatus.AWAITING_PROVIDER);
+      expect(sessionsCreate).toHaveBeenCalled();
+    });
+
+    it('is idempotent for same Idempotency-Key', async () => {
+      const existing = {
+        ...intentRecord,
+        idempotencyKey: 'idem-cs-1',
+        provider: 'stripe',
+        providerRef: 'cs_1',
+        qrPayloadJson: { type: 'checkout_form', clientSecret: 'sec_1' },
+      };
+      stripePrisma.paymentIntent.findFirst.mockResolvedValue(existing);
+
+      const first = await stripeService.createCheckoutSession(
+        tenantCtx,
+        'contract-1',
+        '1000.00',
+        'idem-cs-1',
+      );
+      const second = await stripeService.createCheckoutSession(
+        tenantCtx,
+        'contract-1',
+        '1000.00',
+        'idem-cs-1',
+      );
+
+      expect(first.id).toBe(second.id);
+      expect(first.clientSecret).toBe('sec_1');
+      expect(sessionsCreate).not.toHaveBeenCalled();
+      expect(stripePrisma.paymentIntent.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects cross-tenant contract', async () => {
+      stripePrisma.contract.findFirst.mockResolvedValue(null);
+
+      await expect(
+        stripeService.createCheckoutSession(
+          tenantCtx,
+          'contract-other',
+          '1000.00',
+          'idem-cs-x',
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(sessionsCreate).not.toHaveBeenCalled();
+    });
+
+    it('rejects customers', async () => {
+      await expect(
+        stripeService.createCheckoutSession(
+          {
+            tenantId: 'tenant-a',
+            userId: 'cust-user',
+            role: null,
+            audience: 'customer',
+            customerId: 'cust-1',
+          },
+          'contract-1',
+          '1000.00',
+          'idem-cs-cust',
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  it('checkout.session.completed webhook allocates FIFO once and replays', async () => {
+    const checkoutIntent = {
+      ...intentRecord,
+      provider: 'stripe',
+      providerRef: 'cs_1',
+    };
+    prisma.$queryRaw.mockImplementation((strings: TemplateStringsArray) => {
+      const sql = strings.join(' ');
+      if (sql.includes('FROM payment_intents') && sql.includes('FOR UPDATE')) {
+        return Promise.resolve([checkoutIntent]);
+      }
+      if (sql.includes('FROM payment_schedule_items')) {
+        return Promise.resolve([
+          {
+            id: 'item-1',
+            seq: 1,
+            totalDue: new Prisma.Decimal('1200.00'),
+            amountPaid: new Prisma.Decimal('200.00'),
+            status: ScheduleItemStatus.PARTIAL,
+          },
+          {
+            id: 'item-2',
+            seq: 2,
+            totalDue: new Prisma.Decimal('500.00'),
+            amountPaid: new Prisma.Decimal('0.00'),
+            status: ScheduleItemStatus.PENDING,
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+    gateway.parseWebhookEvent.mockReturnValue({
+      providerEventId: 'evt-cs-1',
+      providerRef: 'cs_1',
+      amount: '1000.00',
+      status: 'SUCCEEDED',
+    });
+    prisma.paymentTransaction.create.mockResolvedValue({
+      id: 'txn-cs-1',
+      providerEventId: 'evt-cs-1',
+      amount: new Prisma.Decimal('1000.00'),
+      status: PaymentTransactionStatus.SUCCEEDED,
+    });
+    prisma.paymentTransaction.findFirst.mockResolvedValue(null);
+
+    const first = await service.handleProviderWebhook(Buffer.from('{}'), {
+      'x-sandbox-signature': 'sig',
+    });
+    expect(first).toEqual(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          replay: false,
+          status: PaymentTransactionStatus.SUCCEEDED,
+        }),
+      }),
+    );
+    expect(prisma.allocation.createMany).toHaveBeenCalled();
+
+    prisma.paymentTransaction.findFirst.mockResolvedValue({
+      id: 'txn-cs-1',
+      providerEventId: 'evt-cs-1',
+      amount: new Prisma.Decimal('1000.00'),
+      status: PaymentTransactionStatus.SUCCEEDED,
+      allocations: [
+        { scheduleItemId: 'item-1', amount: new Prisma.Decimal('1000.00') },
+      ],
+    });
+
+    const second = await service.handleProviderWebhook(Buffer.from('{}'), {
+      'x-sandbox-signature': 'sig',
+    });
+    expect(second).toEqual(
+      expect.objectContaining({
+        data: expect.objectContaining({ replay: true }),
+      }),
+    );
   });
 });
