@@ -43,6 +43,19 @@ cp .env.staging.example .env.staging
 nano .env.staging   # set POSTGRES_PASSWORD, JWT_*, encryption, DPC checksum, Stripe if needed
 ```
 
+6b. FCM Admin SDK (required for fast device commands — without it, enqueue stays `QUEUED` until WorkManager ~15m):
+
+```bash
+mkdir -p /root/mip-secrets
+# From your laptop (file is gitignored):
+#   scp mip-dev-*-firebase-adminsdk-*.json root@<droplet>:/root/mip-secrets/firebase-adminsdk.json
+chmod 600 /root/mip-secrets/firebase-adminsdk.json
+# .env.staging must keep:
+#   FCM_HOST_CREDENTIALS_PATH=/root/mip-secrets/firebase-adminsdk.json
+#   FCM_SERVICE_ACCOUNT_PATH=/run/secrets/firebase-adminsdk.json
+# Do not point FCM_SERVICE_ACCOUNT_PATH at a Mac/Windows laptop path.
+```
+
 7. Optional DPC APK before first web build:
 
 ```bash
@@ -95,6 +108,7 @@ docker compose --env-file .env.staging -f docker-compose.staging.yml --profile m
 
 - Postgres/Redis are **not** published on the host; only Caddy listens on 80/443.
 - Do not commit `.env.staging`.
+- Do not commit `*-firebase-adminsdk-*.json`. Mount via `FCM_HOST_CREDENTIALS_PATH` only.
 - Building Merchant Web on a 1 GB Droplet often fails; prefer 2 GB or build images elsewhere and load them on the Droplet.
 - This path does not use DO Container Registry or App Platform. Keep D-085 artifacts for a later cutover.
 

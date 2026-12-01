@@ -70,8 +70,12 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-mip}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mobile_installment}?schema=public
       REDIS_URL: redis://redis:6379
       MERCHANT_WEB_ORIGIN: ${MERCHANT_WEB_ORIGIN:-https://dev.mb-pay.net}
+      # Inside-container path (overrides any laptop path copied into .env.staging).
+      FCM_SERVICE_ACCOUNT_PATH: ${FCM_SERVICE_ACCOUNT_PATH:-/run/secrets/firebase-adminsdk.json}
     volumes:
       - mip_staging_kyc:/app/storage/kyc
+      # Host JSON must exist before `up` (Docker creates a directory if missing).
+      - ${FCM_HOST_CREDENTIALS_PATH}:/run/secrets/firebase-adminsdk.json:ro
     depends_on:
       postgres:
         condition: service_healthy
