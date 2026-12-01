@@ -28,6 +28,7 @@ import { StripePaymentAdapter } from './stripe-payment.adapter';
         if (provider === 'stripe') {
           const stripe = new Stripe(
             configService.getOrThrow<string>('STRIPE_PRIVATE_KEY'),
+            { apiVersion: '2026-03-25.dahlia' as Stripe.LatestApiVersion },
           );
           return new StripePaymentAdapter({
             stripe,

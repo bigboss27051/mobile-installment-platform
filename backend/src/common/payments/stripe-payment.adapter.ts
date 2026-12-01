@@ -22,6 +22,20 @@ export type StripePaymentAdapterDeps = {
   billingEmail: string;
 };
 
+export type CreateEmbeddedCheckoutInput = {
+  tenantId: string;
+  intentId: string;
+  contractId: string;
+  contractNumber: string;
+  amount: string;
+};
+
+export type EmbeddedCheckoutResult = {
+  provider: 'stripe';
+  providerRef: string;
+  clientSecret: string;
+};
+
 function thbToSatang(amount: string): number {
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(amount);
   if (!match) {
@@ -103,6 +117,59 @@ export class StripePaymentAdapter implements PaymentGatewayPort {
     };
   }
 
+  async createEmbeddedCheckoutSession(
+    input: CreateEmbeddedCheckoutInput,
+  ): Promise<EmbeddedCheckoutResult> {
+    const amountSatang = thbToSatang(input.amount);
+    if (amountSatang <= 0) {
+      throw new BadRequestException('Invalid THB amount for Stripe Checkout.');
+    }
+
+    const session = await this.stripe.checkout.sessions.create(
+      {
+        ui_mode: 'form',
+        mode: 'payment',
+        billing_address_collection: 'auto',
+        phone_number_collection: { enabled: false },
+        automatic_tax: { enabled: false },
+        submit_type: 'auto',
+        tax_id_collection: { enabled: true, required: 'never' },
+        saved_payment_method_options: { payment_method_save: 'enabled' },
+        integration_identifier: 'custom_embedded_web_0001',
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency: 'thb',
+              unit_amount: amountSatang,
+              product_data: {
+                name: `Installment ${input.contractNumber}`,
+              },
+            },
+          },
+        ],
+        metadata: {
+          mipIntentId: input.intentId,
+          tenantId: input.tenantId,
+          contractId: input.contractId,
+        },
+      } as Stripe.Checkout.SessionCreateParams,
+      { idempotencyKey: `mip-cs-create-${input.intentId}` },
+    );
+
+    if (!session.client_secret) {
+      throw new BadRequestException(
+        'Stripe Checkout Session missing client_secret.',
+      );
+    }
+
+    return {
+      provider: 'stripe',
+      providerRef: session.id,
+      clientSecret: session.client_secret,
+    };
+  }
+
   verifyWebhookSignature(
     headers: Record<string, string>,
     rawBody: Buffer,
@@ -130,6 +197,21 @@ export class StripePaymentAdapter implements PaymentGatewayPort {
     const event = this.lastVerifiedEvent;
     if (!event) {
       throw new BadRequestException('Stripe event not verified.');
+    }
+
+    if (event.type === 'checkout.session.completed') {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const satang = session.amount_total ?? 0;
+      const amount = (satang / 100).toFixed(2);
+      const status =
+        session.payment_status === 'paid' ? 'SUCCEEDED' : 'FAILED';
+
+      return {
+        providerEventId: event.id,
+        providerRef: session.id,
+        amount,
+        status,
+      };
     }
 
     if (

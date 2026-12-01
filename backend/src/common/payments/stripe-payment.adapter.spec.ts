@@ -176,4 +176,131 @@ describe('StripePaymentAdapter', () => {
       BadRequestException,
     );
   });
+
+  describe('embedded checkout', () => {
+    let sessionsCreate: jest.Mock;
+
+    beforeEach(() => {
+      sessionsCreate = jest.fn();
+      const stripe = {
+        paymentIntents: { create, confirm },
+        checkout: { sessions: { create: sessionsCreate } },
+        webhooks: { constructEvent },
+      };
+      adapter = new StripePaymentAdapter({
+        stripe: stripe as never,
+        webhookSecret,
+        billingEmail,
+      });
+    });
+
+    it('creates Checkout Session with fixed_by_ui params and returns client_secret', async () => {
+      sessionsCreate.mockResolvedValue({
+        id: 'cs_test_1',
+        client_secret: 'cs_test_1_secret_abc',
+      });
+
+      const result = await adapter.createEmbeddedCheckoutSession({
+        tenantId: 't1',
+        intentId: 'intent-checkout-1',
+        contractId: 'contract-1',
+        contractNumber: 'C000001',
+        amount: '100.00',
+      });
+
+      expect(sessionsCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ui_mode: 'form',
+          mode: 'payment',
+          billing_address_collection: 'auto',
+          phone_number_collection: { enabled: false },
+          automatic_tax: { enabled: false },
+          submit_type: 'auto',
+          tax_id_collection: { enabled: true, required: 'never' },
+          saved_payment_method_options: { payment_method_save: 'enabled' },
+          integration_identifier: 'custom_embedded_web_0001',
+          line_items: [
+            expect.objectContaining({
+              quantity: 1,
+              price_data: expect.objectContaining({
+                currency: 'thb',
+                unit_amount: 10000,
+                product_data: expect.objectContaining({
+                  name: expect.stringContaining('C000001'),
+                }),
+              }),
+            }),
+          ],
+          metadata: expect.objectContaining({
+            mipIntentId: 'intent-checkout-1',
+            tenantId: 't1',
+            contractId: 'contract-1',
+          }),
+        }),
+        expect.objectContaining({
+          idempotencyKey: expect.stringContaining('intent-checkout-1'),
+        }),
+      );
+      expect(sessionsCreate.mock.calls[0][0].payment_method_collection).toBeUndefined();
+      expect(result).toEqual({
+        provider: 'stripe',
+        providerRef: 'cs_test_1',
+        clientSecret: 'cs_test_1_secret_abc',
+      });
+    });
+
+    it('parses checkout.session.completed paid as SUCCEEDED', () => {
+      constructEvent.mockReturnValue({
+        id: 'evt_cs_1',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_test_1',
+            amount_total: 10000,
+            currency: 'thb',
+            payment_status: 'paid',
+          },
+        },
+      });
+      expect(
+        adapter.verifyWebhookSignature(
+          { 'stripe-signature': 'sig' },
+          Buffer.from('{}'),
+        ),
+      ).toBe(true);
+      expect(adapter.parseWebhookEvent(Buffer.from('{}'))).toEqual({
+        providerEventId: 'evt_cs_1',
+        providerRef: 'cs_test_1',
+        amount: '100.00',
+        status: 'SUCCEEDED',
+      });
+    });
+
+    it('parses checkout.session.completed unpaid as FAILED', () => {
+      constructEvent.mockReturnValue({
+        id: 'evt_cs_2',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_test_2',
+            amount_total: 10000,
+            currency: 'thb',
+            payment_status: 'unpaid',
+          },
+        },
+      });
+      expect(
+        adapter.verifyWebhookSignature(
+          { 'stripe-signature': 'sig' },
+          Buffer.from('{}'),
+        ),
+      ).toBe(true);
+      expect(adapter.parseWebhookEvent(Buffer.from('{}'))).toEqual({
+        providerEventId: 'evt_cs_2',
+        providerRef: 'cs_test_2',
+        amount: '100.00',
+        status: 'FAILED',
+      });
+    });
+  });
 });
