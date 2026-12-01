@@ -1,5 +1,6 @@
 package com.mip.dpc
 
+import android.accounts.AccountManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -16,9 +17,7 @@ object FactoryResetGuard {
         }
         val admin = ComponentName(context, MipDeviceAdminReceiver::class.java)
         dpm.addUserRestriction(admin, UserManager.DISALLOW_FACTORY_RESET)
-        if (FactoryResetPolicy.shouldLockAccounts(true)) {
-            dpm.addUserRestriction(admin, UserManager.DISALLOW_MODIFY_ACCOUNTS)
-        }
+        applyAccountLock(context, dpm, admin)
         if (FactoryResetPolicy.shouldBlockSideload(true)) {
             dpm.addUserRestriction(admin, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -29,6 +28,23 @@ object FactoryResetGuard {
             dpm.addUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
         }
         applyUsbData(dpm, admin, BuildConfig.ALLOW_DEVELOPER_MODE)
+    }
+
+    private fun applyAccountLock(
+        context: Context,
+        dpm: DevicePolicyManager,
+        admin: ComponentName,
+    ) {
+        val hasAnyAccount = try {
+            AccountManager.get(context).accounts.isNotEmpty()
+        } catch (_: Exception) {
+            false
+        }
+        if (FactoryResetPolicy.shouldLockAccounts(isDeviceOwner = true, hasAnyAccount = hasAnyAccount)) {
+            dpm.addUserRestriction(admin, UserManager.DISALLOW_MODIFY_ACCOUNTS)
+        } else {
+            dpm.clearUserRestriction(admin, UserManager.DISALLOW_MODIFY_ACCOUNTS)
+        }
     }
 
     private fun applyUsbData(

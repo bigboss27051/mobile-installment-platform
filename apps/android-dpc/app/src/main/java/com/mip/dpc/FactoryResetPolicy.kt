@@ -8,8 +8,12 @@ package com.mip.dpc
 object FactoryResetPolicy {
     fun shouldBlock(isDeviceOwner: Boolean): Boolean = isDeviceOwner
 
-    /** Settings cannot add, remove, or switch the Google account while Device Owner. */
-    fun shouldLockAccounts(isDeviceOwner: Boolean): Boolean = isDeviceOwner
+    /**
+     * After a shop Google account exists, Settings cannot add/remove/switch it (D-081).
+     * While Accounts=0 (typical after Welcome QR), leave unlock so the shop can sign in once.
+     */
+    fun shouldLockAccounts(isDeviceOwner: Boolean, hasAnyAccount: Boolean): Boolean =
+        isDeviceOwner && hasAnyAccount
 
     /** APKs from outside Play Store are blocked. Play Store installs stay allowed. */
     fun shouldBlockSideload(isDeviceOwner: Boolean): Boolean = isDeviceOwner

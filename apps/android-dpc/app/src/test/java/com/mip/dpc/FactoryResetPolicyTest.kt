@@ -12,9 +12,17 @@ class FactoryResetPolicyTest {
     }
 
     @Test
-    fun locksGoogleAccountChangesOnlyWhileDeviceOwner() {
-        assertTrue(FactoryResetPolicy.shouldLockAccounts(isDeviceOwner = true))
-        assertFalse(FactoryResetPolicy.shouldLockAccounts(isDeviceOwner = false))
+    fun locksGoogleAccountChangesOnlyAfterAnAccountExists() {
+        // Welcome QR often finishes with Accounts=0; shop must still sign in once.
+        assertFalse(
+            FactoryResetPolicy.shouldLockAccounts(isDeviceOwner = true, hasAnyAccount = false),
+        )
+        assertTrue(
+            FactoryResetPolicy.shouldLockAccounts(isDeviceOwner = true, hasAnyAccount = true),
+        )
+        assertFalse(
+            FactoryResetPolicy.shouldLockAccounts(isDeviceOwner = false, hasAnyAccount = true),
+        )
     }
 
     @Test
