@@ -11,7 +11,10 @@ export const LINE_CREDENTIALS_CRYPTO = Symbol('LINE_CREDENTIALS_CRYPTO');
 @Module({
   providers: [
     SandboxLineAdapter,
-    HttpLineAdapter,
+    {
+      provide: HttpLineAdapter,
+      useFactory: () => new HttpLineAdapter(),
+    },
     {
       provide: NOTIFICATION_CHANNEL,
       inject: [ConfigService, SandboxLineAdapter, HttpLineAdapter],

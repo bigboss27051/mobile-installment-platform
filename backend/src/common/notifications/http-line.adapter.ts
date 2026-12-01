@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import {
   NotificationChannelPort,
   SendTextInput,
@@ -10,7 +9,7 @@ const LINE_TEXT_MAX = 5000;
 
 type FetchLike = typeof fetch;
 
-@Injectable()
+/** Not Nest-injectable: construct via factory (fetch is not a DI token). */
 export class HttpLineAdapter implements NotificationChannelPort {
   constructor(private readonly fetchImpl: FetchLike = fetch) {}
 
