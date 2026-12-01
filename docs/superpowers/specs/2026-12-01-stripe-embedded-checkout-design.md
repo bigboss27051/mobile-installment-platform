@@ -1,7 +1,7 @@
 # Stripe Embedded Checkout (Card) Design
 
 **Date:** 2026-12-01  
-**Status:** Draft (awaiting user review)  
+**Status:** Approved — implementation plan `docs/superpowers/plans/2026-12-01-stripe-embedded-checkout.md`  
 **Parent:** Production readiness / payments (D-069 PromptPay remains primary Thailand path)  
 **Non-claim:** Shipping card Checkout ≠ Omise certification, financing lock clearance, or PromptPay replacement
 
