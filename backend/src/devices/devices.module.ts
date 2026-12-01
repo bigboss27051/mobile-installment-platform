@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { MdmCreditsModule } from '../mdm-credits/mdm-credits.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { SandboxMdmAdapter } from './adapters/sandbox-mdm.adapter';
 import { DeviceAgentController } from './device-agent.controller';
@@ -26,7 +27,7 @@ import { PaymentUnlockOrchestrator } from './payment-unlock.orchestrator';
 import { MDM_PROVIDER } from './ports/mdm-provider.port';
 
 @Module({
-  imports: [PrismaModule, ScheduleModule.forRoot()],
+  imports: [PrismaModule, ScheduleModule.forRoot(), MdmCreditsModule],
   controllers: [
     ShopSetupController,
     EnrollmentDpcConfigController,

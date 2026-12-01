@@ -48,10 +48,14 @@ describe('DeviceLifecycleService', () => {
   const lockApprovals = {
     cancelPendingForDevice: jest.fn().mockResolvedValue(0),
   };
+  const mdmCredits = {
+    commit: jest.fn().mockResolvedValue({ tenantId: 'tenant-a', availableCredits: 0, reservedCredits: 0 }),
+  };
   const service = new DeviceLifecycleService(
     prisma as never,
     locations,
     lockApprovals as never,
+    mdmCredits as never,
   );
   const tenantCtx = {
     tenantId: 'tenant-a',
