@@ -66,7 +66,7 @@ Statuses: `BACKLOG` | `READY` | `IN_PROGRESS` | `BLOCKED` | `IN_REVIEW` | `TESTI
 | R3-P0-003 | LINE installment read replies (BALANCE/NEXT/HISTORY) | P0 | Backend | DONE (unit) |
 | R3-P0-004 | LINE payment confirmation + manual reminder templates | P0 | Backend | DONE (unit; sandbox send) |
 | R3-P0-005 | Merchant Web LINE settings + customer link panel | P1 | Frontend | DONE (thin UI) |
-| R3-P0-006 | Production LINE Messaging API | P2 | Backend | BLOCKED (provider + consent) |
+| R3-P0-006 | Production LINE Messaging API | P2 | Backend | PARTIAL (D-090 HTTP push; consent/prod pack still open) |
 | R2-P4-009 | Merchant policy settings + lock approval queue (thresholds, cron toggle, requireLockApproval) | P0 | Backend/Web | DONE (unit; lab; not production DO) |
 | R2-P4-010 | Recovery types REPLACE/UNENROLL/RELEASE/CONTRACT_CLOSE + Merchant Web recovery panel (Android lab closeout) | P0 | Backend/Web | DONE (unit; lab; not production DO) |
 | PAY-P0-001 | Stripe PromptPay adapter + webhook + client QR display (D-069) | P0 | Backend/Web/Flutter | DONE (unit; needs Stripe env for live) |

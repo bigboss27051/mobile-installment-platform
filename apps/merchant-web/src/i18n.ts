@@ -103,7 +103,7 @@ const th: Record<string, string> = {
   'line.saveFailed': 'บันทึก LINE ไม่สำเร็จ',
   'line.disconnectFailed': 'ตัดการเชื่อมต่อไม่สำเร็จ',
   'line.sandboxNote':
-    'โหมด sandbox — production LINE ยัง BLOCKED จนกว่าจะมีบัญชี provider และ consent',
+    'ส่งข้อความจริงเมื่อเซิร์ฟเวอร์ตั้ง LINE_MESSAGING_PROVIDER=http — CI/local ยังเป็น sandbox ได้',
   'line.linkSection': 'เชื่อม LINE ลูกค้า',
   'line.linkStatus': 'สถานะ',
   'line.linked': 'เชื่อมแล้ว',
@@ -625,7 +625,7 @@ const en: Record<string, string> = {
   'line.saveFailed': 'Failed to save LINE settings',
   'line.disconnectFailed': 'Failed to disconnect LINE',
   'line.sandboxNote':
-    'Sandbox only — production LINE remains BLOCKED until provider accounts and consent templates exist',
+    'Live chat replies require LINE_MESSAGING_PROVIDER=http on the API; CI/local may stay sandbox',
   'line.linkSection': 'Customer LINE link',
   'line.linkStatus': 'Status',
   'line.linked': 'Linked',
