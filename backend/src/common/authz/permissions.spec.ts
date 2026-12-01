@@ -42,10 +42,37 @@ describe('permissionsForRole', () => {
     ).toBe(true);
   });
 
-  it('gives SUPER_ADMIN the same Phase 3a set as owner', () => {
+  it('gives SUPER_ADMIN owner device perms plus mdm catalog/adjust', () => {
     expect(hasPermission(PlatformRole.SUPER_ADMIN, 'devices.unbind')).toBe(
       true,
     );
+    expect(
+      hasPermission(PlatformRole.SUPER_ADMIN, 'mdmCredits.catalog.manage'),
+    ).toBe(true);
+    expect(hasPermission(PlatformRole.SUPER_ADMIN, 'mdmCredits.adjust')).toBe(
+      true,
+    );
+  });
+
+  it('owner can purchase and read mdm credits; staff read-only', () => {
+    expect(hasPermission(PlatformRole.MERCHANT_OWNER, 'mdmCredits.purchase')).toBe(
+      true,
+    );
+    expect(hasPermission(PlatformRole.MERCHANT_OWNER, 'mdmCredits.read')).toBe(
+      true,
+    );
+    expect(hasPermission(PlatformRole.MERCHANT_STAFF, 'mdmCredits.read')).toBe(
+      true,
+    );
+    expect(
+      hasPermission(PlatformRole.MERCHANT_STAFF, 'mdmCredits.purchase'),
+    ).toBe(false);
+    expect(
+      hasPermission(PlatformRole.MERCHANT_OWNER, 'mdmCredits.adjust'),
+    ).toBe(false);
+    expect(
+      hasPermission(PlatformRole.MERCHANT_OWNER, 'mdmCredits.catalog.manage'),
+    ).toBe(false);
   });
 
   it('returns empty permissions when role is null', () => {
