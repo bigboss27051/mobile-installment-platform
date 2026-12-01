@@ -1,0 +1,81 @@
+name: deploy-staging
+
+on:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout commit that passed CI
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Install doctl
+        uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Login to DigitalOcean Container Registry
+        run: doctl registry login
+
+      - name: Set image tags
+        id: meta
+        run: |
+          SHA="${{ github.event.workflow_run.head_sha }}"
+          SHORT="${SHA:0:7}"
+          REG="${{ secrets.DIGITALOCEAN_REGISTRY }}"
+          if [ -z "$REG" ]; then
+            echo "DIGITALOCEAN_REGISTRY secret is required" >&2
+            exit 1
+          fi
+          {
+            echo "sha=$SHA"
+            echo "api=registry.digitalocean.com/${REG}/mip-api:${SHORT}"
+            echo "api_develop=registry.digitalocean.com/${REG}/mip-api:develop"
+            echo "web=registry.digitalocean.com/${REG}/mip-merchant-web:${SHORT}"
+            echo "web_develop=registry.digitalocean.com/${REG}/mip-merchant-web:develop"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build and push API image
+        working-directory: backend
+        run: |
+          docker build -t "${{ steps.meta.outputs.api }}" -t "${{ steps.meta.outputs.api_develop }}" .
+          docker push "${{ steps.meta.outputs.api }}"
+          docker push "${{ steps.meta.outputs.api_develop }}"
+
+      - name: Fetch DPC APK into public/dpc
+        env:
+          DPC_APK_DOWNLOAD_URL: ${{ secrets.DPC_APK_DOWNLOAD_URL }}
+        run: |
+          mkdir -p apps/merchant-web/public/dpc
+          if [ -z "$DPC_APK_DOWNLOAD_URL" ]; then
+            echo "DPC_APK_DOWNLOAD_URL secret is required" >&2
+            exit 1
+          fi
+          curl -fsSL "$DPC_APK_DOWNLOAD_URL" -o apps/merchant-web/public/dpc/app.apk
+          test -s apps/merchant-web/public/dpc/app.apk
+
+      - name: Build and push Merchant Web image
+        run: |
+          docker build -f apps/merchant-web/Dockerfile \
+            -t "${{ steps.meta.outputs.web }}" \
+            -t "${{ steps.meta.outputs.web_develop }}" .
+          docker push "${{ steps.meta.outputs.web }}"
+          docker push "${{ steps.meta.outputs.web_develop }}"
+
+      - name: Trigger App Platform deployment
+        run: |
+          doctl apps create-deployment "${{ secrets.DIGITALOCEAN_APP_ID }}" \
+            --force-rebuild \
+            --wait=false

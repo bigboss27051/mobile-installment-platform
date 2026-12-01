@@ -2,6 +2,8 @@
 
 This document describes how to run the Nest API for a Thailand pilot. Completing the checklist is **not** a claim that live payments, Device Owner, or financing lock are approved.
 
+**Staging (App Platform + GitHub Actions):** see [STAGING-DEPLOY.md](./STAGING-DEPLOY.md) (D-085).
+
 ## Prerequisites
 
 - Managed PostgreSQL + Redis

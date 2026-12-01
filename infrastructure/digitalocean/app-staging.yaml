@@ -1,0 +1,67 @@
+# DigitalOcean App Platform — staging (D-085)
+# Create once: doctl apps create --spec infrastructure/digitalocean/app-staging.yaml
+# Then bind Managed Postgres/Redis + SECRET envs in the DO control panel.
+# Registry name default: mip (must match GitHub secret DIGITALOCEAN_REGISTRY).
+# Images are published by .github/workflows/deploy-staging.yml as :develop tags.
+name: mip-staging
+region: sgp
+services:
+  - name: api
+    http_port: 3000
+    instance_count: 1
+    instance_size_slug: basic-xxs
+    image:
+      registry_type: DOCR
+      registry: mip
+      repository: mip-api
+      tag: develop
+    health_check:
+      http_path: /api/v1/health/ready
+      initial_delay_seconds: 30
+      period_seconds: 10
+      timeout_seconds: 5
+      success_threshold: 1
+      failure_threshold: 3
+    envs:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: MERCHANT_WEB_ORIGIN
+        value: https://dev.mb-pay.net
+      - key: DPC_DOWNLOAD_URL
+        value: https://dev.mb-pay.net/dpc/app.apk
+      - key: DPC_ENROLLMENT_ENDPOINT
+        value: https://api-dev.mb-pay.net/api/v1/devices/enroll/check-in
+      # Set as SECRET in DO (do not put live values in git):
+      # DATABASE_URL, REDIS_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET,
+      # NATIONAL_ID_ENCRYPTION_KEY, PAYMENT_WEBHOOK_SECRET, PAYMENT_PROVIDER,
+      # STRIPE_PUBLIC_KEY, STRIPE_PRIVATE_KEY, DPC_COMPONENT_NAME, DPC_PACKAGE_CHECKSUM
+    domains:
+      - domain: api-dev.mb-pay.net
+        type: PRIMARY
+  - name: web
+    http_port: 80
+    instance_count: 1
+    instance_size_slug: basic-xxs
+    image:
+      registry_type: DOCR
+      registry: mip
+      repository: mip-merchant-web
+      tag: develop
+    domains:
+      - domain: dev.mb-pay.net
+        type: PRIMARY
+jobs:
+  - name: migrate
+    kind: PRE_DEPLOY
+    image:
+      registry_type: DOCR
+      registry: mip
+      repository: mip-api
+      tag: develop
+    run_command: npx prisma migrate deploy
+    envs:
+      - key: NODE_ENV
+        value: production
+      # DATABASE_URL must be SECRET and match the api service
