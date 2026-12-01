@@ -7,8 +7,9 @@ plugins {
 }
 
 val mipApiProp = project.findProperty("mipApiBaseUrl") as String?
-val labApiBaseUrl = mipApiProp ?: "http://10.0.2.2:3000/api/v1"
-// Shop builds must pass -PmipApiBaseUrl=https://…/api/v1 (no lab LAN default).
+// Shared DigitalOcean dev API. Local emulator Nest: -PmipApiBaseUrl=http://10.0.2.2:3000/api/v1
+val labApiBaseUrl = mipApiProp ?: "https://api-dev.mb-pay.net/api/v1"
+// Shop builds must pass -PmipApiBaseUrl=https://…/api/v1 (no lab default).
 val shopApiBaseUrl = mipApiProp ?: ""
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")

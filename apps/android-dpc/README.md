@@ -6,8 +6,8 @@ Android Device Policy Controller (`com.mip.dpc`). **Lab evidence ≠ production 
 
 | Flavor | Version | Default `API_BASE_URL` |
 |--------|---------|-------------------------|
-| `lab` | `0.1.19-lab` | `http://10.0.2.2:3000/api/v1` (override with `-PmipApiBaseUrl=…`) |
-| `shop` | `0.2.0-shop` | **empty** unless `-PmipApiBaseUrl=https://…/api/v1` |
+| `lab` | `0.1.26-lab` | `https://api-dev.mb-pay.net/api/v1` (local Nest: `-PmipApiBaseUrl=http://10.0.2.2:3000/api/v1`) |
+| `shop` | `0.2.0-shop` | **empty** unless `-PmipApiBaseUrl=https://api-dev.mb-pay.net/api/v1` (or prod host) |
 
 `applicationId` stays `com.mip.dpc` for both. Admin component: `com.mip.dpc/com.mip.dpc.MipDeviceAdminReceiver`.
 
@@ -24,8 +24,9 @@ Android Device Policy Controller (`com.mip.dpc`). **Lab evidence ≠ production 
 cd apps/android-dpc
 ./gradlew test
 ./gradlew assembleLabDebug
-./gradlew assembleShopRelease -PmipApiBaseUrl=https://api.example.com/api/v1
+./gradlew assembleShopRelease -PmipApiBaseUrl=https://api-dev.mb-pay.net/api/v1
 ```
+
 
 Outputs under `app/build/outputs/apk/…`.
 

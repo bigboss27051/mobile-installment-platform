@@ -1,10 +1,34 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { apiRequest, apiUpload, login, setAccessToken, subscribeAuthExpired } from './api';
+import {
+  apiRequest,
+  apiUpload,
+  login,
+  resolveApiRequestUrl,
+  setAccessToken,
+  subscribeAuthExpired,
+} from './api';
 
 describe('merchant api client', () => {
   afterEach(() => {
     localStorage.clear();
     vi.unstubAllGlobals();
+  });
+
+  it('prefixes relative paths with api origin when configured', () => {
+    expect(resolveApiRequestUrl('/api/v1/contracts', 'https://api-dev.mb-pay.net')).toBe(
+      'https://api-dev.mb-pay.net/api/v1/contracts',
+    );
+    expect(resolveApiRequestUrl('/api/v1/contracts', 'https://api-dev.mb-pay.net/')).toBe(
+      'https://api-dev.mb-pay.net/api/v1/contracts',
+    );
+    expect(resolveApiRequestUrl('/api/v1/contracts', undefined)).toBe('/api/v1/contracts');
+    expect(resolveApiRequestUrl('/api/v1/contracts', '  ')).toBe('/api/v1/contracts');
+  });
+
+  it('leaves absolute urls unchanged', () => {
+    expect(
+      resolveApiRequestUrl('https://api-dev.mb-pay.net/api/v1/health', 'https://other.example'),
+    ).toBe('https://api-dev.mb-pay.net/api/v1/health');
   });
 
   it('returns null when the response data field is null', async () => {
@@ -33,6 +57,19 @@ describe('merchant api client', () => {
 
     const headers = fetchMock.mock.calls[0]?.[1]?.headers as Headers;
     expect(headers.get('Authorization')).toBe('Bearer staff-token');
+  });
+
+  it('fetches against VITE_API_ORIGIN when set', async () => {
+    vi.stubEnv('VITE_API_ORIGIN', 'https://api-dev.mb-pay.net');
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: { status: 'ok' } }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(apiRequest('/api/v1/health')).resolves.toEqual({ status: 'ok' });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api-dev.mb-pay.net/api/v1/health');
   });
 
   it('clears the session on 401', async () => {

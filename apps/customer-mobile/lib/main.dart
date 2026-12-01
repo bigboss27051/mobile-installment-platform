@@ -74,7 +74,9 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final api = CustomerApi(baseUrl: const String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:3000',
+    // Shared DigitalOcean dev API. Override for local Nest:
+    // flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
+    defaultValue: 'https://api-dev.mb-pay.net',
   ));
   final slug = TextEditingController();
   final phone = TextEditingController();

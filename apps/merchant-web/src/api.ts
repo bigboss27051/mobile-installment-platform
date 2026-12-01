@@ -45,6 +45,22 @@ export class ApiError extends Error {
   }
 }
 
+/** Join optional `VITE_API_ORIGIN` with a relative `/api/...` path. */
+export function resolveApiRequestUrl(path: string, apiOrigin?: string): string {
+  if (/^https?:\/\//i.test(path)) {
+    return path;
+  }
+  const origin = apiOrigin?.trim().replace(/\/$/, '') ?? '';
+  if (!origin) {
+    return path;
+  }
+  return `${origin}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+function apiUrl(path: string): string {
+  return resolveApiRequestUrl(path, import.meta.env.VITE_API_ORIGIN as string | undefined);
+}
+
 export async function apiRequest<T>(
   path: string,
   init: RequestInit = {},
@@ -55,7 +71,7 @@ export async function apiRequest<T>(
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
-  const response = await fetch(path, { ...init, headers });
+  const response = await fetch(apiUrl(path), { ...init, headers });
   if (response.status === 401) {
     handleUnauthorized(path);
   }
@@ -78,7 +94,7 @@ export async function apiUpload<T>(path: string, body: FormData): Promise<T> {
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
-  const response = await fetch(path, { method: 'POST', body, headers });
+  const response = await fetch(apiUrl(path), { method: 'POST', body, headers });
   if (response.status === 401) {
     handleUnauthorized(path);
   }

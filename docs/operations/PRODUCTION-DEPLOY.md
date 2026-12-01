@@ -33,7 +33,8 @@ Run with env from a secrets store. Apply Prisma migrations before traffic (`npx 
 | `STRIPE_*` | Required when provider=`stripe` |
 | `OTP_CHANNEL` | Default `sandbox`; `sms` requires `SMS_*` and still uses BlockedSmsAdapter until vendor wired |
 | `DPC_*` | Public HTTPS download URL + SHA-256 checksum + enrollment endpoint |
-| `MERCHANT_WEB_ORIGIN` | CORS origin for Merchant Web |
+| `MERCHANT_WEB_ORIGIN` | CORS origin for Merchant Web (dev: `https://dev.mb-pay.net` when UI calls `https://api-dev.mb-pay.net`) |
+| Merchant Web build | Set `VITE_API_ORIGIN=https://api-dev.mb-pay.net` (see `apps/merchant-web/.env.production`) before `pnpm --filter @mip/merchant-web build` |
 
 ## Stripe webhook
 
