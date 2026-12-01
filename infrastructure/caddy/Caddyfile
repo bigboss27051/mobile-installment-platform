@@ -1,0 +1,12 @@
+# Staging hosts on a Droplet (manual deploy). Caddy obtains Let's Encrypt certs.
+# DNS A records for both names must point at this Droplet before first start.
+
+dev.mb-pay.net {
+	encode gzip
+	reverse_proxy web:80
+}
+
+api-dev.mb-pay.net {
+	encode gzip
+	reverse_proxy api:3000
+}

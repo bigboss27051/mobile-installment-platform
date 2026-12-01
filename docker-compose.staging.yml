@@ -1,0 +1,118 @@
+# Manual staging on a single Droplet (cost-saving path; D-086).
+# Usage: see docs/operations/MANUAL-STAGING-DEPLOY.md
+#   cp .env.staging.example .env.staging   # edit secrets
+#   # optional: place APK at apps/merchant-web/public/dpc/app.apk before first web build
+#   docker compose -f docker-compose.staging.yml up -d --build
+#   docker compose -f docker-compose.staging.yml run --rm migrate
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mip}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.staging}
+      POSTGRES_DB: ${POSTGRES_DB:-mobile_installment}
+    volumes:
+      - mip_staging_pg:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - mip_staging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - mip_staging
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["npx", "prisma", "migrate", "deploy"]
+    env_file:
+      - .env.staging
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mip}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mobile_installment}?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - mip_staging
+    profiles:
+      - migrate
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.staging
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mip}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mobile_installment}?schema=public
+      REDIS_URL: redis://redis:6379
+      MERCHANT_WEB_ORIGIN: ${MERCHANT_WEB_ORIGIN:-https://dev.mb-pay.net}
+    volumes:
+      - mip_staging_kyc:/app/storage/kyc
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - mip_staging
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/merchant-web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    networks:
+      - mip_staging
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - mip_staging_caddy_data:/data
+      - mip_staging_caddy_config:/config
+    depends_on:
+      - api
+      - web
+    networks:
+      - mip_staging
+
+networks:
+  mip_staging:
+    driver: bridge
+
+volumes:
+  mip_staging_pg:
+  mip_staging_kyc:
+  mip_staging_caddy_data:
+  mip_staging_caddy_config:

@@ -2,6 +2,8 @@
 
 Staging hosts the Nest API, Merchant Web, and DPC APK download for the Thailand pilot lab. Completing this checklist is **not** a claim that live Device Owner, financing lock, or Omise production are approved.
 
+**Cost-saving now:** manual Droplet + Compose — [MANUAL-STAGING-DEPLOY.md](./MANUAL-STAGING-DEPLOY.md) (**D-086**). Use this App Platform guide when Managed DB + App budget is available (**D-085**).
+
 **Spec / plan:** [design](../superpowers/specs/2026-12-01-digitalocean-staging-cicd-design.md) · [plan](../superpowers/plans/2026-12-01-digitalocean-staging-cicd.md) · **D-085**
 
 ## Hosts
