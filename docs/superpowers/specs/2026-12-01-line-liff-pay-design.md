@@ -135,7 +135,7 @@ Rate-limit both endpoints per token / IP (Nest throttler), aligned with auth OTP
 
 ## Decision log follow-up
 
-On implementation merge, add **D-086**: LINE LIFF pay via hashed pay-session token after ACTIVE link; amountChoice NEXT|OUTSTANDING; amends D-066 non-goal “no pay-from-LINE” for this narrow LIFF path only (still no mark-paid from chat).
+**Decision:** **D-088** — LINE LIFF pay via hashed pay-session token after ACTIVE link; amountChoice NEXT|OUTSTANDING; amends D-066 non-goal “no pay-from-LINE” for this narrow LIFF path only (still no mark-paid from chat).
 
 ## Open ops dependency
 

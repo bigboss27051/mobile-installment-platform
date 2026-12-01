@@ -30,7 +30,7 @@ R1 installment core (R1a–R1f) delivered. **R2 Device** is a **Device Provision
 
 **Recovery surface (lab done, R2-P4-010):** All five recovery types auto-APPROVED with shared cleanup; Merchant Web **DeviceRecoveryPanel** on device status. No remote wipe from recovery API.
 
-**Parallel track (R3-P0, D-066):** LINE installment comms sandbox — tenant OA config, webhook, customer linking, read-only installment replies, payment confirmation / manual reminder templates. Production LINE remains BLOCKED.
+**Parallel track (R3-P0, D-066 + D-088):** LINE installment comms sandbox — tenant OA config, webhook, customer linking, read-only installment replies, payment confirmation / manual reminder templates, plus **LIFF/HTTPS pay-session** (`PAY` → `/line-pay`). Production LINE remains BLOCKED.
 
 ## Production readiness (2026-11-23)
 

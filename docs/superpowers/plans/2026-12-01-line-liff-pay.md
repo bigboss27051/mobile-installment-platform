@@ -26,7 +26,7 @@
 | `backend/src/config/env.validation.ts` + `.env.example` | `LINE_PAY_LIFF_BASE_URL` optional |
 | `apps/merchant-web/src/line-pay-page.tsx` (+ spec) | Public pay UI |
 | `apps/merchant-web/src/main.tsx` | Route `/line-pay` → pay page (no staff shell) |
-| `docs/project-management/DECISION-LOG.md` | D-086 |
+| `docs/project-management/DECISION-LOG.md` | D-088 |
 
 ---
 
@@ -465,16 +465,14 @@ EOF
 - Modify: `docs/superpowers/specs/2026-12-01-line-liff-pay-design.md` (Status → Accepted)
 - Modify: `docs/roadmap/CURRENT-PHASE.md` — one line under parallel R3: LIFF pay-session (sandbox)
 
-- [ ] **Step 1: Add D-086**
-
-| D-086 | 2026-12-01 | LINE customer pay via hashed pay-session + LIFF/HTTPS page after ACTIVE link; `amountChoice` NEXT\|OUTSTANDING; no mark-paid from chat; amends D-066 pay non-goal for this path only | Avoid Flutter sideload for pilot pay; reuse PromptPay webhook settlement | Accepted |
+- [ ] **Step 1: Add D-088** (D-086 already used for interim Droplet staging)
 
 - [ ] **Step 2: Commit**
 
 ```bash
 git add docs/project-management/DECISION-LOG.md docs/superpowers/specs/2026-12-01-line-liff-pay-design.md docs/roadmap/CURRENT-PHASE.md
 git commit -m "$(cat <<'EOF'
-docs: accept LINE LIFF pay design as D-086
+docs: accept LINE LIFF pay as D-088
 
 EOF
 )"
