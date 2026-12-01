@@ -22,15 +22,15 @@ class LabProvisioningActivity : AppCompatActivity() {
         }
         val extras = EnrollmentExtrasResolver.resolve(fromIntent, store.load())
         val call = CheckInCall.plan(extras, status)
+        val hasAgentSession = AgentTokenStore(this).load() != null
 
         val shell = LabShell.inflate(this, "Device Owner check-in")
         shell.body.text =
             "Device Owner: ${status.isDeviceOwner}\nQR check-in only. Play Protect stays on. No kiosk.\n" +
-                if (call == null) {
-                    "No HTTPS enrollment extras on this launch."
-                } else {
-                    "Checking in…"
-                }
+                LabCheckInStatus.bodyLine(
+                    checkInPlanned = call != null,
+                    hasAgentSession = hasAgentSession,
+                )
 
         if (call != null) {
             thread {
@@ -44,7 +44,9 @@ class LabProvisioningActivity : AppCompatActivity() {
                     CommandPollScheduler.ensurePeriodic(applicationContext)
                     PushTokenClient.registerIfPossible(applicationContext)
                 }
-                store.clear()
+                if (EnrollmentExtrasRetention.shouldClear(result)) {
+                    store.clear()
+                }
                 runOnUiThread {
                     shell.body.text =
                         "Device Owner: ${status.isDeviceOwner}\nQR check-in only. Play Protect stays on. No kiosk.\n${result.message}"

@@ -61,7 +61,9 @@ class AdminPolicyComplianceActivity : Activity() {
                 CommandPollScheduler.ensurePeriodic(applicationContext)
                 PushTokenClient.registerIfPossible(applicationContext)
             }
-            store.clear()
+            if (EnrollmentExtrasRetention.shouldClear(result)) {
+                store.clear()
+            }
             runOnUiThread {
                 shell.body.text =
                     "Device Owner: ${status.isDeviceOwner}\nPolicy compliance.\n${result.message}"
