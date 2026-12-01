@@ -21,7 +21,7 @@ import { PrismaService } from '../prisma/prisma.service';
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class MdmCreditAdminController {
   constructor(
-    private readonly wallet: MdmCreditWalletService,
+    private readonly walletService: MdmCreditWalletService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -32,7 +32,7 @@ export class MdmCreditAdminController {
     @Param('tenantId', new ParseUUIDPipe()) tenantId: string,
     @Body() body: AdjustMdmCreditsDto,
   ) {
-    const data = await this.wallet.adjust({
+    const data = await this.walletService.adjust({
       tenantId,
       delta: body.delta,
       reason: body.reason,
@@ -43,8 +43,8 @@ export class MdmCreditAdminController {
 
   @Get(':tenantId/wallet')
   @RequirePermissions('mdmCredits.adjust')
-  async wallet(@Param('tenantId', new ParseUUIDPipe()) tenantId: string) {
-    return { data: await this.wallet.getWallet(tenantId) };
+  async getWallet(@Param('tenantId', new ParseUUIDPipe()) tenantId: string) {
+    return { data: await this.walletService.getWallet(tenantId) };
   }
 
   @Get(':tenantId/txns')
