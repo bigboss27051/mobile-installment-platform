@@ -46,6 +46,12 @@ class LauncherIntentFilterTest {
     }
 
     private fun activityBlock(manifest: String, androidName: String): String {
+        val selfClosing = Regex(
+            """<activity\b[^>]*android:name="$androidName"[^>]*/>""",
+        ).find(manifest)
+        if (selfClosing != null) {
+            return selfClosing.value
+        }
         val start = Regex(
             """<activity\b[^>]*android:name="$androidName"[^>]*>""",
         ).find(manifest) ?: error("activity $androidName not found")
