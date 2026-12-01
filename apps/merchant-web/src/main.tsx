@@ -2,15 +2,20 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import { App } from './App';
+import { getAccessToken } from './api';
 import { I18nProvider } from './i18n-context';
 import { LinePayPage } from './line-pay-page';
+import { MarketingRouter } from './marketing/marketing-router';
+import { resolvePublicMarketingPath } from './marketing/public-path';
 import { mipTheme } from './ui/theme';
 import './styles.css';
 
 const params = new URLSearchParams(window.location.search);
-const isLinePay =
-  window.location.pathname.replace(/\/$/, '') === '/line-pay';
+const pathname = window.location.pathname.replace(/\/$/, '') || '/';
+const isLinePay = pathname === '/line-pay';
 const session = params.get('session');
+const marketingPath = resolvePublicMarketingPath(pathname);
+const showMarketing = Boolean(marketingPath) && !getAccessToken();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -18,6 +23,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <CssBaseline />
       {isLinePay ? (
         <LinePayPage sessionToken={session} />
+      ) : showMarketing && marketingPath ? (
+        <I18nProvider>
+          <MarketingRouter path={marketingPath} />
+        </I18nProvider>
       ) : (
         <I18nProvider>
           <App />

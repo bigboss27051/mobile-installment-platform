@@ -1,0 +1,254 @@
+.mp-marketing {
+  --mp-ink: #0f1c1a;
+  --mp-muted: #3d524c;
+  --mp-paper: #f3f7f4;
+  --mp-panel: #ffffff;
+  --mp-accent: #0f766e;
+  --mp-accent-deep: #115e59;
+  --mp-line: #c5d5cf;
+  --mp-font: 'IBM Plex Sans Thai', 'Noto Sans Thai', sans-serif;
+  --mp-display: 'IBM Plex Sans Thai', 'Noto Sans Thai', sans-serif;
+  min-height: 100vh;
+  color: var(--mp-ink);
+  background:
+    radial-gradient(1200px 500px at 10% -10%, rgba(15, 118, 110, 0.18), transparent 60%),
+    radial-gradient(900px 420px at 90% 0%, rgba(17, 94, 89, 0.12), transparent 55%),
+    linear-gradient(180deg, #e8f2ee 0%, var(--mp-paper) 38%, #eef4f1 100%);
+  font-family: var(--mp-font);
+}
+
+.mp-marketing a {
+  color: var(--mp-accent-deep);
+}
+
+.mp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem clamp(1rem, 4vw, 3rem);
+}
+
+.mp-brand {
+  font-family: var(--mp-display);
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--mp-ink);
+  text-decoration: none;
+}
+
+.mp-top-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.mp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mp-btn-primary {
+  background: var(--mp-accent);
+  color: #fff;
+}
+
+.mp-btn-primary:hover {
+  background: var(--mp-accent-deep);
+}
+
+.mp-btn-ghost {
+  background: transparent;
+  border-color: var(--mp-line);
+  color: var(--mp-ink);
+}
+
+.mp-hero {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(2rem, 8vh, 5rem) clamp(1rem, 4vw, 3rem) clamp(3rem, 8vh, 5rem);
+  max-width: 920px;
+}
+
+.mp-hero h1 {
+  margin: 0;
+  font-family: var(--mp-display);
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+.mp-hero p {
+  margin: 0;
+  max-width: 36rem;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--mp-muted);
+}
+
+.mp-hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.mp-section {
+  padding: 3rem clamp(1rem, 4vw, 3rem);
+  border-top: 1px solid rgba(15, 28, 26, 0.08);
+}
+
+.mp-section-inner {
+  max-width: 920px;
+}
+
+.mp-section h2 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  letter-spacing: -0.02em;
+}
+
+.mp-section p {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--mp-muted);
+  line-height: 1.65;
+  font-size: 1.05rem;
+}
+
+.mp-pricing {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.mp-pricing-note {
+  margin: 0 0 1.5rem;
+  color: var(--mp-muted);
+}
+
+.mp-pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.mp-pack {
+  background: var(--mp-panel);
+  border: 1px solid var(--mp-line);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+}
+
+.mp-pack h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.mp-pack .mp-price {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.mp-pack .mp-meta {
+  margin-top: 0.35rem;
+  color: var(--mp-muted);
+  font-size: 0.95rem;
+}
+
+.mp-final-cta {
+  padding: 3.5rem clamp(1rem, 4vw, 3rem) 4.5rem;
+  text-align: left;
+}
+
+.mp-final-cta h2 {
+  margin: 0 0 0.75rem;
+}
+
+.mp-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.mp-form-wrap {
+  width: 100%;
+  max-width: 420px;
+  margin: 2rem auto 3rem;
+  padding: 0 1rem;
+}
+
+.mp-panel {
+  background: var(--mp-panel);
+  border: 1px solid var(--mp-line);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+}
+
+.mp-panel h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
+.mp-field {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.9rem;
+}
+
+.mp-field label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.mp-field input {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--mp-line);
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.mp-check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 1rem 0;
+  font-size: 0.95rem;
+  color: var(--mp-muted);
+}
+
+.mp-check input {
+  margin-top: 0.2rem;
+}
+
+.mp-error {
+  margin-top: 0.75rem;
+  color: #b91c1c;
+  font-size: 0.95rem;
+}
+
+.mp-privacy {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 4vw, 3rem) 4rem;
+}
+
+.mp-privacy h1 {
+  margin: 0 0 1rem;
+}
+
+.mp-privacy p {
+  color: var(--mp-muted);
+  line-height: 1.7;
+}

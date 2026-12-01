@@ -1,17 +1,16 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
-import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
 import {
   ApiError,
   apiRequest,
   getAccessToken,
-  login,
   setAccessToken,
   subscribeAuthExpired,
 } from './api';
+import { INITIAL_PAGE_KEY } from './marketing/initial-page';
+import { LoginPage } from './marketing/login-page';
 import {
   canConfirmCollection,
   collectionAmountIssue,
@@ -148,7 +147,18 @@ export function App() {
   const { t, apiError } = useI18n();
   const [token, setToken] = useState<string | null>(getAccessToken());
   const [sessionExpired, setSessionExpired] = useState(false);
-  const [page, setPage] = useState<AppPage>('contracts');
+  const [page, setPage] = useState<AppPage>(() => {
+    try {
+      const initial = sessionStorage.getItem(INITIAL_PAGE_KEY);
+      if (initial === 'shopSetup') {
+        sessionStorage.removeItem(INITIAL_PAGE_KEY);
+        return 'shopSetup';
+      }
+    } catch {
+      /* ignore */
+    }
+    return 'contracts';
+  });
   const [error, setError] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -169,7 +179,7 @@ export function App() {
 
   if (!token) {
     return (
-      <LoginForm
+      <LoginPage
         sessionExpired={sessionExpired}
         onLoggedIn={(accessToken) => {
           setAccessToken(accessToken);
@@ -367,76 +377,6 @@ export function App() {
           <PlatformMdmCreditsPage onError={setError} apiError={apiError} />
         ) : null}
       </Box>
-    </Box>
-  );
-}
-
-function LoginForm({
-  onLoggedIn,
-  sessionExpired = false,
-}: {
-  onLoggedIn: (token: string) => void;
-  sessionExpired?: boolean;
-}) {
-  const { t, apiError } = useI18n();
-  const [email, setEmail] = useState('owner@example.com');
-  const [password, setPassword] = useState('Password1!');
-  const [error, setError] = useState<string | null>(null);
-
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    try {
-      const result = await login(email, password);
-      onLoggedIn(result.accessToken);
-    } catch (err) {
-      setError(err instanceof ApiError ? apiError(err.message) : t('login.failed'));
-    }
-  }
-
-  return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        p: { xs: 2, md: 3 },
-        bgcolor: 'background.default',
-      }}
-    >
-      <Paper sx={{ width: '100%', maxWidth: MIP_TOKENS.loginMax, p: 3 }}>
-        <LanguageSwitch />
-        <Typography variant="h1" component="h1" sx={{ mb: 2 }}>
-          {t('login.title')}
-        </Typography>
-        {sessionExpired ? <Alert tone="error">{t('login.sessionExpired')}</Alert> : null}
-        <Stack component="form" spacing={2} sx={{ maxWidth: MIP_TOKENS.formMax }} onSubmit={onSubmit}>
-          <FormField label={t('login.email')} htmlFor="login-email" required>
-            <Input
-              id="login-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="username"
-            />
-          </FormField>
-          <FormField label={t('login.password')} htmlFor="login-password" required>
-            <Input
-              id="login-password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-            />
-          </FormField>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mt: 2 }}>
-            <Button type="submit" variant="primary">
-              {t('login.submit')}
-            </Button>
-          </Stack>
-        </Stack>
-        {error ? <Alert tone="error">{error}</Alert> : null}
-      </Paper>
     </Box>
   );
 }

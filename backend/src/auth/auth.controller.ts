@@ -15,6 +15,7 @@ class RefreshDto {
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('register-owner')
   registerOwner(@Body() dto: RegisterOwnerDto) {
     return this.auth.registerOwner(dto);

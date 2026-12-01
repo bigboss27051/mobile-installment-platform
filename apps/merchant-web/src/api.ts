@@ -115,6 +115,20 @@ export function login(email: string, password: string) {
   });
 }
 
+export function registerOwner(body: {
+  tenantName: string;
+  branchCode: string;
+  branchName: string;
+  ownerEmail: string;
+  ownerPassword: string;
+  ownerFullName: string;
+}) {
+  return apiRequest<{ accessToken: string }>('/api/v1/auth/register-owner', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
 export function withIdempotency(init: RequestInit = {}): RequestInit {
   const headers = new Headers(init.headers);
   headers.set('Idempotency-Key', crypto.randomUUID());

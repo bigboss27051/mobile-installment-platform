@@ -3,6 +3,7 @@ import {
   apiRequest,
   apiUpload,
   login,
+  registerOwner,
   resolveApiRequestUrl,
   setAccessToken,
   subscribeAuthExpired,
@@ -106,6 +107,31 @@ describe('merchant api client', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('mip.staff.accessToken')).toBeNull();
     unsubscribe();
+  });
+
+  it('posts register-owner without requiring a prior session', async () => {
+    vi.stubEnv('VITE_API_ORIGIN', '');
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({ data: { accessToken: 'owner-token' } }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      registerOwner({
+        tenantName: 'ร้านใหม่',
+        branchCode: 'main-ab12',
+        branchName: 'สาขาหลัก',
+        ownerEmail: 'owner@shop.test',
+        ownerPassword: 'Password1!',
+        ownerFullName: 'เจ้าของ',
+      }),
+    ).resolves.toEqual({ accessToken: 'owner-token' });
+
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/api/v1/auth/register-owner');
+    const headers = fetchMock.mock.calls[0]?.[1]?.headers as Headers;
+    expect(headers.get('Authorization')).toBeNull();
   });
 
   it('does not notify auth-expired on login 401', async () => {
