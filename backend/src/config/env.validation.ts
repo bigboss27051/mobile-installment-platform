@@ -56,6 +56,7 @@ export const envValidationSchema = Joi.object({
     otherwise: Joi.optional().allow(''),
   }),
   MERCHANT_WEB_ORIGIN: Joi.string().default('http://localhost:5173'),
+  PUBLIC_API_BASE_URL: Joi.string().uri().default('http://localhost:3000'),
   TLS_CERT_PATH: Joi.string().optional().allow(''),
   TLS_KEY_PATH: Joi.string().optional().allow(''),
   HTTPS_PORT: Joi.number().optional(),

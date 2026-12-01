@@ -23,6 +23,7 @@ import { NotificationsModule } from './common/notifications/notifications.module
 import { LineModule } from './line/line.module';
 import { StaffModule } from './staff/staff.module';
 import { TenantsModule } from './tenants/tenants.module';
+import { LineNotificationsModule } from './line/line-notifications.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { TenantsModule } from './tenants/tenants.module';
     PortalModule,
     StorageModule,
     OcrModule,
+    LineNotificationsModule,
     LineModule,
   ],
   providers: [
