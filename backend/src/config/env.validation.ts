@@ -63,4 +63,6 @@ export const envValidationSchema = Joi.object({
   OVERDUE_EVALUATE_CRON: Joi.string().optional().allow(''),
   /** Optional; falls back to NATIONAL_ID_ENCRYPTION_KEY for LINE credential encryption. */
   LINE_CREDENTIALS_ENCRYPTION_KEY: Joi.string().min(32).optional().allow(''),
+  /** Public customer pay page (LIFF or HTTPS). Example: https://dev.mb-pay.net/line-pay */
+  LINE_PAY_LIFF_BASE_URL: Joi.string().uri().optional().allow(''),
 });
