@@ -45,7 +45,7 @@ R1 installment core (R1a–R1f) delivered. **R2 Device** is a **Device Provision
 
 - Human: host shop APK + set `DPC_*`; Stripe webhook → public HTTPS; multi-SKU lab (DM0-001); counsel; real SMS vendor.
 - Follow-up: branch-scope contracts/applications; full USER-ROLES matrix still deferred.
-- **R3** SaaS operations may proceed in parallel.
+- **R3** SaaS operations may proceed in parallel. **Prepaid MDM credits (D-089)** software path is in progress on `feat/mdm-credit-packs` (wallet + packs + enroll gate); not a claim that live SaaS billing ops are complete.
 - **Phase 5–6 iOS:** **BLOCKED** on Apple ABM / MDM vendor (D-043).
 - **Phase 7:** production validation — not claimed.
 

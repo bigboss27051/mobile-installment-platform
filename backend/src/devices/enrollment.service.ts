@@ -13,6 +13,7 @@ import {
   EnrollmentSessionStatus,
 } from '@prisma/client';
 import { TenantContext } from '../common/tenant/tenant-context';
+import { MdmCreditWalletService } from '../mdm-credits/mdm-credit-wallet.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   buildAndroidEnrollmentQrPayload,
@@ -40,7 +41,10 @@ const OPEN_STATUSES: EnrollmentSessionStatus[] = [
 
 @Injectable()
 export class EnrollmentService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mdmCredits: MdmCreditWalletService,
+  ) {}
 
   async create(
     ctx: TenantContext,
@@ -66,6 +70,12 @@ export class EnrollmentService {
 
     const contract = await this.prisma.contract.findFirst({
       where: { id: dto.contractId, tenantId },
+      select: {
+        id: true,
+        status: true,
+        imeiUnitId: true,
+        contractNumber: true,
+      },
     });
     if (!contract) {
       throw new NotFoundException('Contract not found.');
@@ -91,6 +101,13 @@ export class EnrollmentService {
           'Idempotency-Key has already been used with a different enrollment payload.',
         );
       }
+      await this.mdmCredits.reserve({
+        tenantId,
+        enrollmentSessionId: existingByKey.id,
+        displayRef: contract.contractNumber,
+        createdByUserId: ctx.userId,
+        contractId: contract.id,
+      });
       return this.toPublic(existingByKey);
     }
 
@@ -125,6 +142,25 @@ export class EnrollmentService {
         createdByUserId: ctx.userId,
       },
     });
+
+    try {
+      await this.mdmCredits.reserve({
+        tenantId,
+        enrollmentSessionId: created.id,
+        displayRef: contract.contractNumber,
+        createdByUserId: ctx.userId,
+        contractId: contract.id,
+      });
+    } catch (error) {
+      await this.prisma.deviceEnrollmentSession.update({
+        where: { id: created.id },
+        data: {
+          status: EnrollmentSessionStatus.CANCELLED,
+          lastErrorCode: 'MDM_CREDITS_REQUIRED',
+        },
+      });
+      throw error;
+    }
 
     return { ...this.toPublic(created), enrollmentToken: token.raw };
   }
@@ -161,6 +197,11 @@ export class EnrollmentService {
     const updated = await this.prisma.deviceEnrollmentSession.update({
       where: { id: session.id },
       data: { status: EnrollmentSessionStatus.CANCELLED },
+    });
+    await this.mdmCredits.release({
+      tenantId: session.tenantId,
+      enrollmentSessionId: session.id,
+      createdByUserId: ctx.userId,
     });
     return this.toPublic(updated);
   }
@@ -216,6 +257,7 @@ export class EnrollmentService {
   private async expireIfNeeded<
     T extends {
       id: string;
+      tenantId: string;
       status: EnrollmentSessionStatus;
       expiresAt: Date;
     },
@@ -232,6 +274,10 @@ export class EnrollmentService {
         status: EnrollmentSessionStatus.EXPIRED,
         lastErrorCode: 'ENROLLMENT_EXPIRED',
       },
+    });
+    await this.mdmCredits.release({
+      tenantId: session.tenantId,
+      enrollmentSessionId: session.id,
     });
     return { ...session, ...updated };
   }

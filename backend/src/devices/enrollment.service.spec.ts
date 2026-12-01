@@ -40,8 +40,20 @@ describe('EnrollmentService', () => {
       update: jest.fn(),
     },
   };
+  const mdmCredits = {
+    reserve: jest.fn().mockResolvedValue({
+      tenantId: 'tenant-a',
+      availableCredits: 0,
+      reservedCredits: 1,
+    }),
+    release: jest.fn().mockResolvedValue({
+      tenantId: 'tenant-a',
+      availableCredits: 1,
+      reservedCredits: 0,
+    }),
+  };
 
-  const service = new EnrollmentService(prisma as never);
+  const service = new EnrollmentService(prisma as never, mdmCredits as never);
   const tenantCtx = {
     tenantId: 'tenant-a',
     userId: 'user-1',
@@ -88,6 +100,7 @@ describe('EnrollmentService', () => {
       tenantId: 'tenant-a',
       imeiUnitId: 'imei-1',
       status: ContractStatus.ACTIVE,
+      contractNumber: 'C000001',
     });
     prisma.deviceEnrollmentSession.findFirst.mockResolvedValue({
       id: 's1',
@@ -113,6 +126,7 @@ describe('EnrollmentService', () => {
       tenantId: 'tenant-a',
       imeiUnitId: 'imei-1',
       status: ContractStatus.ACTIVE,
+      contractNumber: 'C000001',
     });
     prisma.deviceEnrollmentSession.findFirst.mockResolvedValue(null);
     prisma.tenantShopSetup.findUnique.mockResolvedValue(null);
@@ -128,6 +142,7 @@ describe('EnrollmentService', () => {
       tenantId: 'tenant-a',
       imeiUnitId: 'imei-1',
       status: ContractStatus.ACTIVE,
+      contractNumber: 'C000001',
     });
     prisma.deviceEnrollmentSession.findFirst.mockResolvedValue(null);
     prisma.deviceEnrollmentSession.create.mockImplementation(async (args: {
@@ -154,6 +169,7 @@ describe('EnrollmentService', () => {
       tenantId: 'tenant-a',
       imeiUnitId: 'imei-1',
       status: ContractStatus.ACTIVE,
+      contractNumber: 'C000001',
     });
     prisma.deviceEnrollmentSession.findFirst.mockResolvedValue(null);
     prisma.tenantShopSetup.findUnique.mockResolvedValue({

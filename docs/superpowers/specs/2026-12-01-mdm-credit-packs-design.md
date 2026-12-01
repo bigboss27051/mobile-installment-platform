@@ -2,7 +2,7 @@
 
 **Status:** Approved (grill 2026-12-01)  
 **Plan:** [../plans/2026-12-01-mdm-credit-packs.md](../plans/2026-12-01-mdm-credit-packs.md)  
-**Decision:** D-088
+**Decision:** D-089
 
 ## Problem
 

@@ -8,7 +8,7 @@
 
 **Tech Stack:** NestJS, Prisma/Postgres (`Decimal` money, `Int` credits), Jest, existing sandbox/Stripe PromptPay adapters, Merchant Web React/MUI.
 
-**Spec:** [../specs/2026-12-01-mdm-credit-packs-design.md](../specs/2026-12-01-mdm-credit-packs-design.md) · **Decision:** D-088
+**Spec:** [../specs/2026-12-01-mdm-credit-packs-design.md](../specs/2026-12-01-mdm-credit-packs-design.md) · **Decision:** D-089
 
 ---
 
@@ -24,7 +24,7 @@
 | `backend/src/devices/enrollment.service.ts` | Reserve on `create`; release on cancel/expire |
 | `backend/src/devices/device-lifecycle.service.ts` | Commit on `bindContract`; gate activate if needed |
 | `apps/merchant-web/src/*` | Credits page + admin catalog/adjust pages; App nav |
-| `docs/project-management/DECISION-LOG.md` | D-088 (if not already) |
+| `docs/project-management/DECISION-LOG.md` | D-089 (if not already) |
 | `docs/roadmap/CURRENT-PHASE.md` | Note R3 prepaid credits in parallel track when shipped |
 
 ---
@@ -479,25 +479,25 @@ git commit -m "feat(merchant-web): super admin MDM credit catalog and adjust"
 ### Task 10: Docs closeout
 
 **Files:**
-- `docs/project-management/DECISION-LOG.md` — D-088  
+- `docs/project-management/DECISION-LOG.md` — D-089  
 - `docs/roadmap/CURRENT-PHASE.md` — parallel R3 note  
 - Spec status already Approved  
 
-- [ ] **Step 1: Ensure D-088 row exists** (see below)  
+- [ ] **Step 1: Ensure D-089 row exists** (see below)  
 - [ ] **Step 2: Short CURRENT-PHASE bullet** — prepaid MDM credits software path; not a claim of live SaaS billing ops complete  
 - [ ] **Step 3: Commit**
 
 ```bash
-git commit -m "docs: D-088 MDM credit packs and phase note"
+git commit -m "docs: D-089 MDM credit packs and phase note"
 ```
 
 ---
 
-## D-088 text (for DECISION-LOG)
+## D-089 text (for DECISION-LOG)
 
 | ID | Date | Decision | Rationale | Status |
 |----|------|----------|-----------|--------|
-| D-088 | 2026-12-01 | **Prepaid MDM credits (v1):** tenant wallet; 1 credit = 1 new device↔contract bind (shared Android/iOS); packs seed base×270 THB with bonus as extra credits; PromptPay purchase with snapshot + 30m TTL; reserve on enroll / commit on bind / release on cancel; hard-gate at 0; no expiry/refunds/transfer/subscription; Super Admin catalog+manual adjust; grandfather existing binds; money journal separate from installment FIFO (`MdmCreditMoneyLedgerEntry` or equivalent) | R3 SaaS metering for MDM seats without mixing installment allocation | Accepted |
+| D-089 | 2026-12-01 | **Prepaid MDM credits (v1):** tenant wallet; 1 credit = 1 new device↔contract bind (shared Android/iOS); packs seed base×270 THB with bonus as extra credits; PromptPay purchase with snapshot + 30m TTL; reserve on enroll / commit on bind / release on cancel; hard-gate at 0; no expiry/refunds/transfer/subscription; Super Admin catalog+manual adjust; grandfather existing binds; money journal separate from installment FIFO (`MdmCreditMoneyLedgerEntry` or equivalent) | R3 SaaS metering for MDM seats without mixing installment allocation | Accepted |
 
 ---
 

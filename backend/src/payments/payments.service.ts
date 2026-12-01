@@ -34,6 +34,7 @@ import { parseThbMoneyString } from '../common/schedule/money';
 import { TenantContext } from '../common/tenant/tenant-context';
 import { PaymentUnlockOrchestrator } from '../devices/payment-unlock.orchestrator';
 import { LineNotifyService } from '../line/line-notify.service';
+import { MdmCreditPurchaseService } from '../mdm-credits/mdm-credit-purchase.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 type PaymentIntentRecord = Prisma.PaymentIntentGetPayload<
@@ -114,6 +115,7 @@ export class PaymentsService {
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGatewayPort,
     private readonly paymentUnlock: PaymentUnlockOrchestrator,
     private readonly lineNotify: LineNotifyService,
+    private readonly mdmCreditPurchases: MdmCreditPurchaseService,
   ) {}
 
   async createIntent(
@@ -580,6 +582,19 @@ export class PaymentsService {
       throw error;
     }
     const amount = this.parseWebhookAmount(event.amount);
+
+    const creditSettle =
+      await this.mdmCreditPurchases.trySettleFromWebhook(event);
+    if (creditSettle) {
+      return {
+        paymentIntentId: creditSettle.purchaseId,
+        providerEventId: event.providerEventId,
+        transactionId: null,
+        amount: amount.toFixed(2),
+        status: creditSettle.status,
+        replay: creditSettle.replay,
+      } as unknown as SandboxWebhookSummary;
+    }
 
     const existing = await this.findTransactionByProviderEventId(
       event.providerEventId,

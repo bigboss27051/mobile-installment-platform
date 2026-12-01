@@ -58,11 +58,15 @@ describe('PaymentsService', () => {
   const lineNotify = {
     onVerifiedPayment: jest.fn().mockResolvedValue(undefined),
   };
+  const mdmCreditPurchases = {
+    trySettleFromWebhook: jest.fn().mockResolvedValue(null),
+  };
   const service = new PaymentsService(
     prisma as never,
     gateway as never,
     paymentUnlock as never,
     lineNotify as never,
+    mdmCreditPurchases as never,
   );
 
   const tenantCtx = {
@@ -1156,6 +1160,7 @@ describe('PaymentsService', () => {
         stripeAdapter,
         paymentUnlock as never,
         lineNotify as never,
+        mdmCreditPurchases as never,
       );
     });
 

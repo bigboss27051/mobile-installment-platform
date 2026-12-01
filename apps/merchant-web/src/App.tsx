@@ -21,11 +21,13 @@ import {
   remainingDue,
   type CollectionMethod,
 } from './collect-payment';
+import { CreditsPage } from './credits-page';
 import { DevicesPage } from './devices-page';
 import { EnrollPage } from './enroll-page';
 import { KycPanel } from './kyc-panel';
 import { LineLinkPanel } from './line-link-panel';
 import { LineSettingsPage } from './line-settings-page';
+import { PlatformMdmCreditsPage } from './platform-mdm-credits-page';
 import { PolicyPage } from './policy-page';
 import { ShopSetupPage } from './shop-setup-page';
 import { displayStatus } from './i18n';
@@ -60,7 +62,9 @@ type AppPage =
   | 'policy'
   | 'shopSetup'
   | 'enroll'
-  | 'line';
+  | 'line'
+  | 'credits'
+  | 'platformCredits';
 
 type TenantMe = {
   name: string;
@@ -68,7 +72,7 @@ type TenantMe = {
   branches: { id: string; code: string; name: string }[];
 };
 
-const PAGES: AppPage[] = [
+const BASE_PAGES: AppPage[] = [
   'products',
   'inventory',
   'customers',
@@ -79,7 +83,21 @@ const PAGES: AppPage[] = [
   'shopSetup',
   'enroll',
   'line',
+  'credits',
 ];
+
+function readStaffRole(): string | null {
+  const token = getAccessToken();
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(
+      atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')),
+    ) as { role?: string };
+    return payload.role ?? null;
+  } catch {
+    return null;
+  }
+}
 
 const DRAWER_WIDTH = 220;
 
@@ -134,6 +152,11 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const staffRole = token ? readStaffRole() : null;
+  const navPages: AppPage[] =
+    staffRole === 'SUPER_ADMIN'
+      ? [...BASE_PAGES, 'platformCredits']
+      : BASE_PAGES;
 
   useEffect(() => {
     return subscribeAuthExpired(() => {
@@ -192,7 +215,7 @@ export function App() {
         {t('nav.brand')}
       </Box>
       <LanguageSwitch />
-      {PAGES.map((item) => (
+      {navPages.map((item) => (
         <Box
           component="button"
           key={item}
@@ -337,6 +360,12 @@ export function App() {
           />
         ) : null}
         {page === 'line' ? <LineSettingsPage onError={setError} apiError={apiError} /> : null}
+        {page === 'credits' ? (
+          <CreditsPage onError={setError} apiError={apiError} />
+        ) : null}
+        {page === 'platformCredits' ? (
+          <PlatformMdmCreditsPage onError={setError} apiError={apiError} />
+        ) : null}
       </Box>
     </Box>
   );

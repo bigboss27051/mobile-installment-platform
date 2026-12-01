@@ -21,6 +21,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './common/storage/storage.module';
 import { NotificationsModule } from './common/notifications/notifications.module';
 import { LineModule } from './line/line.module';
+import { MdmCreditsModule } from './mdm-credits/mdm-credits.module';
 import { StaffModule } from './staff/staff.module';
 import { TenantsModule } from './tenants/tenants.module';
 
@@ -58,6 +59,7 @@ import { TenantsModule } from './tenants/tenants.module';
     StorageModule,
     OcrModule,
     LineModule,
+    MdmCreditsModule,
   ],
   providers: [
     {

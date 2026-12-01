@@ -16,6 +16,7 @@ import {
   PlatformRole,
 } from '@prisma/client';
 import { TenantContext } from '../common/tenant/tenant-context';
+import { MdmCreditWalletService } from '../mdm-credits/mdm-credit-wallet.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DeviceLockApprovalService } from './device-lock-approval.service';
 import { DeviceLocationService } from './device-location.service';
@@ -36,6 +37,7 @@ export class DeviceLifecycleService {
     private readonly prisma: PrismaService,
     private readonly locations: DeviceLocationService,
     private readonly lockApprovals: DeviceLockApprovalService,
+    private readonly mdmCredits: MdmCreditWalletService,
   ) {}
 
   async activate(
@@ -409,6 +411,12 @@ export class DeviceLifecycleService {
 
     const contract = await this.prisma.contract.findFirst({
       where: { id: dto.contractId, tenantId },
+      select: {
+        id: true,
+        status: true,
+        imeiUnitId: true,
+        contractNumber: true,
+      },
     });
     if (!contract) {
       throw new NotFoundException('Contract not found.');
@@ -438,6 +446,17 @@ export class DeviceLifecycleService {
       throw new ConflictException('IMEI_BOUND');
     }
 
+    const enrollmentSession =
+      await this.prisma.deviceEnrollmentSession.findFirst({
+        where: {
+          tenantId,
+          contractId: contract.id,
+          OR: [{ deviceId: device.id }, { deviceId: null }],
+          status: { notIn: [EnrollmentSessionStatus.CANCELLED] },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
     const binding = await this.prisma.$transaction(async (tx) => {
       const created = await tx.deviceContractBinding.create({
         data: {
@@ -466,6 +485,18 @@ export class DeviceLifecycleService {
       });
       return created;
     });
+
+    if (enrollmentSession) {
+      await this.mdmCredits.commit({
+        tenantId,
+        enrollmentSessionId: enrollmentSession.id,
+        deviceId: device.id,
+        contractId: contract.id,
+        displayRef: contract.contractNumber,
+        createdByUserId: ctx.userId,
+      });
+    }
+
     return binding;
   }
 

@@ -322,6 +322,10 @@ model Tenant {
   devicePolicySettings    TenantDevicePolicySettings?
   deviceLockApprovals     DeviceLockApproval[]
   shopSetup               TenantShopSetup?
+  mdmCreditWallet         TenantMdmCreditWallet?
+  mdmCreditPurchases      MdmCreditPurchase[]
+  mdmCreditWalletTxns     MdmCreditWalletTxn[]
+  mdmCreditMoneyLedgerEntries MdmCreditMoneyLedgerEntry[]
 
   @@map("tenants")
 }
@@ -369,6 +373,8 @@ model User {
   resolvedLockApprovals     DeviceLockApproval[] @relation("LockApprovalResolver")
   shopSetupsCompleted       TenantShopSetup[] @relation("ShopSetupCompletedBy")
   branchAssignments UserBranchAssignment[]
+  mdmCreditPurchasesCreated MdmCreditPurchase[]
+  mdmCreditWalletTxnsCreated MdmCreditWalletTxn[]
 
   @@index([tenantId])
   @@map("users")
@@ -1240,4 +1246,119 @@ model LineAuditEvent {
 
   @@index([tenantId, createdAt])
   @@map("line_audit_events")
+}
+
+enum MdmCreditPurchaseStatus {
+  CREATED
+  AWAITING_PROVIDER
+  SUCCEEDED
+  EXPIRED
+  CANCELLED
+}
+
+enum MdmCreditWalletTxnType {
+  PURCHASE_GRANT
+  RESERVE
+  COMMIT
+  RELEASE
+  ADJUST
+}
+
+model MdmCreditPackage {
+  id           String             @id @default(uuid()) @db.Uuid
+  code         String             @unique
+  nameTh       String             @map("name_th")
+  baseCredits  Int                @map("base_credits")
+  bonusPercent Int                @map("bonus_percent")
+  totalCredits Int                @map("total_credits")
+  priceThb     Decimal            @map("price_thb") @db.Decimal(18, 2)
+  active       Boolean            @default(true)
+  sortOrder    Int                @default(0) @map("sort_order")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+  purchases    MdmCreditPurchase[]
+
+  @@map("mdm_credit_packages")
+}
+
+model TenantMdmCreditWallet {
+  tenantId         String   @id @map("tenant_id") @db.Uuid
+  availableCredits Int      @default(0) @map("available_credits")
+  reservedCredits  Int      @default(0) @map("reserved_credits")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  tenant           Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@map("tenant_mdm_credit_wallets")
+}
+
+model MdmCreditPurchase {
+  id              String                  @id @default(uuid()) @db.Uuid
+  tenantId        String                  @map("tenant_id") @db.Uuid
+  packageId       String?                 @map("package_id") @db.Uuid
+  packageCode     String                  @map("package_code")
+  packageNameTh   String                  @map("package_name_th")
+  baseCredits     Int                     @map("base_credits")
+  bonusPercent    Int                     @map("bonus_percent")
+  totalCredits    Int                     @map("total_credits")
+  priceThb        Decimal                 @map("price_thb") @db.Decimal(18, 2)
+  status          MdmCreditPurchaseStatus @default(CREATED)
+  idempotencyKey  String                  @map("idempotency_key")
+  provider        String
+  providerRef     String?                 @map("provider_ref")
+  qrPayloadJson   Json?                   @map("qr_payload_json")
+  expiresAt       DateTime                @map("expires_at")
+  providerEventId String?                 @unique @map("provider_event_id")
+  createdByUserId String                  @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime                @default(now()) @map("created_at")
+  updatedAt       DateTime                @updatedAt @map("updated_at")
+  tenant          Tenant                  @relation(fields: [tenantId], references: [id])
+  package         MdmCreditPackage?       @relation(fields: [packageId], references: [id])
+  createdBy       User                    @relation(fields: [createdByUserId], references: [id])
+  walletTxns      MdmCreditWalletTxn[]
+  moneyLedgerEntries MdmCreditMoneyLedgerEntry[]
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status])
+  @@index([providerRef])
+  @@map("mdm_credit_purchases")
+}
+
+model MdmCreditWalletTxn {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  tenantId            String                 @map("tenant_id") @db.Uuid
+  type                MdmCreditWalletTxnType
+  availableDelta      Int                    @map("available_delta")
+  reservedDelta       Int                    @map("reserved_delta")
+  availableAfter      Int                    @map("available_after")
+  reservedAfter       Int                    @map("reserved_after")
+  reason              String?
+  displayRef          String?                @map("display_ref")
+  purchaseId          String?                @map("purchase_id") @db.Uuid
+  enrollmentSessionId String?                @map("enrollment_session_id") @db.Uuid
+  deviceId            String?                @map("device_id") @db.Uuid
+  contractId          String?                @map("contract_id") @db.Uuid
+  createdByUserId     String?                @map("created_by_user_id") @db.Uuid
+  createdAt           DateTime               @default(now()) @map("created_at")
+  tenant              Tenant                 @relation(fields: [tenantId], references: [id])
+  purchase            MdmCreditPurchase?     @relation(fields: [purchaseId], references: [id])
+  createdBy           User?                  @relation(fields: [createdByUserId], references: [id])
+
+  @@unique([enrollmentSessionId, type])
+  @@index([tenantId, createdAt])
+  @@map("mdm_credit_wallet_txns")
+}
+
+model MdmCreditMoneyLedgerEntry {
+  id          String          @id @default(uuid()) @db.Uuid
+  tenantId    String          @map("tenant_id") @db.Uuid
+  purchaseId  String          @map("purchase_id") @db.Uuid
+  direction   LedgerDirection
+  accountCode String          @map("account_code")
+  amount      Decimal         @db.Decimal(18, 2)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  tenant      Tenant          @relation(fields: [tenantId], references: [id])
+  purchase    MdmCreditPurchase @relation(fields: [purchaseId], references: [id])
+
+  @@index([tenantId, purchaseId])
+  @@map("mdm_credit_money_ledger_entries")
 }
