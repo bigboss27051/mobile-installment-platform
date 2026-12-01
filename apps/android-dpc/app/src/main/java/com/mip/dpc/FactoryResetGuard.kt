@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.os.UserManager
+import android.util.Log
 
 object FactoryResetGuard {
     fun apply(context: Context) {
@@ -45,10 +46,17 @@ object FactoryResetGuard {
         }
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_USB_FILE_TRANSFER)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dpm.setUsbDataSignalingEnabled(true)
+            // Some OEMs (Xiaomi Pad lab) throw IllegalStateException even when enabling.
+            // Never crash Application.onCreate — blocks LabWipeActivity and policy recovery.
+            try {
+                dpm.setUsbDataSignalingEnabled(true)
+            } catch (error: IllegalStateException) {
+                Log.w(TAG, "setUsbDataSignalingEnabled(true) unsupported on this OEM", error)
+            }
         }
         dpm.setApplicationHidden(admin, ANDROID_AUTO_PACKAGE, false)
     }
 
     private const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
+    private const val TAG = "FactoryResetGuard"
 }
