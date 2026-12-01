@@ -110,13 +110,14 @@ describe('MdmCreditCatalogService', () => {
 
   it('lists active packages ordered by sortOrder', async () => {
     await service.ensureSeedPackages();
-    const inactive = [...packages.values()][0];
+    const inactive = [...packages.values()].find((p) => p.code === 'PKG_50')!;
     inactive.active = false;
 
     const listed = await service.list();
     expect(listed.every((p) => p.active)).toBe(true);
     expect(listed[0].code).toBe('PKG_30');
-    expect(listed.map((p) => p.totalCredits)).toContain(51);
+    expect(listed.map((p) => p.code)).not.toContain('PKG_50');
+    expect(listed.map((p) => p.totalCredits)).toContain(30);
   });
 
   it('updates priceThb for super-admin catalog manage', async () => {
