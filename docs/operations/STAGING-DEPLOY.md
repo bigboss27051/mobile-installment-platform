@@ -67,6 +67,8 @@ Point Stripe (test) to:
 
 Raw body must be preserved for signature verification.
 
+Include PaymentIntent events used by PromptPay **and** `checkout.session.completed` for embedded card Checkout (D-087).
+
 ## Rotate DPC APK
 
 1. Publish a new APK (GitHub Release or other HTTPS host).
