@@ -23,7 +23,7 @@ Use before any public/staging cutover. Completing this checklist is **not** a cl
 - [ ] Stricter limits on `POST /api/v1/auth/login` and customer OTP request/verify
 - [ ] Customer OTP window count in `customer-auth.service` still enforced (defense-in-depth)
 - [ ] Staff passwords hashed with strong KDF; refresh rotation verified in target env
-- [ ] **SUPER_ADMIN** (if used): create only via `backend/scripts/seed-super-admin.ts` with strong password; never via public `register-owner`. Support sessions require reason + 60m TTL + `X-Support-Session-Id` (D-093); audit open/end/expire/replace
+- [ ] **SUPER_ADMIN** (if used): create only via `node scripts/seed-super-admin.cjs` (API image: `/app/scripts/seed-super-admin.cjs`) with strong password; never via public `register-owner`. Staging: see MANUAL-STAGING-DEPLOY “Seed Super Admin”. Support sessions require reason + 60m TTL + `X-Support-Session-Id` (D-093); audit open/end/expire/replace
 
 ## Payments
 

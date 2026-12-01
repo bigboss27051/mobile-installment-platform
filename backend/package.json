@@ -21,7 +21,8 @@
     "typecheck": "tsc -p tsconfig.build.json --noEmit",
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",
-    "prisma:migrate:deploy": "prisma migrate deploy"
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "seed:super-admin": "node scripts/seed-super-admin.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",

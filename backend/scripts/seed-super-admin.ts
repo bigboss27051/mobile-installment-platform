@@ -2,9 +2,12 @@
  * Ops-only: create a SUPER_ADMIN user (tenantId null).
  * Never expose via public register-owner.
  *
- * Usage (from backend/):
+ * Prefer the image-friendly CommonJS script in production/staging:
+ *   node scripts/seed-super-admin.cjs
+ *
+ * Local TS (from backend/, needs DATABASE_URL):
  *   SUPER_ADMIN_EMAIL=ops@example.com SUPER_ADMIN_PASSWORD='…' \
- *   SUPER_ADMIN_FULL_NAME='Platform Ops' npx ts-node scripts/seed-super-admin.ts
+ *   SUPER_ADMIN_FULL_NAME='Platform Ops' npx ts-node --transpile-only scripts/seed-super-admin.ts
  */
 import { PlatformRole, UserStatus } from '@prisma/client';
 import * as bcrypt from 'bcrypt';

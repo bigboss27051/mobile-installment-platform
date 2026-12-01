@@ -94,6 +94,25 @@ docker compose --env-file .env.staging -f docker-compose.staging.yml up -d --bui
 docker compose --env-file .env.staging -f docker-compose.staging.yml --profile migrate run --rm migrate
 ```
 
+## Seed Super Admin (ops, once per env)
+
+API image includes `scripts/seed-super-admin.cjs` (plain Node — no ts-node / host mount).
+
+```bash
+cd /opt/mip   # or /root/mobile-installment-platform
+# Rebuild api so the script is in the image if you just pulled this change:
+docker compose --env-file .env.staging -f docker-compose.staging.yml up -d --build api
+
+docker compose --env-file .env.staging -f docker-compose.staging.yml exec \
+  -e SUPER_ADMIN_EMAIL='ops@example.com' \
+  -e SUPER_ADMIN_PASSWORD='at-least-12-chars' \
+  -e SUPER_ADMIN_FULL_NAME='Platform Ops' \
+  api \
+  node /app/scripts/seed-super-admin.cjs
+```
+
+Expect `Created SUPER_ADMIN …` or `Updated SUPER_ADMIN …`. Never commit the password.
+
 ## Files
 
 | Path | Role |
