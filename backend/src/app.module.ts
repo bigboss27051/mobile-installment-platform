@@ -25,6 +25,7 @@ import { MdmCreditsModule } from './mdm-credits/mdm-credits.module';
 import { BranchesModule } from './branches/branches.module';
 import { StaffModule } from './staff/staff.module';
 import { TenantsModule } from './tenants/tenants.module';
+import { SupportModule } from './support/support.module';
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { TenantsModule } from './tenants/tenants.module';
     OcrModule,
     LineModule,
     MdmCreditsModule,
+    SupportModule,
   ],
   providers: [
     {

@@ -42,7 +42,7 @@ describe('permissionsForRole', () => {
     ).toBe(true);
   });
 
-  it('gives SUPER_ADMIN owner device perms plus mdm catalog/adjust', () => {
+  it('gives SUPER_ADMIN support + mdm catalog/adjust but not location', () => {
     expect(hasPermission(PlatformRole.SUPER_ADMIN, 'devices.unbind')).toBe(
       true,
     );
@@ -52,6 +52,18 @@ describe('permissionsForRole', () => {
     expect(hasPermission(PlatformRole.SUPER_ADMIN, 'mdmCredits.adjust')).toBe(
       true,
     );
+    expect(
+      hasPermission(PlatformRole.SUPER_ADMIN, 'support.session.manage'),
+    ).toBe(true);
+    expect(hasPermission(PlatformRole.SUPER_ADMIN, 'tenants.search')).toBe(
+      true,
+    );
+    expect(
+      hasPermission(PlatformRole.SUPER_ADMIN, 'devices.location.read'),
+    ).toBe(false);
+    expect(
+      hasPermission(PlatformRole.MERCHANT_OWNER, 'support.session.manage'),
+    ).toBe(false);
   });
 
   it('owner can purchase and read mdm credits; staff read-only', () => {

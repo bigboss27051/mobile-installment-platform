@@ -6,7 +6,9 @@ import {
   ApiError,
   apiRequest,
   getAccessToken,
+  getSupportSessionId,
   setAccessToken,
+  setSupportSessionId,
   subscribeAuthExpired,
 } from './api';
 import { INITIAL_PAGE_KEY } from './marketing/initial-page';
@@ -30,6 +32,11 @@ import { PlatformMdmCreditsPage } from './platform-mdm-credits-page';
 import { PolicyPage } from './policy-page';
 import { ShopSetupPage } from './shop-setup-page';
 import { StaffPage } from './staff-page';
+import {
+  SupportHubPage,
+  type SupportSessionActive,
+} from './support-hub-page';
+import { SupportContractsPage } from './support-contracts-page';
 import { displayStatus } from './i18n';
 import { LanguageSwitch, useI18n } from './i18n-context';
 import {
@@ -66,9 +73,17 @@ type AppPage =
   | 'enroll'
   | 'line'
   | 'credits'
-  | 'platformCredits';
+  | 'platformCredits'
+  | 'support';
 
 const OWNER_PAGES: AppPage[] = ['staff', 'branches'];
+
+const SUPER_ADMIN_PAGES: AppPage[] = [
+  'support',
+  'devices',
+  'contracts',
+  'platformCredits',
+];
 
 type TenantMe = {
   name: string;
@@ -152,6 +167,8 @@ export function App() {
   const { t, apiError } = useI18n();
   const [token, setToken] = useState<string | null>(getAccessToken());
   const [sessionExpired, setSessionExpired] = useState(false);
+  const staffRole = token ? readStaffRole() : null;
+  const isSuperAdmin = staffRole === 'SUPER_ADMIN';
   const [page, setPage] = useState<AppPage>(() => {
     try {
       const initial = sessionStorage.getItem(INITIAL_PAGE_KEY);
@@ -162,23 +179,45 @@ export function App() {
     } catch {
       /* ignore */
     }
-    return 'contracts';
+    return isSuperAdmin ? 'support' : 'contracts';
   });
   const [error, setError] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const staffRole = token ? readStaffRole() : null;
+  const [supportSession, setSupportSession] = useState<SupportSessionActive | null>(
+    null,
+  );
   const navPages: AppPage[] = (() => {
+    if (isSuperAdmin) {
+      return [...SUPER_ADMIN_PAGES];
+    }
     const pages: AppPage[] = [...BASE_PAGES];
-    if (staffRole === 'MERCHANT_OWNER' || staffRole === 'SUPER_ADMIN') {
+    if (staffRole === 'MERCHANT_OWNER') {
       const insertAt = pages.indexOf('shopSetup') + 1;
       pages.splice(insertAt, 0, ...OWNER_PAGES);
     }
-    if (staffRole === 'SUPER_ADMIN') {
-      pages.push('platformCredits');
-    }
     return pages;
   })();
+
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    void (async () => {
+      try {
+        const active = await apiRequest<SupportSessionActive | null>(
+          '/api/v1/support/sessions/active',
+        );
+        if (active) {
+          setSupportSessionId(active.id);
+          setSupportSession(active);
+        } else {
+          setSupportSessionId(null);
+          setSupportSession(null);
+        }
+      } catch {
+        /* ignore bootstrap errors */
+      }
+    })();
+  }, [isSuperAdmin]);
 
   useEffect(() => {
     return subscribeAuthExpired(() => {
@@ -262,6 +301,19 @@ export function App() {
       </Box>
     </Box>
     );
+  }
+
+  async function endSupportSession() {
+    const id = supportSession?.id ?? getSupportSessionId();
+    if (!id) return;
+    try {
+      await apiRequest(`/api/v1/support/sessions/${id}/end`, { method: 'POST' });
+      setSupportSessionId(null);
+      setSupportSession(null);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? apiError(err.message) : t('support.endFailed'));
+    }
   }
 
   return (
@@ -352,50 +404,116 @@ export function App() {
             onCancel={() => setLogoutOpen(false)}
             onConfirm={() => {
               setLogoutOpen(false);
+              setSupportSessionId(null);
+              setSupportSession(null);
               setAccessToken(null);
               setToken(null);
               window.location.assign('/');
             }}
           />
         ) : null}
-        {page === 'products' ? <ProductsPage onError={setError} apiError={apiError} /> : null}
-        {page === 'inventory' ? <InventoryPage onError={setError} apiError={apiError} /> : null}
-        {page === 'customers' ? <CustomersPage onError={setError} apiError={apiError} /> : null}
-        {page === 'applications' ? (
-          <ApplicationsPage onError={setError} apiError={apiError} />
+        {isSuperAdmin && supportSession ? (
+          <Box sx={{ mb: 2 }}>
+            <Alert tone="info">
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  gap: 1,
+                  alignItems: { sm: 'center' },
+                  justifyContent: 'space-between',
+                  width: '100%',
+                }}
+              >
+                <span>
+                  {t('support.banner', {
+                    shop: `${supportSession.tenantName} (${supportSession.tenantSlug})`,
+                  })}
+                </span>
+                <Button type="button" variant="ghost" onClick={() => void endSupportSession()}>
+                  {t('support.endSession')}
+                </Button>
+              </Box>
+            </Alert>
+          </Box>
         ) : null}
-        {page === 'contracts' ? <ContractsPage onError={setError} apiError={apiError} /> : null}
-        {page === 'devices' ? <DevicesPage onError={setError} apiError={apiError} /> : null}
-        {page === 'policy' ? <PolicyPage onError={setError} apiError={apiError} /> : null}
-        {page === 'staff' ? <StaffPage onError={setError} apiError={apiError} /> : null}
-        {page === 'branches' ? <BranchesPage onError={setError} apiError={apiError} /> : null}
-        {page === 'shopSetup' ? (
-          <ShopSetupPage
-            onError={setError}
-            apiError={apiError}
-            onOpenEnroll={() => {
-              setPage('enroll');
-              setError(null);
-            }}
-          />
-        ) : null}
-        {page === 'enroll' ? (
-          <EnrollPage
-            onError={setError}
-            apiError={apiError}
-            onOpenShopSetup={() => {
-              setPage('shopSetup');
-              setError(null);
-            }}
-          />
-        ) : null}
-        {page === 'line' ? <LineSettingsPage onError={setError} apiError={apiError} /> : null}
-        {page === 'credits' ? (
-          <CreditsPage onError={setError} apiError={apiError} />
-        ) : null}
-        {page === 'platformCredits' ? (
-          <PlatformMdmCreditsPage onError={setError} apiError={apiError} />
-        ) : null}
+        {isSuperAdmin ? (
+          <>
+            {page === 'support' ? (
+              <SupportHubPage
+                onError={setError}
+                apiError={apiError}
+                onSessionChange={setSupportSession}
+              />
+            ) : null}
+            {page === 'devices' ? (
+              supportSession ? (
+                <DevicesPage onError={setError} apiError={apiError} />
+              ) : (
+                <Page title={t('nav.devices')}>
+                  <Alert tone="info">{t('support.needSession')}</Alert>
+                </Page>
+              )
+            ) : null}
+            {page === 'contracts' ? (
+              <SupportContractsPage
+                onError={setError}
+                apiError={apiError}
+                hasSession={Boolean(supportSession)}
+              />
+            ) : null}
+            {page === 'platformCredits' ? (
+              <PlatformMdmCreditsPage
+                onError={setError}
+                apiError={apiError}
+                sessionTenantId={supportSession?.tenantId ?? null}
+                sessionTenantLabel={
+                  supportSession
+                    ? `${supportSession.tenantName} (${supportSession.tenantSlug})`
+                    : null
+                }
+              />
+            ) : null}
+          </>
+        ) : (
+          <>
+            {page === 'products' ? <ProductsPage onError={setError} apiError={apiError} /> : null}
+            {page === 'inventory' ? <InventoryPage onError={setError} apiError={apiError} /> : null}
+            {page === 'customers' ? <CustomersPage onError={setError} apiError={apiError} /> : null}
+            {page === 'applications' ? (
+              <ApplicationsPage onError={setError} apiError={apiError} />
+            ) : null}
+            {page === 'contracts' ? <ContractsPage onError={setError} apiError={apiError} /> : null}
+            {page === 'devices' ? <DevicesPage onError={setError} apiError={apiError} /> : null}
+            {page === 'policy' ? <PolicyPage onError={setError} apiError={apiError} /> : null}
+            {page === 'staff' ? <StaffPage onError={setError} apiError={apiError} /> : null}
+            {page === 'branches' ? <BranchesPage onError={setError} apiError={apiError} /> : null}
+            {page === 'shopSetup' ? (
+              <ShopSetupPage
+                onError={setError}
+                apiError={apiError}
+                onOpenEnroll={() => {
+                  setPage('enroll');
+                  setError(null);
+                }}
+              />
+            ) : null}
+            {page === 'enroll' ? (
+              <EnrollPage
+                onError={setError}
+                apiError={apiError}
+                onOpenShopSetup={() => {
+                  setPage('shopSetup');
+                  setError(null);
+                }}
+              />
+            ) : null}
+            {page === 'line' ? <LineSettingsPage onError={setError} apiError={apiError} /> : null}
+            {page === 'credits' ? (
+              <CreditsPage onError={setError} apiError={apiError} />
+            ) : null}
+          </>
+        )}
       </Box>
     </Box>
   );

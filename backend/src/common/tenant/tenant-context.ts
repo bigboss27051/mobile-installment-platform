@@ -12,4 +12,6 @@ export interface TenantContext {
    * undefined = not loaded (legacy tests); treat as unrestricted only for OWNER/SUPER_ADMIN.
    */
   branchIds?: string[] | null;
+  /** Set when SUPER_ADMIN is acting via X-Support-Session-Id (D-093). */
+  supportSessionId?: string | null;
 }

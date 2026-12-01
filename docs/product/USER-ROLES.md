@@ -8,6 +8,14 @@
 | `PLATFORM_SUPPORT` | Global (limited) | Read tenant health, assist unlocks under policy, cannot change financial ledgers arbitrarily |
 | `PLATFORM_FINANCE` | Global | SaaS billing invoices, settlement reports (platform fees), not customer installment ledgers |
 
+### v1 support desk (D-093) — implemented
+
+- Only `SUPER_ADMIN` exists in Prisma (`PLATFORM_SUPPORT` / `PLATFORM_FINANCE` remain docs-only).
+- Shop assist uses **SupportSession** (reason, 60m TTL, header `X-Support-Session-Id`, audit) — not OWNER JWT impersonation.
+- Allowlisted under session: tenant search, device read + recovery, contract read, MDM catalog + session-tenant credit adjust.
+- Denied even with session: credit decide, contract mutate, payment intents, KYC packets, device location, staff/inventory/LINE admin, tenant suspend UI.
+- Provision SA users via ops seed script only — not public register.
+
 ## Tenant (Merchant Organization)
 
 | Role | Scope | Capabilities |

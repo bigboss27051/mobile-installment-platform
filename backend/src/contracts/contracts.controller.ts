@@ -5,6 +5,7 @@ import { RequirePermissions } from '../common/authz/require-permissions.decorato
 import { CurrentUser } from '../common/tenant/current-user.decorator';
 import { TenantContext } from '../common/tenant/tenant-context';
 import { ContractsService } from './contracts.service';
+import { AllowSupportSession } from '../support/allow-support-session.decorator';
 
 @Controller()
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -21,12 +22,14 @@ export class ContractsController {
   }
 
   @Get('contracts')
+  @AllowSupportSession()
   async list(@CurrentUser() user: TenantContext) {
     const contracts = await this.contracts.list(user);
     return { data: contracts };
   }
 
   @Get('contracts/:id')
+  @AllowSupportSession()
   async getById(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() user: TenantContext) {
     const contract = await this.contracts.getById(user, id);
     return { data: contract };

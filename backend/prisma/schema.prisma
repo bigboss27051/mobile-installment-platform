@@ -24,6 +24,19 @@ enum PlatformRole {
   MERCHANT_STAFF
 }
 
+enum SupportSessionEndReason {
+  ENDED
+  EXPIRED
+  REPLACED
+}
+
+enum SupportAuditAction {
+  SUPPORT_SESSION_OPEN
+  SUPPORT_SESSION_END
+  SUPPORT_SESSION_EXPIRE
+  SUPPORT_SESSION_REPLACE
+}
+
 enum CatalogStatus {
   ACTIVE
   INACTIVE
@@ -326,6 +339,8 @@ model Tenant {
   mdmCreditPurchases      MdmCreditPurchase[]
   mdmCreditWalletTxns     MdmCreditWalletTxn[]
   mdmCreditMoneyLedgerEntries MdmCreditMoneyLedgerEntry[]
+  supportSessions         SupportSession[]
+  supportAuditEvents      SupportAuditEvent[]
 
   @@map("tenants")
 }
@@ -375,6 +390,8 @@ model User {
   branchAssignments UserBranchAssignment[]
   mdmCreditPurchasesCreated MdmCreditPurchase[]
   mdmCreditWalletTxnsCreated MdmCreditWalletTxn[]
+  supportSessionsOpened      SupportSession[]
+  supportAuditEvents         SupportAuditEvent[]
 
   @@index([tenantId])
   @@map("users")
@@ -1361,4 +1378,40 @@ model MdmCreditMoneyLedgerEntry {
 
   @@index([tenantId, purchaseId])
   @@map("mdm_credit_money_ledger_entries")
+}
+
+/** Break-glass shop-assist session for SUPER_ADMIN (D-093). */
+model SupportSession {
+  id          String                    @id @default(uuid()) @db.Uuid
+  tenantId    String                    @map("tenant_id") @db.Uuid
+  actorUserId String                    @map("actor_user_id") @db.Uuid
+  reason      String
+  createdAt   DateTime                  @default(now()) @map("created_at")
+  expiresAt   DateTime                  @map("expires_at")
+  endedAt     DateTime?                 @map("ended_at")
+  endReason   SupportSessionEndReason?  @map("end_reason")
+  tenant      Tenant                    @relation(fields: [tenantId], references: [id])
+  actor       User                      @relation(fields: [actorUserId], references: [id])
+
+  @@index([actorUserId, endedAt])
+  @@index([tenantId])
+  @@map("support_sessions")
+}
+
+model SupportAuditEvent {
+  id               String             @id @default(uuid()) @db.Uuid
+  tenantId         String?            @map("tenant_id") @db.Uuid
+  actorUserId      String             @map("actor_user_id") @db.Uuid
+  supportSessionId String?            @map("support_session_id") @db.Uuid
+  action           SupportAuditAction
+  reason           String?
+  metadataJson     Json?              @map("metadata_json")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  tenant           Tenant?            @relation(fields: [tenantId], references: [id])
+  actor            User               @relation(fields: [actorUserId], references: [id])
+
+  @@index([actorUserId, createdAt])
+  @@index([tenantId, createdAt])
+  @@index([supportSessionId])
+  @@map("support_audit_events")
 }

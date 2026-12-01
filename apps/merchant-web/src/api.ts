@@ -1,7 +1,20 @@
 const TOKEN_KEY = 'mip.staff.accessToken';
+const SUPPORT_SESSION_KEY = 'mip.staff.supportSessionId';
 
 type AuthExpiredListener = () => void;
 const authExpiredListeners = new Set<AuthExpiredListener>();
+
+export function getSupportSessionId(): string | null {
+  return sessionStorage.getItem(SUPPORT_SESSION_KEY);
+}
+
+export function setSupportSessionId(id: string | null): void {
+  if (!id) {
+    sessionStorage.removeItem(SUPPORT_SESSION_KEY);
+    return;
+  }
+  sessionStorage.setItem(SUPPORT_SESSION_KEY, id);
+}
 
 export function subscribeAuthExpired(listener: AuthExpiredListener): () => void {
   authExpiredListeners.add(listener);
@@ -70,6 +83,10 @@ export async function apiRequest<T>(
   const token = getAccessToken();
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
+  }
+  const supportSessionId = getSupportSessionId();
+  if (supportSessionId) {
+    headers.set('X-Support-Session-Id', supportSessionId);
   }
   const response = await fetch(apiUrl(path), { ...init, headers });
   if (response.status === 401) {

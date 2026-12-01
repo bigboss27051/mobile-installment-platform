@@ -19,12 +19,18 @@ export const PERMISSIONS = [
   'mdmCredits.purchase',
   'mdmCredits.catalog.manage',
   'mdmCredits.adjust',
+  'support.session.manage',
+  'tenants.search',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
 
 const OWNER_PERMS: Permission[] = PERMISSIONS.filter(
-  (p) => p !== 'mdmCredits.catalog.manage' && p !== 'mdmCredits.adjust',
+  (p) =>
+    p !== 'mdmCredits.catalog.manage' &&
+    p !== 'mdmCredits.adjust' &&
+    p !== 'support.session.manage' &&
+    p !== 'tenants.search',
 );
 
 const STAFF_PERMS: Permission[] = PERMISSIONS.filter(
@@ -35,11 +41,14 @@ const STAFF_PERMS: Permission[] = PERMISSIONS.filter(
     p !== 'staff.manage' &&
     p !== 'mdmCredits.purchase' &&
     p !== 'mdmCredits.catalog.manage' &&
-    p !== 'mdmCredits.adjust',
+    p !== 'mdmCredits.adjust' &&
+    p !== 'support.session.manage' &&
+    p !== 'tenants.search',
 );
 
+/** SUPER_ADMIN: support desk + MDM catalog/adjust; no purchase, no location (PDPA). */
 const SUPER_ADMIN_PERMS: Permission[] = PERMISSIONS.filter(
-  (p) => p !== 'mdmCredits.purchase',
+  (p) => p !== 'mdmCredits.purchase' && p !== 'devices.location.read',
 );
 
 export function permissionsForRole(

@@ -29,6 +29,7 @@ import { EvaluateOverdueDto } from './dto/evaluate-overdue.dto';
 import { ResolveLockApprovalDto } from './dto/resolve-lock-approval.dto';
 import { UpdateDevicePolicySettingsDto } from './dto/update-device-policy-settings.dto';
 import { OverdueLockOrchestrator } from './overdue-lock.orchestrator';
+import { AllowSupportSession } from '../support/allow-support-session.decorator';
 
 @Controller('devices')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -143,6 +144,7 @@ export class DeviceLifecycleController {
   }
 
   @Get()
+  @AllowSupportSession()
   async listDevices(
     @CurrentUser() user: TenantContext,
     @Query('platform') platform?: string,
@@ -156,6 +158,7 @@ export class DeviceLifecycleController {
   }
 
   @Get(':id')
+  @AllowSupportSession()
   async getDashboard(
     @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser() user: TenantContext,
@@ -165,6 +168,7 @@ export class DeviceLifecycleController {
   }
 
   @Get(':id/heartbeat')
+  @AllowSupportSession()
   async getHeartbeat(
     @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser() user: TenantContext,
@@ -184,6 +188,7 @@ export class DeviceLifecycleController {
   }
 
   @Get(':id/activation')
+  @AllowSupportSession()
   async getActivation(
     @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser() user: TenantContext,
@@ -235,6 +240,7 @@ export class DeviceLifecycleController {
 
   @Post(':id/recovery-requests')
   @RequirePermissions('devices.enroll')
+  @AllowSupportSession()
   async createRecoveryRequest(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: CreateRecoveryRequestDto,

@@ -23,14 +23,17 @@ type Wallet = {
 export function PlatformMdmCreditsPage({
   onError,
   apiError,
+  sessionTenantId,
+  sessionTenantLabel,
 }: {
   onError: (message: string | null) => void;
   apiError: (message: string) => string;
+  sessionTenantId: string | null;
+  sessionTenantLabel?: string | null;
 }) {
   const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [packages, setPackages] = useState<PackageRow[]>([]);
-  const [tenantId, setTenantId] = useState('');
   const [delta, setDelta] = useState('1');
   const [reason, setReason] = useState('');
   const [wallet, setWallet] = useState<Wallet | null>(null);
@@ -57,6 +60,24 @@ export function PlatformMdmCreditsPage({
     void reloadPackages();
   }, [reloadPackages]);
 
+  useEffect(() => {
+    setWallet(null);
+    if (!sessionTenantId) return;
+    void (async () => {
+      try {
+        const w = await apiRequest<Wallet>(
+          `/api/v1/mdm-credits/tenants/${sessionTenantId}/wallet`,
+        );
+        setWallet(w);
+        onError(null);
+      } catch (err) {
+        onError(
+          err instanceof ApiError ? apiError(err.message) : t('platformCredits.loadFailed'),
+        );
+      }
+    })();
+  }, [apiError, onError, sessionTenantId, t]);
+
   async function toggleActive(pkg: PackageRow) {
     try {
       await apiRequest(`/api/v1/mdm-credits/packages/${pkg.id}`, {
@@ -71,27 +92,13 @@ export function PlatformMdmCreditsPage({
     }
   }
 
-  async function loadTenantWallet() {
-    if (!tenantId.trim()) return;
-    try {
-      const w = await apiRequest<Wallet>(
-        `/api/v1/mdm-credits/tenants/${tenantId.trim()}/wallet`,
-      );
-      setWallet(w);
-      onError(null);
-    } catch (err) {
-      onError(
-        err instanceof ApiError ? apiError(err.message) : t('platformCredits.loadFailed'),
-      );
-    }
-  }
-
   async function onAdjust(event: FormEvent) {
     event.preventDefault();
+    if (!sessionTenantId) return;
     setSaving(true);
     try {
       const w = await apiRequest<Wallet>(
-        `/api/v1/mdm-credits/tenants/${tenantId.trim()}/adjust`,
+        `/api/v1/mdm-credits/tenants/${sessionTenantId}/adjust`,
         {
           method: 'POST',
           body: JSON.stringify({ delta: Number(delta), reason }),
@@ -158,43 +165,42 @@ export function PlatformMdmCreditsPage({
         </Section>
 
         <Section title={t('platformCredits.adjustSection')}>
-          <form onSubmit={(e) => void onAdjust(e)}>
-            <Stack spacing={2} maxWidth={420}>
-              <FormField label={t('platformCredits.tenantId')}>
-                <Input
-                  value={tenantId}
-                  onChange={(e) => setTenantId(e.target.value)}
-                  required
-                />
-              </FormField>
-              <Button type="button" onClick={() => void loadTenantWallet()}>
-                {t('platformCredits.loadWallet')}
-              </Button>
-              {wallet ? (
+          {!sessionTenantId ? (
+            <Alert tone="info">{t('support.needSession')}</Alert>
+          ) : (
+            <form onSubmit={(e) => void onAdjust(e)}>
+              <Stack spacing={2} sx={{ maxWidth: 420 }}>
                 <Alert tone="info">
-                  {t('credits.available')}: {wallet.availableCredits} /{' '}
-                  {t('credits.reserved')}: {wallet.reservedCredits}
+                  {t('support.assistingShop')}: {sessionTenantLabel ?? sessionTenantId}
                 </Alert>
-              ) : null}
-              <FormField label={t('platformCredits.delta')}>
-                <Input
-                  value={delta}
-                  onChange={(e) => setDelta(e.target.value)}
-                  required
-                />
-              </FormField>
-              <FormField label={t('platformCredits.reason')}>
-                <Input
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  required
-                />
-              </FormField>
-              <Button type="submit" disabled={saving}>
-                {saving ? t('platformCredits.saving') : t('platformCredits.adjust')}
-              </Button>
-            </Stack>
-          </form>
+                {wallet ? (
+                  <Alert tone="info">
+                    {t('credits.available')}: {wallet.availableCredits} /{' '}
+                    {t('credits.reserved')}: {wallet.reservedCredits}
+                  </Alert>
+                ) : null}
+                <FormField label={t('platformCredits.delta')} htmlFor="platform-credits-delta">
+                  <Input
+                    id="platform-credits-delta"
+                    value={delta}
+                    onChange={(e) => setDelta(e.target.value)}
+                    required
+                  />
+                </FormField>
+                <FormField label={t('platformCredits.reason')} htmlFor="platform-credits-reason">
+                  <Input
+                    id="platform-credits-reason"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    required
+                  />
+                </FormField>
+                <Button type="submit" disabled={saving}>
+                  {saving ? t('platformCredits.saving') : t('platformCredits.adjust')}
+                </Button>
+              </Stack>
+            </form>
+          )}
         </Section>
       </Stack>
     </Page>
