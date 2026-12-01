@@ -100,4 +100,14 @@ describe('permissionsForRole', () => {
       hasPermission(PlatformRole.MERCHANT_STAFF, 'staff.branches.manage'),
     ).toBe(false);
   });
+
+  it('gives staff.manage to OWNER and SUPER_ADMIN but not STAFF', () => {
+    expect(hasPermission(PlatformRole.MERCHANT_OWNER, 'staff.manage')).toBe(
+      true,
+    );
+    expect(hasPermission(PlatformRole.SUPER_ADMIN, 'staff.manage')).toBe(true);
+    expect(hasPermission(PlatformRole.MERCHANT_STAFF, 'staff.manage')).toBe(
+      false,
+    );
+  });
 });

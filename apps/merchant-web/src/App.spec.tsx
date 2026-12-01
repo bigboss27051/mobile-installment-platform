@@ -106,6 +106,8 @@ describe('merchant error notice and logout confirm', () => {
     localStorage.setItem('mip.staff.accessToken', 'token');
     vi.stubGlobal('fetch', fetchMock);
     fetchMock.mockImplementation(() => jsonResponse(200, { data: [] }));
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign, pathname: '/', search: '' });
 
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -127,7 +129,7 @@ describe('merchant error notice and logout confirm', () => {
     });
 
     expect(localStorage.getItem('mip.staff.accessToken')).toBeNull();
-    expect(container.textContent).toContain('เข้าสู่ระบบร้านค้า');
+    expect(assign).toHaveBeenCalledWith('/');
   });
 
   it('does not post /applications/contracts when no approved application is selected', async () => {
@@ -248,12 +250,14 @@ describe('session expired redirect', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows login with session-expired message after a mid-session 401', async () => {
+  it('sends expired sessions to /login?expired=1 after a mid-session 401', async () => {
     localStorage.setItem('mip.staff.accessToken', 'expired-token');
     vi.stubGlobal('fetch', fetchMock);
     fetchMock.mockImplementation(() =>
       jsonResponse(401, { error: { message: 'Unauthorized' } }),
     );
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign, pathname: '/', search: '' });
 
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -267,8 +271,7 @@ describe('session expired redirect', () => {
     });
 
     expect(localStorage.getItem('mip.staff.accessToken')).toBeNull();
-    expect(container.textContent).toContain('เข้าสู่ระบบร้านค้า');
-    expect(container.textContent).toContain('เซสชันหมดอายุ — กรุณาเข้าสู่ระบบอีกครั้ง');
+    expect(assign).toHaveBeenCalledWith('/login?expired=1');
     expect(container.textContent).not.toContain('ยังไม่มีสัญญา');
   });
 });

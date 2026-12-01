@@ -158,4 +158,48 @@ describe('TenantsService isolation', () => {
       name: 'Tenant B',
     });
   });
+
+  it('filters branches to STAFF assignments only', async () => {
+    prisma.tenant.findUnique.mockResolvedValue({
+      id: 'tenant-a',
+      name: 'Tenant A',
+      slug: 'tenant-a-abcd1234',
+      branches: [
+        { id: 'branch-a', code: 'HQ', name: 'HQ' },
+        { id: 'branch-b', code: 'B2', name: 'Branch 2' },
+      ],
+    });
+
+    await expect(
+      service.getTenantByIdForContext('tenant-a', {
+        tenantId: 'tenant-a',
+        userId: 'staff-1',
+        role: PlatformRole.MERCHANT_STAFF,
+        branchIds: ['branch-b'],
+      }),
+    ).resolves.toEqual({
+      id: 'tenant-a',
+      name: 'Tenant A',
+      slug: 'tenant-a-abcd1234',
+      branches: [{ id: 'branch-b', code: 'B2', name: 'Branch 2' }],
+    });
+  });
+
+  it('returns no branches when STAFF has empty assignments', async () => {
+    prisma.tenant.findUnique.mockResolvedValue({
+      id: 'tenant-a',
+      name: 'Tenant A',
+      slug: 'tenant-a-abcd1234',
+      branches: [{ id: 'branch-a', code: 'HQ', name: 'HQ' }],
+    });
+
+    await expect(
+      service.getTenantByIdForContext('tenant-a', {
+        tenantId: 'tenant-a',
+        userId: 'staff-1',
+        role: PlatformRole.MERCHANT_STAFF,
+        branchIds: [],
+      }),
+    ).resolves.toMatchObject({ branches: [] });
+  });
 });

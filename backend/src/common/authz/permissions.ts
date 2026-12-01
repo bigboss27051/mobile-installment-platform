@@ -11,6 +11,7 @@ export const PERMISSIONS = [
   'devices.location.read',
   'devices.policy.config',
   'staff.branches.manage',
+  'staff.manage',
   'line.config',
   'line.link',
   'line.notify',
@@ -31,6 +32,7 @@ const STAFF_PERMS: Permission[] = PERMISSIONS.filter(
     p !== 'devices.unbind' &&
     p !== 'devices.policy.config' &&
     p !== 'staff.branches.manage' &&
+    p !== 'staff.manage' &&
     p !== 'mdmCredits.purchase' &&
     p !== 'mdmCredits.catalog.manage' &&
     p !== 'mdmCredits.adjust',

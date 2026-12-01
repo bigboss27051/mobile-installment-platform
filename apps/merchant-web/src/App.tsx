@@ -10,7 +10,6 @@ import {
   subscribeAuthExpired,
 } from './api';
 import { INITIAL_PAGE_KEY } from './marketing/initial-page';
-import { LoginPage } from './marketing/login-page';
 import {
   canConfirmCollection,
   collectionAmountIssue,
@@ -20,6 +19,7 @@ import {
   remainingDue,
   type CollectionMethod,
 } from './collect-payment';
+import { BranchesPage } from './branches-page';
 import { CreditsPage } from './credits-page';
 import { DevicesPage } from './devices-page';
 import { EnrollPage } from './enroll-page';
@@ -29,6 +29,7 @@ import { LineSettingsPage } from './line-settings-page';
 import { PlatformMdmCreditsPage } from './platform-mdm-credits-page';
 import { PolicyPage } from './policy-page';
 import { ShopSetupPage } from './shop-setup-page';
+import { StaffPage } from './staff-page';
 import { displayStatus } from './i18n';
 import { LanguageSwitch, useI18n } from './i18n-context';
 import {
@@ -60,10 +61,14 @@ type AppPage =
   | 'devices'
   | 'policy'
   | 'shopSetup'
+  | 'staff'
+  | 'branches'
   | 'enroll'
   | 'line'
   | 'credits'
   | 'platformCredits';
+
+const OWNER_PAGES: AppPage[] = ['staff', 'branches'];
 
 type TenantMe = {
   name: string;
@@ -163,31 +168,43 @@ export function App() {
   const [navOpen, setNavOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const staffRole = token ? readStaffRole() : null;
-  const navPages: AppPage[] =
-    staffRole === 'SUPER_ADMIN'
-      ? [...BASE_PAGES, 'platformCredits']
-      : BASE_PAGES;
+  const navPages: AppPage[] = (() => {
+    const pages: AppPage[] = [...BASE_PAGES];
+    if (staffRole === 'MERCHANT_OWNER' || staffRole === 'SUPER_ADMIN') {
+      const insertAt = pages.indexOf('shopSetup') + 1;
+      pages.splice(insertAt, 0, ...OWNER_PAGES);
+    }
+    if (staffRole === 'SUPER_ADMIN') {
+      pages.push('platformCredits');
+    }
+    return pages;
+  })();
 
   useEffect(() => {
     return subscribeAuthExpired(() => {
+      setAccessToken(null);
       setToken(null);
       setSessionExpired(true);
       setError(null);
       setLogoutOpen(false);
+      window.location.assign('/login?expired=1');
     });
   }, []);
 
+  useEffect(() => {
+    if (token) return;
+    // Unauthenticated entry is always the marketing landing (or /login).
+    const path = window.location.pathname.replace(/\/$/, '') || '/';
+    if (path === '/login' || path === '/register' || path === '/privacy') return;
+    if (sessionExpired) {
+      window.location.assign('/login?expired=1');
+      return;
+    }
+    window.location.assign('/');
+  }, [token, sessionExpired]);
+
   if (!token) {
-    return (
-      <LoginPage
-        sessionExpired={sessionExpired}
-        onLoggedIn={(accessToken) => {
-          setAccessToken(accessToken);
-          setToken(accessToken);
-          setSessionExpired(false);
-        }}
-      />
-    );
+    return null;
   }
 
   function renderSidebar() {
@@ -337,6 +354,7 @@ export function App() {
               setLogoutOpen(false);
               setAccessToken(null);
               setToken(null);
+              window.location.assign('/');
             }}
           />
         ) : null}
@@ -349,6 +367,8 @@ export function App() {
         {page === 'contracts' ? <ContractsPage onError={setError} apiError={apiError} /> : null}
         {page === 'devices' ? <DevicesPage onError={setError} apiError={apiError} /> : null}
         {page === 'policy' ? <PolicyPage onError={setError} apiError={apiError} /> : null}
+        {page === 'staff' ? <StaffPage onError={setError} apiError={apiError} /> : null}
+        {page === 'branches' ? <BranchesPage onError={setError} apiError={apiError} /> : null}
         {page === 'shopSetup' ? (
           <ShopSetupPage
             onError={setError}
@@ -612,6 +632,7 @@ function InventoryPage({
   const [serial, setSerial] = useState('');
   const [variantId, setVariantId] = useState('');
   const [branchId, setBranchId] = useState('');
+  const [branches, setBranches] = useState<TenantMe['branches']>([]);
   const [loading, setLoading] = useState(true);
 
   async function refresh() {
@@ -639,11 +660,13 @@ function InventoryPage({
       ).flat();
       setRows(imeis);
       setVariants(listed);
+      setBranches(me.branches ?? []);
       if (!variantId && listed[0]) {
         setVariantId(listed[0].id);
       }
-      if (!branchId && me.branches[0]) {
-        setBranchId(me.branches[0].id);
+      const nextBranches = me.branches ?? [];
+      if (!branchId || !nextBranches.some((b) => b.id === branchId)) {
+        setBranchId(nextBranches[0]?.id ?? '');
       }
       onError(null);
     } catch (err) {
@@ -710,6 +733,19 @@ function InventoryPage({
               {variants.map((variant) => (
                 <option key={variant.id} value={variant.id}>
                   {variant.label}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField label={t('inventory.branch')} htmlFor="inventory-branch" required>
+            <Select
+              id="inventory-branch"
+              value={branchId}
+              onChange={(e) => setBranchId(e.target.value)}
+            >
+              {branches.map((branch) => (
+                <option key={branch.id} value={branch.id}>
+                  {branch.code} — {branch.name}
                 </option>
               ))}
             </Select>

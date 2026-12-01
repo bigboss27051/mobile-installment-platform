@@ -40,11 +40,12 @@ R1 installment core (R1a–R1f) delivered. **R2 Device** is a **Device Provision
 - **DPC / shop software (D-070):** `lab`/`shop` flavors; `GET /api/v1/devices/enrollment/dpc-config-status`; Merchant enroll blocks Android QR until `DPC_*` valid; [SHOP-FLOOR-ANDROID-RUNBOOK.md](../device-management/SHOP-FLOOR-ANDROID-RUNBOOK.md); [DPC-HOSTING-CHECKLIST.md](../device-management/DPC-HOSTING-CHECKLIST.md). **Not** shop-SKU proven / Play-approved.
 - **Legal:** [LEGAL-COUNSEL-PACKET.md](../device-management/LEGAL-COUNSEL-PACKET.md) — financing lock still **Unverified**.
 - **RBAC / ops hardening (D-071):** STAFF branch assignments + inventory scope; Nest throttler on login/OTP; `GET /api/v1/health/ready`; [OPS-HARDENING-CHECKLIST.md](../security/OPS-HARDENING-CHECKLIST.md) + [PDPA-OFFBOARDING-CHECKLIST.md](../security/PDPA-OFFBOARDING-CHECKLIST.md). **Not** full R3 SaaS / counsel PDPA clearance.
+- **Staff / branch management (D-092):** OWNER Merchant Web Staff + Branches pages; `staff.manage` APIs; STAFF-scoped `tenants/me` branches + inventory branch picker. **Not** full USER-ROLES matrix or contracts/apps branch-scope.
 
 ## Next
 
 - Human: host shop APK + set `DPC_*`; Stripe webhook → public HTTPS; multi-SKU lab (DM0-001); counsel; real SMS vendor.
-- Follow-up: branch-scope contracts/applications; full USER-ROLES matrix still deferred.
+- Follow-up: branch-scope contracts/applications; full USER-ROLES matrix still deferred (D-092 leaves matrix closed).
 - **R3** SaaS operations may proceed in parallel. **Prepaid MDM credits (D-089)** software path is in progress on `feat/mdm-credit-packs` (wallet + packs + enroll gate); not a claim that live SaaS billing ops are complete.
 - **Phase 5–6 iOS:** **BLOCKED** on Apple ABM / MDM vendor (D-043).
 - **Phase 7:** production validation — not claimed.

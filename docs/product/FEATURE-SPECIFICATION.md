@@ -19,8 +19,8 @@ Features are tagged with release slice: `R0` `R1` `R2` `R3`.
 | ID | Feature | Slice |
 |----|---------|-------|
 | MW-01 | Dashboard | R1 |
-| MW-02 | Branch management | R0 |
-| MW-03 | Employee & RBAC | R0 |
+| MW-02 | Branch management | R0 | Pilot (D-092): OWNER create/rename; code immutable; no delete |
+| MW-03 | Employee & RBAC | R0 | Pilot (D-092): OWNER manage STAFF only; OWNER/STAFF roles; full matrix deferred |
 | MW-04 | Customer management | R1 |
 | MW-05 | KYC review | R1 |
 | MW-06 | Products / variants / pricing | R1 |

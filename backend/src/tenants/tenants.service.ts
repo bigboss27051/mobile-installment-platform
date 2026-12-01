@@ -85,7 +85,12 @@ export class TenantsService {
   async getTenantByIdForContext(
     tenantId: string,
     ctx: TenantContext,
-  ): Promise<{ id: string; name: string }> {
+  ): Promise<{
+    id: string;
+    name: string;
+    slug?: string;
+    branches?: { id: string; code: string; name: string }[];
+  }> {
     if (ctx.role !== PlatformRole.SUPER_ADMIN && ctx.tenantId !== tenantId) {
       throw new ForbiddenException('You cannot access this resource.');
     }
@@ -102,6 +107,14 @@ export class TenantsService {
 
     if (!tenant) {
       throw new NotFoundException('Tenant not found.');
+    }
+
+    if (ctx.role === PlatformRole.MERCHANT_STAFF) {
+      const allowed = new Set(ctx.branchIds ?? []);
+      return {
+        ...tenant,
+        branches: tenant.branches.filter((b) => allowed.has(b.id)),
+      };
     }
 
     return tenant;
