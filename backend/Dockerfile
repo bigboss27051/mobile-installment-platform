@@ -11,7 +11,9 @@ RUN npm ci
 
 FROM deps AS build
 COPY . .
-RUN npm run prisma:generate && npm run build
+RUN npm run prisma:generate && npm run build \
+  && test -f dist/main.js \
+  && test ! -e dist/src/main.js
 
 FROM node:22-bookworm-slim AS runner
 RUN apt-get update -y && apt-get install -y --no-install-recommends openssl ca-certificates \
