@@ -25,10 +25,17 @@ describe('LandingPage', () => {
 
     expect(container.textContent).toContain('MB-Pay');
     expect(container.textContent).toContain('ขายผ่อนครบวงจร');
+    expect(container.textContent).toContain('MB-Pay สรุปใน 1 นาที');
+    expect(container.textContent).toContain('หนึ่งวันของร้านผ่อน กับ MB-Pay');
+    expect(container.textContent).toContain('ให้ LINE ช่วยตามค่างวด');
     expect(container.textContent).toContain('ปล่อยเครื่องผ่อนได้มั่นใจขึ้น');
-    expect(container.textContent).toContain('เตือนก่อน ค่อยล็อก');
+    expect(container.textContent).toContain('เหมาะกับร้านมือถือแบบไหน');
+    expect(container.textContent).toContain('จดสมุด/Excel กับใช้ MB-Pay');
+    expect(container.textContent).toContain('ข้อมูลลูกค้าของร้าน อยู่กับร้าน');
+    expect(container.textContent).toContain('FAQ');
     expect(container.querySelector('#lock')).toBeTruthy();
-    expect(container.textContent).toContain('เติมเครดิตใช้ตามเครื่อง');
+    expect(container.querySelector('.mp-sticky-bar')).toBeTruthy();
+    expect(container.textContent).toContain('ราคาชัด จ่ายตามแพ็กเครดิต');
     expect(container.textContent).toContain('แพ็ก 30 เครดิต');
     expect(container.textContent).toContain('แพ็ก 100 เครดิต (+12%)');
     expect(container.textContent).toContain('แพ็ก 300 เครดิต (+13%)');
