@@ -92,6 +92,9 @@ importers:
       class-validator:
         specifier: ^0.15.1
         version: 0.15.1
+      cron:
+        specifier: 3.2.1
+        version: 3.2.1
       firebase-admin:
         specifier: ^14.5.1
         version: 14.5.1
