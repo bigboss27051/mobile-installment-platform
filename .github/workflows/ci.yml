@@ -53,6 +53,7 @@ jobs:
           node-version: 20
           cache: pnpm
       - run: pnpm install
+      - run: pnpm --filter @mip/backend exec prisma generate
       - run: pnpm --filter @mip/backend exec prisma migrate deploy
       - run: pnpm --filter @mip/backend typecheck
       - run: pnpm --filter @mip/backend test
