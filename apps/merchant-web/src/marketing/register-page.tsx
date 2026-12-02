@@ -45,7 +45,7 @@ export function RegisterPage({ onRegistered }: { onRegistered: (token: string) =
     <div className="mp-marketing mp-shell">
       <header className="mp-top">
         <a className="mp-brand" href="/">
-          mp_pay
+          MB-Pay
         </a>
         <a className="mp-btn mp-btn-ghost" href="/login">
           เข้าสู่ระบบ

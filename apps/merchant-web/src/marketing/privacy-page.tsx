@@ -5,7 +5,7 @@ export function PrivacyPage() {
     <div className="mp-marketing mp-shell">
       <header className="mp-top">
         <a className="mp-brand" href="/">
-          mp_pay
+          MB-Pay
         </a>
         <a className="mp-btn mp-btn-ghost" href="/register">
           กลับไปสมัคร
@@ -14,7 +14,7 @@ export function PrivacyPage() {
       <article className="mp-privacy">
         <h1>นโยบายความเป็นส่วนตัว (สรุป)</h1>
         <p>
-          mp_pay เก็บและใช้ข้อมูลที่จำเป็นต่อการสมัครร้าน การยืนยันตัวตนเจ้าของร้าน
+          MB-Pay เก็บและใช้ข้อมูลที่จำเป็นต่อการสมัครร้าน การยืนยันตัวตนเจ้าของร้าน
           และการให้บริการระบบขายผ่อน/บริหารอุปกรณ์ ตามวัตถุประสงค์ของแพลตฟอร์มและกฎหมายที่เกี่ยวข้อง
           รวมถึง พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA)
         </p>

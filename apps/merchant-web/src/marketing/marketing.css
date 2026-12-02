@@ -105,12 +105,16 @@
 
 .mp-btn-primary {
   background: var(--mp-accent);
-  color: #fff;
+  color: #ffffff !important;
 }
 
 .mp-marketing a.mp-btn-primary,
-.mp-marketing a.mp-btn-primary:hover {
-  color: #fff;
+.mp-marketing a.mp-btn-primary:visited,
+.mp-marketing a.mp-btn-primary:hover,
+.mp-marketing a.mp-btn-primary:focus,
+.mp-marketing a.mp-btn-primary:active,
+.mp-marketing button.mp-btn-primary {
+  color: #ffffff !important;
 }
 
 .mp-btn-primary:hover {

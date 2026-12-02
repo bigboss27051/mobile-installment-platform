@@ -35,7 +35,7 @@ export function LoginPage({
     <div className="mp-marketing mp-shell">
       <header className="mp-top">
         <a className="mp-brand" href="/">
-          mp_pay
+          MB-Pay
         </a>
         <a className="mp-btn mp-btn-ghost" href="/register">
           สมัครสมาชิกร้าน
