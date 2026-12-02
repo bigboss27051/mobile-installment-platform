@@ -33,6 +33,18 @@ describe('Device enrollment sessions (e2e)', () => {
     return branch.id;
   }
 
+  async function grantMdmCredits(tenantId: string, amount = 20) {
+    await prisma.tenantMdmCreditWallet.upsert({
+      where: { tenantId },
+      create: {
+        tenantId,
+        availableCredits: amount,
+        reservedCredits: 0,
+      },
+      update: { availableCredits: amount, reservedCredits: 0 },
+    });
+  }
+
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -128,6 +140,12 @@ describe('Device enrollment sessions (e2e)', () => {
       await prisma.product.deleteMany({
         where: { tenantId: { in: createdTenantIds } },
       });
+      await prisma.mdmCreditWalletTxn.deleteMany({
+        where: { tenantId: { in: createdTenantIds } },
+      });
+      await prisma.tenantMdmCreditWallet.deleteMany({
+        where: { tenantId: { in: createdTenantIds } },
+      });
     }
 
     if (createdUserIds.length > 0) {
@@ -162,6 +180,7 @@ describe('Device enrollment sessions (e2e)', () => {
       })
       .expect(201);
     trackRegistration(regA.body);
+    await grantMdmCredits(regA.body.data.user.tenantId as string);
 
     const regB = await request(app.getHttpServer())
       .post('/api/v1/auth/register-owner')
@@ -175,6 +194,7 @@ describe('Device enrollment sessions (e2e)', () => {
       })
       .expect(201);
     trackRegistration(regB.body);
+    await grantMdmCredits(regB.body.data.user.tenantId as string);
 
     const tokenA = regA.body.data.accessToken as string;
     const tokenB = regB.body.data.accessToken as string;
@@ -470,6 +490,7 @@ describe('Device enrollment sessions (e2e)', () => {
       })
       .expect(201);
     trackRegistration(regA.body);
+    await grantMdmCredits(regA.body.data.user.tenantId as string);
 
     const regB = await request(app.getHttpServer())
       .post('/api/v1/auth/register-owner')
@@ -483,6 +504,7 @@ describe('Device enrollment sessions (e2e)', () => {
       })
       .expect(201);
     trackRegistration(regB.body);
+    await grantMdmCredits(regB.body.data.user.tenantId as string);
 
     const tokenA = regA.body.data.accessToken as string;
     const tokenB = regB.body.data.accessToken as string;
