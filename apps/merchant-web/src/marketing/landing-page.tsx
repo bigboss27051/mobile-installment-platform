@@ -11,12 +11,27 @@ function formatThb(priceThb: string): string {
   }).format(n);
 }
 
+const LOCK_HIGHLIGHTS = [
+  {
+    title: 'ใช้ได้ทั้ง Android และ iOS',
+    body: 'Android ติดตั้ง Device Owner ผ่าน QR ตอนส่งมอบ · iOS ลงทะเบียนผ่าน Configurator/MDM ตามขั้นตอนร้าน',
+  },
+  {
+    title: 'เตือนก่อน ค่อยล็อก',
+    body: 'ลูกค้าจ่ายตรง ใช้เครื่องได้ปกติ ถ้าค้าง ร้านตั้งระดับเตือน จำกัด หรือล็อกตามนโยบาย — ทุกคำสั่งต้องมีเหตุผลและสิทธิ์ คงสายฉุกเฉินไว้เสมอ',
+  },
+  {
+    title: 'ทำจบในหน้าสัญญา',
+    body: 'เปิด enrollment จากสัญญา ผ่อนครบแล้วปลดล็อกจากระบบร้านได้',
+  },
+] as const;
+
 export function LandingPage() {
   return (
     <div className="mp-marketing">
       <header className="mp-top">
         <a className="mp-brand" href="/">
-          mp_pay
+          MB-Pay
         </a>
         <div className="mp-top-actions">
           <a className="mp-btn mp-btn-ghost" href="/login">
@@ -29,14 +44,27 @@ export function LandingPage() {
       </header>
 
       <section className="mp-hero" aria-label="hero">
-        <a className="mp-brand" href="/" style={{ fontSize: 'clamp(2.5rem, 7vw, 4rem)' }}>
-          mp_pay
-        </a>
-        <h1>ระบบขายผ่อนมือถือสำหรับร้านค้า พร้อมล็อกเครื่องเป็นหลักประกัน</h1>
-        <p>
-          จัดการลูกค้า สัญญา ตารางผ่อน และการบังคับใช้อุปกรณ์ในที่เดียว
+        <p className="mp-hero-kicker">ระบบร้านผ่อนมือถือบนเว็บ</p>
+        <h1>
+          จัดการร้านผ่อนมือถือ
+          <span className="mp-hero-break">เลิกจดสมุด ตามงวด ล็อกเครื่องได้</span>
+        </h1>
+        <p className="mp-hero-lead">
+          สัญญา ตารางผ่อน เก็บเงิน และควบคุมอุปกรณ์ในที่เดียว
           ร้านเป็นเจ้าของลูกหนี้เอง — แพลตฟอร์มไม่ปล่อยกู้
         </p>
+        <div className="mp-hero-duo">
+          <a className="mp-hero-card" href="#installment">
+            <span className="mp-hero-card-badge">MB-Pay</span>
+            <span className="mp-hero-card-title">ขายผ่อนครบวงจร</span>
+            <span className="mp-hero-card-meta">KYC · สัญญา · เก็บงวด · รายงาน</span>
+          </a>
+          <a className="mp-hero-card mp-hero-card-accent" href="#lock">
+            <span className="mp-hero-card-badge">Device Lock</span>
+            <span className="mp-hero-card-title">ล็อกเครื่องเป็นหลักประกัน</span>
+            <span className="mp-hero-card-meta">Android QR · iOS MDM · ขั้นเตือนก่อนล็อก</span>
+          </a>
+        </div>
         <div className="mp-hero-cta">
           <a className="mp-btn mp-btn-primary" href="/register">
             สมัครสมาชิกร้าน
@@ -47,30 +75,52 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="mp-section" aria-labelledby="installment-heading">
+      <section
+        className="mp-section mp-feature-band"
+        id="installment"
+        aria-labelledby="installment-heading"
+      >
         <div className="mp-section-inner">
+          <p className="mp-eyebrow">MB-Pay</p>
           <h2 id="installment-heading">ขายผ่อนครบวงจร</h2>
-          <p>
-            จากรับลูกค้า KYC คำขอผ่อน สัญญา ตารางชำระ ไปจนถึงเก็บเงิน —
-            ออกแบบมาให้พนักงานร้านใช้ที่เคาน์เตอร์ได้จริง
+          <p className="mp-feature-lead">
+            จากรับลูกค้า คำขอผ่อน สัญญา ตารางชำระ ไปจนถึงเก็บเงิน —
+            ออกแบบให้พนักงานร้านใช้ที่เคาน์เตอร์ได้จริง
           </p>
         </div>
       </section>
 
-      <section className="mp-section" aria-labelledby="lock-heading">
-        <div className="mp-section-inner">
-          <h2 id="lock-heading">ล็อกเครื่อง / MDM เป็นหลักประกัน</h2>
-          <p>
-            ลงทะเบียนเครื่องตอนส่งมอบ และใช้ระดับการจำกัดการใช้งานตามนโยบายร้าน
-            เมื่อลูกค้าค้างชำระ — โดยคงสายฉุกเฉินไว้เสมอ
+      <section
+        className="mp-spotlight-wrap"
+        id="lock"
+        aria-labelledby="lock-heading"
+      >
+        <article className="mp-spotlight">
+          <span className="mp-spotlight-badge">Device Lock</span>
+          <h2 id="lock-heading">ปล่อยเครื่องผ่อนได้มั่นใจขึ้น</h2>
+          <p className="mp-spotlight-lead">
+            ล็อกเครื่องผ่อนได้ทั้ง Android และ iOS ติดตั้งจากหน้าส่งมอบด้วย QR
+            เตือนก่อนค่อยล็อก ผ่อนครบปลดได้จากระบบร้าน
           </p>
-        </div>
+          <a className="mp-btn mp-btn-spotlight" href="/register">
+            เริ่มสมัครร้าน
+          </a>
+          <ul className="mp-spotlight-grid">
+            {LOCK_HIGHLIGHTS.map((item) => (
+              <li key={item.title} className="mp-spotlight-card">
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </li>
+            ))}
+          </ul>
+        </article>
       </section>
 
-      <section className="mp-section" aria-labelledby="credit-heading">
+      <section className="mp-section mp-feature-band" id="credit" aria-labelledby="credit-heading">
         <div className="mp-section-inner">
+          <p className="mp-eyebrow">เครดิต MDM</p>
           <h2 id="credit-heading">เติมเครดิตใช้ตามเครื่อง</h2>
-          <p>
+          <p className="mp-feature-lead">
             จ่ายตามการใช้งานจริงด้วยแพ็ก MDM credit — ไม่ต้องผูก subscription
             ที่ยังไม่ตรงโมเดลร้านค้าไทยในรอบนี้
           </p>
@@ -100,10 +150,8 @@ export function LandingPage() {
       </section>
 
       <section className="mp-final-cta">
-        <h2>พร้อมเปิดร้านบน mp_pay?</h2>
-        <p style={{ color: 'var(--mp-muted)', marginBottom: '1rem' }}>
-          สมัครฟรี แล้วตั้งค่าร้านได้ทันที
-        </p>
+        <h2>พร้อมเปิดร้านบน MB-Pay?</h2>
+        <p className="mp-final-cta-copy">สมัครฟรี แล้วตั้งค่าร้านได้ทันที</p>
         <a className="mp-btn mp-btn-primary" href="/register">
           สมัครสมาชิกร้าน
         </a>

@@ -15,7 +15,7 @@ describe('LandingPage', () => {
     document.body.innerHTML = '';
   });
 
-  it('shows mp_pay brand, product sections, and highlighted credit packs', async () => {
+  it('shows MB-Pay brand, product sections, and highlighted credit packs', async () => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -23,9 +23,11 @@ describe('LandingPage', () => {
       root.render(<LandingPage />);
     });
 
-    expect(container.textContent).toContain('mp_pay');
+    expect(container.textContent).toContain('MB-Pay');
     expect(container.textContent).toContain('ขายผ่อนครบวงจร');
-    expect(container.textContent).toContain('ล็อกเครื่อง / MDM เป็นหลักประกัน');
+    expect(container.textContent).toContain('ปล่อยเครื่องผ่อนได้มั่นใจขึ้น');
+    expect(container.textContent).toContain('เตือนก่อน ค่อยล็อก');
+    expect(container.querySelector('#lock')).toBeTruthy();
     expect(container.textContent).toContain('เติมเครดิตใช้ตามเครื่อง');
     expect(container.textContent).toContain('แพ็ก 30 เครดิต');
     expect(container.textContent).toContain('แพ็ก 100 เครดิต (+12%)');
