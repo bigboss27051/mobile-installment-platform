@@ -61,12 +61,20 @@ describe('PaymentsService', () => {
   const mdmCreditPurchases = {
     trySettleFromWebhook: jest.fn().mockResolvedValue(null),
   };
+  const paymentAccounts = {
+    getConnected: jest.fn().mockResolvedValue({
+      mobile: '0812345678',
+      displayName: 'ร้านทดสอบ',
+    }),
+    maskMobile: jest.fn((mobile: string) => `${mobile.slice(0, 2)}****${mobile.slice(-4)}`),
+  };
   const service = new PaymentsService(
     prisma as never,
     gateway as never,
     paymentUnlock as never,
     lineNotify as never,
     mdmCreditPurchases as never,
+    paymentAccounts as never,
   );
 
   const tenantCtx = {
@@ -102,6 +110,13 @@ describe('PaymentsService', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    paymentAccounts.getConnected.mockResolvedValue({
+      mobile: '0812345678',
+      displayName: 'ร้านทดสอบ',
+    });
+    paymentAccounts.maskMobile.mockImplementation(
+      (mobile: string) => `${mobile.slice(0, 2)}****${mobile.slice(-4)}`,
+    );
     prisma.$transaction.mockImplementation(
       async (cb: (tx: typeof prisma) => unknown) => cb(prisma),
     );
@@ -961,6 +976,64 @@ describe('PaymentsService', () => {
     expect(gateway.createPromptPayIntent).not.toHaveBeenCalled();
   });
 
+  it('records a PROMPTPAY_QR collection on PROMPTPAY_DIRECT ledger', async () => {
+    await service.recordCollection(
+      tenantCtx,
+      'contract-1',
+      '50.00',
+      'PROMPTPAY_QR',
+      'collect-ppqr',
+    );
+    expect(prisma.ledgerEntry.createMany).toHaveBeenCalledWith({
+      data: expect.arrayContaining([
+        expect.objectContaining({ accountCode: 'PROMPTPAY_DIRECT' }),
+        expect.objectContaining({ accountCode: 'INSTALLMENT_RECEIVABLE' }),
+      ]),
+    });
+    expect(prisma.paymentIntent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        provider: 'staff',
+        providerRef: 'PROMPTPAY_QR',
+      }),
+    });
+    expect(gateway.createPromptPayIntent).not.toHaveBeenCalled();
+  });
+
+  it('creates a direct PromptPay QR from tenant config without gateway', async () => {
+    const qr = await service.createDirectPromptPayQr(
+      tenantCtx,
+      'contract-1',
+      '100.00',
+    );
+    expect(qr).toEqual({
+      payload: expect.stringMatching(/^000201/),
+      amount: '100.00',
+      displayName: 'ร้านทดสอบ',
+      mobileMasked: '08****5678',
+    });
+    expect(qr.payload).toContain('0066812345678');
+    expect(gateway.createPromptPayIntent).not.toHaveBeenCalled();
+  });
+
+  it('rejects direct PromptPay QR when payment account is missing', async () => {
+    paymentAccounts.getConnected.mockResolvedValue(null);
+    await expect(
+      service.createDirectPromptPayQr(tenantCtx, 'contract-1', '100.00'),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ message: 'PAYMENT_ACCOUNT_REQUIRED' }),
+    });
+  });
+
+  it('rejects direct PromptPay QR for customers', async () => {
+    await expect(
+      service.createDirectPromptPayQr(
+        { ...tenantCtx, audience: 'customer', customerId: 'cust-1' },
+        'contract-1',
+        '100.00',
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
   it('replays a settled staff collection without a second allocation', async () => {
     const staffIntent = {
       ...intentRecord,
@@ -1161,6 +1234,7 @@ describe('PaymentsService', () => {
         paymentUnlock as never,
         lineNotify as never,
         mdmCreditPurchases as never,
+        paymentAccounts as never,
       );
     });
 

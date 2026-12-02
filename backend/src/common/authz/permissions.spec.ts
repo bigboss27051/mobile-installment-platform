@@ -122,4 +122,16 @@ describe('permissionsForRole', () => {
       false,
     );
   });
+
+  it('gives payments.config to OWNER only', () => {
+    expect(hasPermission(PlatformRole.MERCHANT_OWNER, 'payments.config')).toBe(
+      true,
+    );
+    expect(hasPermission(PlatformRole.MERCHANT_STAFF, 'payments.config')).toBe(
+      false,
+    );
+    expect(hasPermission(PlatformRole.SUPER_ADMIN, 'payments.config')).toBe(
+      false,
+    );
+  });
 });

@@ -7,6 +7,6 @@ export class RecordCollectionDto {
   @Matches(DECIMAL_MONEY_PATTERN)
   amount!: string;
 
-  @IsIn(['CASH', 'TRANSFER'])
-  method!: 'CASH' | 'TRANSFER';
+  @IsIn(['CASH', 'TRANSFER', 'PROMPTPAY_QR'])
+  method!: 'CASH' | 'TRANSFER' | 'PROMPTPAY_QR';
 }

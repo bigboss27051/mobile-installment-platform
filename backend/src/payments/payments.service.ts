@@ -36,6 +36,8 @@ import { PaymentUnlockOrchestrator } from '../devices/payment-unlock.orchestrato
 import { LineNotifyService } from '../line/line-notify.service';
 import { MdmCreditPurchaseService } from '../mdm-credits/mdm-credit-purchase.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PaymentAccountService } from './payment-account.service';
+import { buildPromptPayEmvPayload } from './promptpay-qr';
 
 type PaymentIntentRecord = Prisma.PaymentIntentGetPayload<
   Record<string, never>
@@ -81,7 +83,14 @@ export type CheckoutSessionResponse = PaymentIntentResponse & {
   clientSecret: string;
 };
 
-export type CollectionMethod = 'CASH' | 'TRANSFER';
+export type CollectionMethod = 'CASH' | 'TRANSFER' | 'PROMPTPAY_QR';
+
+export type DirectPromptPayQrResponse = {
+  payload: string;
+  amount: string;
+  displayName: string;
+  mobileMasked: string;
+};
 
 export type StaffCollectionResponse = {
   intentId: string;
@@ -116,6 +125,7 @@ export class PaymentsService {
     private readonly paymentUnlock: PaymentUnlockOrchestrator,
     private readonly lineNotify: LineNotifyService,
     private readonly mdmCreditPurchases: MdmCreditPurchaseService,
+    private readonly paymentAccounts: PaymentAccountService,
   ) {}
 
   async createIntent(
@@ -340,6 +350,61 @@ export class PaymentsService {
     }
   }
 
+  async createDirectPromptPayQr(
+    ctx: TenantContext,
+    contractId: string,
+    amountInput: string,
+  ): Promise<DirectPromptPayQrResponse> {
+    const tenantId = this.requireTenantId(ctx);
+    if (this.isCustomer(ctx)) {
+      throw new ForbiddenException(
+        'Customers cannot generate merchant PromptPay QR.',
+      );
+    }
+    this.requireMutateRole(ctx);
+
+    const account = await this.paymentAccounts.getConnected(tenantId);
+    if (!account) {
+      throw new UnprocessableEntityException('PAYMENT_ACCOUNT_REQUIRED');
+    }
+
+    const amount = this.parseIntentAmount(amountInput);
+    if (amount.lte(0)) {
+      throw new UnprocessableEntityException(
+        'Amount must be greater than 0 and not exceed outstanding balance.',
+      );
+    }
+
+    const contract = await this.prisma.contract.findFirst({
+      where: { id: contractId, tenantId },
+      select: { id: true, status: true },
+    });
+    if (!contract) {
+      throw new NotFoundException('Contract not found.');
+    }
+    if (contract.status !== ContractStatus.ACTIVE) {
+      throw new ConflictException(
+        'PromptPay QR can only be created for ACTIVE contracts.',
+      );
+    }
+
+    const outstanding = await this.computeOutstanding(tenantId, contract.id);
+    if (amount.gt(outstanding)) {
+      throw new UnprocessableEntityException(
+        'Amount must be greater than 0 and not exceed outstanding balance.',
+      );
+    }
+
+    const amountFixed = amount.toFixed(2);
+    const payload = buildPromptPayEmvPayload(account.mobile, amountFixed);
+    return {
+      payload,
+      amount: amountFixed,
+      displayName: account.displayName,
+      mobileMasked: this.paymentAccounts.maskMobile(account.mobile),
+    };
+  }
+
   async recordCollection(
     ctx: TenantContext,
     contractId: string,
@@ -481,8 +546,7 @@ export class PaymentsService {
               paymentTransactionId: transaction.id,
               domain: LedgerDomain.INSTALLMENT,
               direction: LedgerDirection.DEBIT,
-              accountCode:
-                method === 'CASH' ? 'CASH_ON_HAND' : 'BANK_TRANSFER',
+              accountCode: this.ledgerDebitAccountForCollection(method),
               amount,
             },
             {
@@ -1005,7 +1069,7 @@ export class PaymentsService {
     ) {
       throw new ConflictException('Staff collection is not settled.');
     }
-    const method = intent.providerRef === 'TRANSFER' ? 'TRANSFER' : 'CASH';
+    const method = this.collectionMethodFromProviderRef(intent.providerRef);
     return {
       intentId: intent.id,
       transactionId: transaction.id,
@@ -1087,6 +1151,34 @@ export class PaymentsService {
         status: PaymentIntentStatus.FAILED,
       },
     });
+  }
+
+  private ledgerDebitAccountForCollection(method: CollectionMethod): string {
+    switch (method) {
+      case 'CASH':
+        return 'CASH_ON_HAND';
+      case 'TRANSFER':
+        return 'BANK_TRANSFER';
+      case 'PROMPTPAY_QR':
+        return 'PROMPTPAY_DIRECT';
+      default: {
+        const _exhaustive: never = method;
+        return _exhaustive;
+      }
+    }
+  }
+
+  private collectionMethodFromProviderRef(
+    providerRef: string | null,
+  ): CollectionMethod {
+    if (
+      providerRef === 'CASH' ||
+      providerRef === 'TRANSFER' ||
+      providerRef === 'PROMPTPAY_QR'
+    ) {
+      return providerRef;
+    }
+    return 'CASH';
   }
 
   private requireTenantId(ctx: TenantContext): string {

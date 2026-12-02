@@ -44,9 +44,10 @@ R1 installment core (R1a–R1f) delivered. **R2 Device** is a **Device Provision
 
 ## Next
 
-- Human: host shop APK + set `DPC_*`; Stripe webhook → public HTTPS; multi-SKU lab (DM0-001); counsel; real SMS vendor.
-- Follow-up: branch-scope contracts/applications; full USER-ROLES matrix still deferred (D-092 leaves matrix closed).
-- **R3** SaaS operations may proceed in parallel. **Prepaid MDM credits (D-089)** software path is in progress on `feat/mdm-credit-packs` (wallet + packs + enroll gate); not a claim that live SaaS billing ops are complete.
+- Human: host shop APK + set `DPC_*`; Stripe webhook → public HTTPS (MDM packs); multi-SKU lab (DM0-001); counsel; real SMS vendor.
+- **Installment collect (D-095):** OWNER sets shop PromptPay on Merchant Web **การชำระเงิน**; staff generate direct QR + confirm `PROMPTPAY_QR`. Apply migration `20261202150000_tenant_promptpay_config`. Stripe installment rails remain in API for sandbox/legacy but Merchant collect UI uses direct QR.
+- Follow-up: branch-scope contracts/applications; full USER-ROLES matrix still deferred (D-092 leaves matrix closed); LINE/Flutter direct QR; Omise / auto-verify later.
+- **R3** SaaS operations may proceed in parallel. **Prepaid MDM credits (D-089)** still use platform Stripe.
 - **Phase 5–6 iOS:** **BLOCKED** on Apple ABM / MDM vendor (D-043).
 - **Phase 7:** production validation — not claimed.
 

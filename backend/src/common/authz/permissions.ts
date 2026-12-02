@@ -15,6 +15,7 @@ export const PERMISSIONS = [
   'line.config',
   'line.link',
   'line.notify',
+  'payments.config',
   'mdmCredits.read',
   'mdmCredits.purchase',
   'mdmCredits.catalog.manage',
@@ -39,6 +40,7 @@ const STAFF_PERMS: Permission[] = PERMISSIONS.filter(
     p !== 'devices.policy.config' &&
     p !== 'staff.branches.manage' &&
     p !== 'staff.manage' &&
+    p !== 'payments.config' &&
     p !== 'mdmCredits.purchase' &&
     p !== 'mdmCredits.catalog.manage' &&
     p !== 'mdmCredits.adjust' &&
@@ -46,9 +48,12 @@ const STAFF_PERMS: Permission[] = PERMISSIONS.filter(
     p !== 'tenants.search',
 );
 
-/** SUPER_ADMIN: support desk + MDM catalog/adjust; no purchase, no location (PDPA). */
+/** SUPER_ADMIN: support desk + MDM catalog/adjust; no purchase, no location (PDPA), no merchant payment config. */
 const SUPER_ADMIN_PERMS: Permission[] = PERMISSIONS.filter(
-  (p) => p !== 'mdmCredits.purchase' && p !== 'devices.location.read',
+  (p) =>
+    p !== 'mdmCredits.purchase' &&
+    p !== 'devices.location.read' &&
+    p !== 'payments.config',
 );
 
 export function permissionsForRole(

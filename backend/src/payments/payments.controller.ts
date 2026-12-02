@@ -64,6 +64,20 @@ export class PaymentsController {
     };
   }
 
+  @Post('contracts/:id/direct-promptpay-qr')
+  async createDirectPromptPayQr(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: CreatePaymentIntentDto,
+    @CurrentUser() user: TenantContext,
+  ) {
+    const qr = await this.payments.createDirectPromptPayQr(
+      user,
+      id,
+      dto.amount,
+    );
+    return { data: qr };
+  }
+
   @Post('contracts/:id/collections')
   async recordCollection(
     @Param('id', new ParseUUIDPipe()) id: string,
