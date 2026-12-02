@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { ApiError, apiRequest, getAccessToken, withIdempotency } from './api';
@@ -22,15 +23,32 @@ type PackageRow = {
   priceThb: string;
 };
 
+type QrPayload = {
+  type?: string;
+  amount?: string;
+  imageUrlPng?: string;
+  hostedInstructionsUrl?: string;
+};
+
 type Purchase = {
   id: string;
   packageNameTh: string;
   totalCredits: number;
   priceThb: string;
   status: string;
-  qrPayload: { type?: string; amount?: string } | null;
+  qrPayload: QrPayload | null;
   expiresAt: string;
 };
+
+function qrImageUrl(payload: QrPayload | null): string | null {
+  const url = payload?.imageUrlPng;
+  return typeof url === 'string' && url.length > 0 ? url : null;
+}
+
+function qrInstructionsUrl(payload: QrPayload | null): string | null {
+  const url = payload?.hostedInstructionsUrl;
+  return typeof url === 'string' && url.length > 0 ? url : null;
+}
 
 type Txn = {
   type: string;
@@ -132,6 +150,11 @@ export function CreditsPage({
     );
   }
 
+  const pendingQrImage = pending ? qrImageUrl(pending.qrPayload) : null;
+  const pendingQrInstructions = pending
+    ? qrInstructionsUrl(pending.qrPayload)
+    : null;
+
   return (
     <Page title={t('credits.title')}>
       <Stack spacing={MIP_STACK.section}>
@@ -150,16 +173,38 @@ export function CreditsPage({
 
         {pending ? (
           <Section title={t('credits.pendingSection')}>
-            <Typography>
-              {pending.packageNameTh} — {pending.priceThb} THB ({pending.totalCredits}{' '}
-              {t('credits.creditsUnit')})
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {t('credits.pendingHint')}
-            </Typography>
-            <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>
-              {JSON.stringify(pending.qrPayload, null, 2)}
-            </pre>
+            <Stack spacing={MIP_STACK.form} sx={{ alignItems: 'center' }}>
+              <Typography>
+                {pending.packageNameTh} — {pending.priceThb} THB ({pending.totalCredits}{' '}
+                {t('credits.creditsUnit')})
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {t('credits.pendingHint')}
+              </Typography>
+              {pendingQrImage ? (
+                <Box
+                  component="img"
+                  src={pendingQrImage}
+                  alt="PromptPay QR"
+                  sx={{ width: 220, height: 220 }}
+                />
+              ) : null}
+              {pendingQrInstructions ? (
+                <Typography
+                  component="a"
+                  href={pendingQrInstructions}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {pendingQrInstructions}
+                </Typography>
+              ) : null}
+              {!pendingQrImage && !pendingQrInstructions && pending.qrPayload ? (
+                <Typography variant="body2" color="text.secondary">
+                  {JSON.stringify(pending.qrPayload)}
+                </Typography>
+              ) : null}
+            </Stack>
           </Section>
         ) : null}
 
