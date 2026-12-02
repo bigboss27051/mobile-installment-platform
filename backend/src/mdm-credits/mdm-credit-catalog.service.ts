@@ -33,11 +33,22 @@ export class MdmCreditCatalogService implements OnModuleInit {
 
   async ensureSeedPackages(): Promise<void> {
     for (const seed of MDM_CREDIT_PACKAGE_SEEDS) {
-      await this.prisma.mdmCreditPackage.upsert({
-        where: { code: seed.code },
-        create: seedPackageCreateInput(seed),
-        update: {},
-      });
+      try {
+        await this.prisma.mdmCreditPackage.upsert({
+          where: { code: seed.code },
+          create: seedPackageCreateInput(seed),
+          update: {},
+        });
+      } catch (error) {
+        // Concurrent Nest boots (e2e) can race on create; unique code means seed already exists.
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002'
+        ) {
+          continue;
+        }
+        throw error;
+      }
     }
   }
 

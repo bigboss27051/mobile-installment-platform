@@ -108,6 +108,43 @@ describe('MdmCreditCatalogService', () => {
     );
   });
 
+  it('ignores unique races when concurrent boots seed the same code', async () => {
+    prisma.mdmCreditPackage.upsert.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { target: ['code'] },
+      }),
+    );
+    prisma.mdmCreditPackage.upsert.mockImplementation(
+      async ({
+        where,
+        create,
+      }: {
+        where: { code: string };
+        create: {
+          code: string;
+          nameTh: string;
+          baseCredits: number;
+          bonusPercent: number;
+          totalCredits: number;
+          priceThb: Prisma.Decimal;
+          active: boolean;
+          sortOrder: number;
+        };
+      }) => {
+        const existing = [...packages.values()].find((p) => p.code === where.code);
+        if (existing) return existing;
+        const row = { id: `id-${create.code}`, ...create };
+        packages.set(row.id, row);
+        return row;
+      },
+    );
+
+    await expect(service.ensureSeedPackages()).resolves.toBeUndefined();
+    expect(packages.size).toBe(MDM_CREDIT_PACKAGE_SEEDS.length - 1);
+  });
+
   it('lists active packages ordered by sortOrder', async () => {
     await service.ensureSeedPackages();
     const inactive = [...packages.values()].find((p) => p.code === 'PKG_50')!;
