@@ -1,6 +1,6 @@
-# Current Phase: **Production readiness pack** (Stripe + ops docs) — R2 Android lab COMPLETE
+# Current Phase: **Production readiness + direct PromptPay + R3 branch scope** — R2 Android lab COMPLETE
 
-**Previous:** R2 Android lab closeout (D-068) — **COMPLETE**. Stripe PromptPay adapter + OTP SMS port stub + deploy/DPC/legal packets (D-069) on `develop`.
+**Previous:** R2 Android lab closeout (D-068) — **COMPLETE**. Stripe PromptPay adapter + OTP SMS port stub + deploy/DPC/legal packets (D-069) on `develop`. Direct shop PromptPay QR collection (D-095) is implemented; deployment still requires applying its migration and configuring each shop.
 
 ## Scope (done)
 
@@ -40,13 +40,15 @@ R1 installment core (R1a–R1f) delivered. **R2 Device** is a **Device Provision
 - **DPC / shop software (D-070):** `lab`/`shop` flavors; `GET /api/v1/devices/enrollment/dpc-config-status`; Merchant enroll blocks Android QR until `DPC_*` valid; [SHOP-FLOOR-ANDROID-RUNBOOK.md](../device-management/SHOP-FLOOR-ANDROID-RUNBOOK.md); [DPC-HOSTING-CHECKLIST.md](../device-management/DPC-HOSTING-CHECKLIST.md). **Not** shop-SKU proven / Play-approved.
 - **Legal:** [LEGAL-COUNSEL-PACKET.md](../device-management/LEGAL-COUNSEL-PACKET.md) — financing lock still **Unverified**.
 - **RBAC / ops hardening (D-071):** STAFF branch assignments + inventory scope; Nest throttler on login/OTP; `GET /api/v1/health/ready`; [OPS-HARDENING-CHECKLIST.md](../security/OPS-HARDENING-CHECKLIST.md) + [PDPA-OFFBOARDING-CHECKLIST.md](../security/PDPA-OFFBOARDING-CHECKLIST.md). **Not** full R3 SaaS / counsel PDPA clearance.
-- **Staff / branch management (D-092):** OWNER Merchant Web Staff + Branches pages; `staff.manage` APIs; STAFF-scoped `tenants/me` branches + inventory branch picker. **Not** full USER-ROLES matrix or contracts/apps branch-scope.
+- **Staff / branch management (D-092):** OWNER Merchant Web Staff + Branches pages; `staff.manage` APIs; STAFF-scoped `tenants/me` branches + inventory branch picker. **Not** the full USER-ROLES matrix.
+- **Installment collect (D-095):** OWNER configures the shop PromptPay mobile under Merchant Web **การชำระเงิน**; staff generate a fixed-amount direct QR and confirm `PROMPTPAY_QR` collection. Collection uses FIFO/ledger/unlock; installment collect UI no longer offers Stripe PromptPay or card rails. Migration: `20261202150000_tenant_promptpay_config`. This is staff-confirmed, not automatic payment verification.
+- **Branch scope (D-096):** STAFF application/contract visibility and mutations, including staff contract payment APIs, follow the linked IMEI unit’s branch assignment. OWNER/SUPER_ADMIN remain tenant-wide. No schema migration; the branch assignment is derived from existing inventory ownership.
 
 ## Next
 
 - Human: host shop APK + set `DPC_*`; Stripe webhook → public HTTPS (MDM packs); multi-SKU lab (DM0-001); counsel; real SMS vendor.
-- **Installment collect (D-095):** OWNER sets shop PromptPay on Merchant Web **การชำระเงิน**; staff generate direct QR + confirm `PROMPTPAY_QR`. Apply migration `20261202150000_tenant_promptpay_config`. Stripe installment rails remain in API for sandbox/legacy but Merchant collect UI uses direct QR.
-- Follow-up: branch-scope contracts/applications; full USER-ROLES matrix still deferred (D-092 leaves matrix closed); LINE/Flutter direct QR; Omise / auto-verify later.
+- Deployment: apply migration `20261202150000_tenant_promptpay_config` and configure each shop's PromptPay account before enabling direct installment collection.
+- Follow-up: full USER-ROLES matrix remains deferred (D-092); LINE/Flutter direct QR; Omise / auto-verify later.
 - **R3** SaaS operations may proceed in parallel. **Prepaid MDM credits (D-089)** still use platform Stripe.
 - **Phase 5–6 iOS:** **BLOCKED** on Apple ABM / MDM vendor (D-043).
 - **Phase 7:** production validation — not claimed.

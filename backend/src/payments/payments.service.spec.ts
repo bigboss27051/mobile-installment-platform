@@ -81,6 +81,7 @@ describe('PaymentsService', () => {
     tenantId: 'tenant-a',
     userId: 'user-1',
     role: PlatformRole.MERCHANT_STAFF,
+    branchIds: ['branch-1'],
   };
 
   const activeContract = {
@@ -233,7 +234,14 @@ describe('PaymentsService', () => {
         amount: '1000.00',
       }),
     );
-    expect(prisma.contract.findFirst).not.toHaveBeenCalled();
+    expect(prisma.contract.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'contract-1',
+        tenantId: 'tenant-a',
+        imeiUnit: { is: { branchId: { in: ['branch-1'] } } },
+      },
+      select: { id: true, status: true },
+    });
     expect(gateway.createPromptPayIntent).not.toHaveBeenCalled();
     expect(prisma.paymentIntent.create).not.toHaveBeenCalled();
   });
@@ -572,6 +580,29 @@ describe('PaymentsService', () => {
     expect(gateway.createPromptPayIntent).not.toHaveBeenCalled();
   });
 
+  it('blocks staff collections for contracts outside assigned branches', async () => {
+    prisma.contract.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.recordCollection(
+        tenantCtx,
+        'contract-outside-branch',
+        '100.00',
+        'CASH',
+        'idem-outside-branch',
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.contract.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'contract-outside-branch',
+        tenantId: 'tenant-a',
+        imeiUnit: { is: { branchId: { in: ['branch-1'] } } },
+      },
+      select: { id: true, status: true },
+    });
+    expect(prisma.paymentIntent.create).not.toHaveBeenCalled();
+  });
+
   it('returns 404 when getting an intent outside the tenant', async () => {
     prisma.paymentIntent.findFirst.mockResolvedValue(null);
 
@@ -582,6 +613,11 @@ describe('PaymentsService', () => {
       where: {
         id: 'intent-1',
         tenantId: 'tenant-a',
+        contract: {
+          is: {
+            imeiUnit: { is: { branchId: { in: ['branch-1'] } } },
+          },
+        },
       },
     });
   });

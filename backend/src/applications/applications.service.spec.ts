@@ -49,6 +49,12 @@ describe('ApplicationsService', () => {
     userId: 'user-1',
     role: PlatformRole.MERCHANT_OWNER,
   };
+  const staffCtx = {
+    tenantId: 'tenant-a',
+    userId: 'staff-1',
+    role: PlatformRole.MERCHANT_STAFF,
+    branchIds: ['branch-1'],
+  };
 
   const noTenantCtx = {
     tenantId: null,
@@ -71,6 +77,31 @@ describe('ApplicationsService', () => {
         downPayment: '2000.00',
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('rejects creating an application for an unassigned branch', async () => {
+    prisma.customer.findFirst.mockResolvedValue({ id: 'customer-1' });
+    prisma.installmentPlan.findFirst.mockResolvedValue({
+      id: 'plan-1',
+      termMonths: 6,
+      interestMethod: InterestMethod.FLAT,
+      annualRate: new Prisma.Decimal('12.00'),
+    });
+    prisma.imeiUnit.findFirst.mockResolvedValue({
+      id: 'imei-1',
+      branchId: 'branch-2',
+    });
+
+    await expect(
+      service.create(staffCtx, {
+        customerId: '11111111-1111-4111-8111-111111111111',
+        imeiUnitId: '22222222-2222-4222-8222-222222222222',
+        planId: '33333333-3333-4333-8333-333333333333',
+        principal: '12000.00',
+        downPayment: '2000.00',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.application.create).not.toHaveBeenCalled();
   });
 
   it('creates DRAFT application with plan snapshot and money strings', async () => {
@@ -227,6 +258,36 @@ describe('ApplicationsService', () => {
     expect(prisma.application.findMany).toHaveBeenCalledWith({
       where: { tenantId: 'tenant-a' },
       orderBy: { createdAt: 'desc' },
+      include: { scorecard: true },
+    });
+  });
+
+  it('filters application lists to the staff member’s assigned branches', async () => {
+    prisma.application.findMany.mockResolvedValue([]);
+
+    await expect(service.list(staffCtx)).resolves.toEqual([]);
+    expect(prisma.application.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenantId: 'tenant-a',
+          imeiUnit: { is: { branchId: { in: ['branch-1'] } } },
+        },
+      }),
+    );
+  });
+
+  it('hides applications outside the staff member’s branches', async () => {
+    prisma.application.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.getById(staffCtx, 'application-outside-branch'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.application.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'application-outside-branch',
+        tenantId: 'tenant-a',
+        imeiUnit: { is: { branchId: { in: ['branch-1'] } } },
+      },
       include: { scorecard: true },
     });
   });

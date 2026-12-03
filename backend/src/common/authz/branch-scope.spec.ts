@@ -4,6 +4,7 @@ import {
   assertBranchAccess,
   branchIdFilter,
   hasAllBranchAccess,
+  imeiUnitBranchFilter,
 } from './branch-scope';
 
 describe('branch-scope', () => {
@@ -36,5 +37,19 @@ describe('branch-scope', () => {
     expect(() => assertBranchAccess(ctx, 'b1')).not.toThrow();
     expect(() => assertBranchAccess(ctx, 'b2')).toThrow(ForbiddenException);
     expect(branchIdFilter(ctx)).toEqual({ branchId: { in: ['b1'] } });
+    expect(imeiUnitBranchFilter(ctx)).toEqual({
+      imeiUnit: { is: { branchId: { in: ['b1'] } } },
+    });
+  });
+
+  it('keeps an unassigned staff member scoped to no branches', () => {
+    expect(
+      imeiUnitBranchFilter({
+        userId: 'u',
+        tenantId: 't',
+        role: PlatformRole.MERCHANT_STAFF,
+        branchIds: [],
+      }),
+    ).toEqual({ imeiUnit: { is: { branchId: { in: [] } } } });
   });
 });

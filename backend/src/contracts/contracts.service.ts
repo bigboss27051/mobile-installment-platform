@@ -14,6 +14,7 @@ import {
   ScheduleItemStatus,
   StockMovementType,
 } from '@prisma/client';
+import { imeiUnitBranchFilter } from '../common/authz/branch-scope';
 import { generateSchedule } from '../common/schedule/schedule';
 import { TenantContext } from '../common/tenant/tenant-context';
 import { PrismaService } from '../prisma/prisma.service';
@@ -89,6 +90,7 @@ export class ContractsService {
           where: {
             id: applicationId,
             tenantId,
+            ...imeiUnitBranchFilter(ctx),
           },
           select: {
             id: true,
@@ -231,7 +233,7 @@ export class ContractsService {
   async list(ctx: TenantContext): Promise<ContractListResponse[]> {
     const tenantId = this.requireTenantId(ctx);
     const contracts = await this.prisma.contract.findMany({
-      where: { tenantId },
+      where: { tenantId, ...imeiUnitBranchFilter(ctx) },
       orderBy: { createdAt: 'desc' },
     });
     return contracts.map((contract) => this.toListResponse(contract));
@@ -243,6 +245,7 @@ export class ContractsService {
       where: {
         id: contractId,
         tenantId,
+        ...imeiUnitBranchFilter(ctx),
       },
     });
     if (!contract) {
@@ -281,6 +284,7 @@ export class ContractsService {
         where: {
           id: contractId,
           tenantId,
+          ...imeiUnitBranchFilter(ctx),
         },
       });
       if (!contract) {
@@ -368,6 +372,7 @@ export class ContractsService {
         where: {
           id: contractId,
           tenantId,
+          ...imeiUnitBranchFilter(ctx),
         },
       });
       if (!contract) {

@@ -1,31 +1,34 @@
 # Project Status
 
-**Updated:** 2026-11-23  
-**Current Phase:** R2 Android lab COMPLETE + **Stripe PromptPay** adapter (D-069) + production readiness docs. Next: human Stripe webhook/SMS/counsel/multi-SKU; R3; iOS BLOCKED.  
+**Updated:** 2026-12-03
+**Current Phase:** R2 Android lab COMPLETE + **Direct PromptPay installment collection** (D-095) + **branch-scoped applications/contracts** (D-096). Next: deployment setup and external validation; R3; iOS BLOCKED.
 **Branch:** `develop`  
 **Codebase:** NestJS backend R0–R1f + R2 Android lab + Stripe gateway; Merchant Web; Customer Android; CI on push/PR (sandbox payments)
 
 ## Summary
 
-R0–R1f delivered. R2 Android lab closed (D-068). Stripe PromptPay wired behind `PaymentGatewayPort` (D-069); OTP SMS port is **BLOCKED** until vendor keys; deploy/DPC/legal packets landed without claiming production DO or financing-lock clearance. Omise primary (D-034), refunds, and iOS MDM remain incomplete/BLOCKED.
+R0–R1f delivered. R2 Android lab closed (D-068). Stripe PromptPay remains available for MDM/platform sandbox (D-069); D-095 adds tenant-configured direct PromptPay QR for installment collection with staff-confirmed settlement. D-096 scopes staff application, contract, and contract-payment access to assigned IMEI branches. OTP SMS is **BLOCKED** until vendor keys; production DO/financing-lock claims remain unverified. Omise, refunds, and iOS MDM remain incomplete/BLOCKED.
 
 ## Completed
 
 - Phase 0 product discovery + sign-off
-- Decisions D-001..D-068 (`DECISION-LOG.md`)
+- Decisions through D-096 (`DECISION-LOG.md`)
 - R0–R1f as previously recorded
 - R2 Android Phases 1–4 lab + `R2-P4-010` recovery closeout
+- D-095 direct PromptPay QR installment collection, OWNER payment settings, and migration
+- D-096 branch-scoped application/contract and staff contract-payment APIs
 - `.github/workflows/ci.yml` for backend + merchant-web + customer-android
 
 ## In Progress / Next
 
 - **R3** SaaS operations (Super Admin, billing separation, reporting, hardening) — LINE sandbox P0 done; production LINE BLOCKED
 - **Human / external:** Apple ABM + MDM vendor before Phase 5; multi-SKU / Zero-touch lab (`DM0-001`) still BLOCKED without additional hardware
+- **Deployment:** apply migration `20261202150000_tenant_promptpay_config` and configure each shop before using direct installment QR collection
 - Optional Pad E2E of policy approval queue (not required for Android lab complete)
 
 ## Follow-ups
 
-- Expand RBAC beyond Phase 3a (branch-scoped staff rules)
+- Full USER-ROLES permission matrix remains deferred (D-092)
 - Production Omise/Opn adapter (BLOCKED on credentials)
 - SMS OTP adapter (BLOCKED)
 - Phase 5–6 iOS MDM lab (BLOCKED on Apple)

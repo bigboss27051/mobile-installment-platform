@@ -21,12 +21,22 @@ export function assertBranchAccess(ctx: TenantContext, branchId: string): void {
 }
 
 /** Prisma `where` fragment for branchId filtering. */
-export function branchIdFilter(
-  ctx: TenantContext,
-): { branchId?: string | { in: string[] } } {
+export function branchIdFilter(ctx: TenantContext): {
+  branchId?: string | { in: string[] };
+} {
   if (hasAllBranchAccess(ctx)) {
     return {};
   }
   const allowed = ctx.branchIds ?? [];
   return { branchId: { in: allowed } };
+}
+
+/** Prisma relation filter for records whose branch is determined by their IMEI unit. */
+export function imeiUnitBranchFilter(ctx: TenantContext): {
+  imeiUnit?: { is: ReturnType<typeof branchIdFilter> };
+} {
+  if (hasAllBranchAccess(ctx)) {
+    return {};
+  }
+  return { imeiUnit: { is: branchIdFilter(ctx) } };
 }

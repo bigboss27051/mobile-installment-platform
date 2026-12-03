@@ -22,7 +22,7 @@ todos:
     status: completed
   - id: docs-d095
     content: DECISION-LOG D-095 + CURRENT-PHASE note
-    status: in_progress
+    status: completed
 isProject: false
 ---
 

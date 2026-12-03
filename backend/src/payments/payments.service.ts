@@ -30,6 +30,7 @@ import {
   StripePaymentAdapter,
 } from '../common/payments/stripe-payment.adapter';
 import { allocateFifo } from '../common/payments/allocate-fifo';
+import { imeiUnitBranchFilter } from '../common/authz/branch-scope';
 import { parseThbMoneyString } from '../common/schedule/money';
 import { TenantContext } from '../common/tenant/tenant-context';
 import { PaymentUnlockOrchestrator } from '../devices/payment-unlock.orchestrator';
@@ -139,20 +140,13 @@ export class PaymentsService {
     const normalizedIdempotencyKey = this.requireIdempotencyKey(idempotencyKey);
     const amount = this.parseIntentAmount(amountInput);
 
-    const existing = await this.findByIdempotencyKey(
-      tenantId,
-      normalizedIdempotencyKey,
-    );
-    if (existing) {
-      this.assertIdempotencyPayloadMatches(existing, contractId, amount);
-      return this.resolveExistingIntent(tenantId, existing);
-    }
-
     const contract = await this.prisma.contract.findFirst({
       where: {
         id: contractId,
         tenantId,
-        ...(this.isCustomer(ctx) ? { customerId: ctx.customerId ?? undefined } : {}),
+        ...(this.isCustomer(ctx)
+          ? { customerId: ctx.customerId ?? undefined }
+          : imeiUnitBranchFilter(ctx)),
       },
       select: {
         id: true,
@@ -162,6 +156,16 @@ export class PaymentsService {
     if (!contract) {
       throw new NotFoundException('Contract not found.');
     }
+
+    const existing = await this.findByIdempotencyKey(
+      tenantId,
+      normalizedIdempotencyKey,
+    );
+    if (existing) {
+      this.assertIdempotencyPayloadMatches(existing, contractId, amount);
+      return this.resolveExistingIntent(tenantId, existing);
+    }
+
     if (contract.status !== ContractStatus.ACTIVE) {
       throw new ConflictException(
         'Payment intents can only be created for ACTIVE contracts.',
@@ -257,6 +261,18 @@ export class PaymentsService {
     const normalizedIdempotencyKey = this.requireIdempotencyKey(idempotencyKey);
     const amount = this.parseIntentAmount(amountInput);
 
+    const contract = await this.prisma.contract.findFirst({
+      where: {
+        id: contractId,
+        tenantId,
+        ...imeiUnitBranchFilter(ctx),
+      },
+      select: { id: true, status: true, contractNumber: true },
+    });
+    if (!contract) {
+      throw new NotFoundException('Contract not found.');
+    }
+
     const existing = await this.findByIdempotencyKey(
       tenantId,
       normalizedIdempotencyKey,
@@ -266,13 +282,6 @@ export class PaymentsService {
       return this.toCheckoutResponse(existing);
     }
 
-    const contract = await this.prisma.contract.findFirst({
-      where: { id: contractId, tenantId },
-      select: { id: true, status: true, contractNumber: true },
-    });
-    if (!contract) {
-      throw new NotFoundException('Contract not found.');
-    }
     if (contract.status !== ContractStatus.ACTIVE) {
       throw new ConflictException(
         'Checkout sessions can only be created for ACTIVE contracts.',
@@ -376,7 +385,7 @@ export class PaymentsService {
     }
 
     const contract = await this.prisma.contract.findFirst({
-      where: { id: contractId, tenantId },
+      where: { id: contractId, tenantId, ...imeiUnitBranchFilter(ctx) },
       select: { id: true, status: true },
     });
     if (!contract) {
@@ -427,6 +436,14 @@ export class PaymentsService {
       );
     }
 
+    const contract = await this.prisma.contract.findFirst({
+      where: { id: contractId, tenantId, ...imeiUnitBranchFilter(ctx) },
+      select: { id: true, status: true },
+    });
+    if (!contract) {
+      throw new NotFoundException('Contract not found.');
+    }
+
     const existing = await this.findByIdempotencyKey(
       tenantId,
       normalizedIdempotencyKey,
@@ -436,13 +453,6 @@ export class PaymentsService {
       return this.toStaffCollection(existing, true);
     }
 
-    const contract = await this.prisma.contract.findFirst({
-      where: { id: contractId, tenantId },
-      select: { id: true, status: true },
-    });
-    if (!contract) {
-      throw new NotFoundException('Contract not found.');
-    }
     if (contract.status !== ContractStatus.ACTIVE) {
       throw new ConflictException(
         'Collections can only be recorded for ACTIVE contracts.',
@@ -611,7 +621,7 @@ export class PaymentsService {
         tenantId,
         ...(this.isCustomer(ctx)
           ? { contract: { customerId: ctx.customerId ?? undefined } }
-          : {}),
+          : { contract: { is: imeiUnitBranchFilter(ctx) } }),
       },
     });
     if (!intent) {

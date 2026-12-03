@@ -41,6 +41,12 @@ describe('ContractsService', () => {
     userId: 'user-1',
     role: PlatformRole.MERCHANT_OWNER,
   };
+  const staffCtx = {
+    tenantId: 'tenant-a',
+    userId: 'staff-1',
+    role: PlatformRole.MERCHANT_STAFF,
+    branchIds: ['branch-1'],
+  };
 
   const noTenantCtx = {
     tenantId: null,
@@ -76,6 +82,24 @@ describe('ContractsService', () => {
     await expect(
       service.createFromApplication(tenantCtx, '11111111-1111-4111-8111-111111111111'),
     ).rejects.toBeInstanceOf(ConflictException);
+    expect(prisma.contract.create).not.toHaveBeenCalled();
+  });
+
+  it('does not create a contract from an application in another branch', async () => {
+    prisma.application.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.createFromApplication(staffCtx, 'application-outside-branch'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.application.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'application-outside-branch',
+          tenantId: 'tenant-a',
+          imeiUnit: { is: { branchId: { in: ['branch-1'] } } },
+        },
+      }),
+    );
     expect(prisma.contract.create).not.toHaveBeenCalled();
   });
 
@@ -233,6 +257,35 @@ describe('ContractsService', () => {
         financedAmount: '10000.00',
       }),
     ]);
+  });
+
+  it('filters contract lists to the staff member’s assigned branches', async () => {
+    prisma.contract.findMany.mockResolvedValue([]);
+
+    await expect(service.list(staffCtx)).resolves.toEqual([]);
+    expect(prisma.contract.findMany).toHaveBeenCalledWith({
+      where: {
+        tenantId: 'tenant-a',
+        imeiUnit: { is: { branchId: { in: ['branch-1'] } } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  });
+
+  it('hides contracts outside the staff member’s branches', async () => {
+    prisma.contract.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.getById(staffCtx, 'contract-outside-branch'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.contract.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'contract-outside-branch',
+        tenantId: 'tenant-a',
+        imeiUnit: { is: { branchId: { in: ['branch-1'] } } },
+      },
+    });
+    expect(prisma.contractVersion.findFirst).not.toHaveBeenCalled();
   });
 
   it('gets contract by id with latest version and schedule', async () => {

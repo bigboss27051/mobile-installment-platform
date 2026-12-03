@@ -27,6 +27,12 @@ describe('PaymentSettingsPage', () => {
   });
 
   it('loads disconnected state and saves PromptPay mobile', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+      clear: vi.fn(),
+    });
     fetchMock.mockImplementation((input: RequestInfo, init?: RequestInit) => {
       const url = String(input);
       if (url.includes('/api/v1/payment-account') && (!init || init.method === 'GET')) {

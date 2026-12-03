@@ -16,6 +16,10 @@ import {
   ScorecardBand,
   StockMovementType,
 } from '@prisma/client';
+import {
+  assertBranchAccess,
+  imeiUnitBranchFilter,
+} from '../common/authz/branch-scope';
 import { computeScorecard } from '../common/scorecard/scorecard';
 import { InventoryService } from '../inventory/inventory.service';
 import { TenantContext } from '../common/tenant/tenant-context';
@@ -107,11 +111,12 @@ export class ApplicationsService {
         id: input.imeiUnitId,
         tenantId,
       },
-      select: { id: true },
+      select: { id: true, branchId: true },
     });
     if (!imeiUnit) {
       throw new NotFoundException('IMEI unit not found.');
     }
+    assertBranchAccess(ctx, imeiUnit.branchId);
 
     const existingOpen = await this.prisma.application.findFirst({
       where: {
@@ -157,7 +162,7 @@ export class ApplicationsService {
   async list(ctx: TenantContext): Promise<ApplicationResponse[]> {
     const tenantId = this.requireTenantId(ctx);
     const applications = await this.prisma.application.findMany({
-      where: { tenantId },
+      where: { tenantId, ...imeiUnitBranchFilter(ctx) },
       orderBy: { createdAt: 'desc' },
       include: { scorecard: true },
     });
@@ -171,6 +176,7 @@ export class ApplicationsService {
       where: {
         id: applicationId,
         tenantId,
+        ...imeiUnitBranchFilter(ctx),
       },
       include: { scorecard: true },
     });
@@ -188,6 +194,7 @@ export class ApplicationsService {
       where: {
         id: applicationId,
         tenantId,
+        ...imeiUnitBranchFilter(ctx),
       },
       include: { scorecard: true },
     });
@@ -284,6 +291,7 @@ export class ApplicationsService {
         where: {
           id: applicationId,
           tenantId,
+          ...imeiUnitBranchFilter(ctx),
         },
         select: {
           id: true,
@@ -352,6 +360,7 @@ export class ApplicationsService {
         where: {
           id: applicationId,
           tenantId,
+          ...imeiUnitBranchFilter(ctx),
         },
         select: {
           id: true,
