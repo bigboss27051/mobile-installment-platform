@@ -1,66 +1,119 @@
-# Production API host (ops checklist)
+# Production deploy (Droplet + Compose)
 
-This document describes how to run the Nest API for a Thailand pilot. Completing the checklist is **not** a claim that live payments, Device Owner, or financing lock are approved.
+Manual production path on a single DigitalOcean Droplet (API + Merchant Web + Caddy). Completing this checklist is **not** a claim that live Device Owner, financing lock, Omise production, or live SMS are approved.
 
-**Staging:** cost-saving Droplet manual path [MANUAL-STAGING-DEPLOY.md](./MANUAL-STAGING-DEPLOY.md) (D-086); App Platform path [STAGING-DEPLOY.md](./STAGING-DEPLOY.md) (D-085).
+**Decision:** D-097. Staging remains Droplet interim (D-086) / App Platform target (D-085). Spec: [2026-12-07-production-droplet-release-design.md](../superpowers/specs/2026-12-07-production-droplet-release-design.md).
 
-## Prerequisites
+**Branch:** check out **`release/production`** on the Droplet (not `develop`).
 
-- Managed PostgreSQL + Redis
-- Public HTTPS hostname (TLS terminate at reverse proxy or load balancer)
-- Secrets manager (never commit `.env` with live keys)
-- Stripe account (test or live keys) if `PAYMENT_PROVIDER=stripe`
-- Optional: SMS vendor before setting `OTP_CHANNEL=sms`
+## Hosts
 
-## Container
+| Surface | URL |
+|---------|-----|
+| Merchant Web | `https://web-app.mb-pay.net` |
+| Marketing / landing + DPC | `https://mb-pay.net` (APK at `/dpc/app.apk`) |
+| API | `https://api.mb-pay.net` |
+| Health | `https://api.mb-pay.net/api/v1/health/ready` |
 
-Build from [`backend/Dockerfile`](../../backend/Dockerfile):
+## One-time Droplet setup
+
+1. Create a **separate** Droplet from staging (Ubuntu 24.04, Singapore, **≥2 GB RAM**).
+2. Firewall: allow **22**, **80**, **443** only.
+3. DNS **A** records → Droplet IP:
+   - `web-app.mb-pay.net`
+   - `api.mb-pay.net`
+   - `mb-pay.net`
+4. Install Docker:
 
 ```bash
-cd backend && docker build -t mip-api:local .
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2 git curl
+sudo usermod -aG docker "$USER"   # re-login after
 ```
 
-Run with env from a secrets store. Apply Prisma migrations before traffic (`npx prisma migrate deploy`).
+5. Clone and check out release branch:
 
-## Required env (matrix)
+```bash
+git clone <your-repo-url> /opt/mip
+cd /opt/mip
+git checkout release/production
+```
 
-| Variable | Notes |
-|----------|--------|
-| `DATABASE_URL` | Postgres |
-| `REDIS_URL` | Redis |
-| `NATIONAL_ID_ENCRYPTION_KEY` | ≥32 chars |
-| `JWT_ACCESS_SECRET` | ≥16 chars |
-| `PAYMENT_WEBHOOK_SECRET` | ≥32 chars (sandbox path / shared) |
-| `PAYMENT_PROVIDER` | `sandbox` (CI/dev) or `stripe` |
-| `STRIPE_*` | Required when provider=`stripe` |
-| `OTP_CHANNEL` | Default `sandbox`; `sms` requires `SMS_*` and still uses BlockedSmsAdapter until vendor wired |
-| `DPC_*` | Public HTTPS download URL + SHA-256 checksum + enrollment endpoint |
-| `MERCHANT_WEB_ORIGIN` | CORS origin for Merchant Web (dev: `https://dev.mb-pay.net` when UI calls `https://api-dev.mb-pay.net`) |
-| Merchant Web build | Set `VITE_API_ORIGIN=https://api-dev.mb-pay.net` (see `apps/merchant-web/.env.production`) before `pnpm --filter @mip/merchant-web build` |
+6. Env + FCM:
 
-## Stripe webhook
+```bash
+cp .env.production.example .env.production
+nano .env.production   # unique secrets; production hostnames already set in example
 
-Point Stripe Dashboard (or CLI) to:
+mkdir -p /root/mip-secrets
+# scp firebase-adminsdk.json → /root/mip-secrets/firebase-adminsdk.json
+chmod 600 /root/mip-secrets/firebase-adminsdk.json
+# Keep FCM_HOST_CREDENTIALS_PATH=/root/mip-secrets/firebase-adminsdk.json
+```
 
-`https://<api-host>/api/v1/webhooks/payments/stripe`
+7. First deploy (APK optional via `DPC_APK_DOWNLOAD_URL` in env or path arg):
 
-Raw body must be preserved for `Stripe-Signature` verification.
+```bash
+./scripts/deploy-production-all.sh
+# or with local APK:
+# ./scripts/deploy-production-all.sh /path/to/app.apk
+```
 
-## Device agent / DPC
+8. After APK script prints `DPC_PACKAGE_CHECKSUM=…`, paste into `.env.production` and:
 
-- `DPC_ENROLLMENT_ENDPOINT` must be `https://…/api/v1/devices/enroll/check-in`
-- Lab cleartext / self-signed CA is not for production agents
-- See [DPC-HOSTING-CHECKLIST.md](../device-management/DPC-HOSTING-CHECKLIST.md)
+```bash
+docker compose --env-file .env.production -f docker-compose.production.yml up -d api
+```
 
-## PDPA / security
+9. Smoke:
 
-- No national IDs in logs
-- No secrets in QR payloads
-- Restrictive device actions require reason + authz
-- Do not unlock or lock from unverified payment webhooks
+```bash
+curl -fsS https://api.mb-pay.net/api/v1/health/ready
+curl -fsSI https://web-app.mb-pay.net/
+curl -fsSI https://mb-pay.net/
+curl -fsSI https://mb-pay.net/dpc/app.apk
+```
+
+10. Stripe webhook (if using Stripe): `https://api.mb-pay.net/api/v1/webhooks/payments/stripe`
+
+## Selective updates
+
+```bash
+cd /opt/mip
+git pull origin release/production
+
+./scripts/deploy-production-api.sh    # API + migrate
+./scripts/deploy-production-web.sh    # Merchant Web image
+./scripts/deploy-production-apk.sh    # APK + checksum hint + web rebuild
+```
+
+## Seed Super Admin (once)
+
+```bash
+docker compose --env-file .env.production -f docker-compose.production.yml exec \
+  -e SUPER_ADMIN_EMAIL='ops@example.com' \
+  -e SUPER_ADMIN_PASSWORD='at-least-12-chars' \
+  -e SUPER_ADMIN_FULL_NAME='Platform Ops' \
+  api \
+  node /app/scripts/seed-super-admin.cjs
+```
+
+Never commit the password.
+
+## Files
+
+| Path | Role |
+|------|------|
+| `docker-compose.production.yml` | postgres, redis, api, web, caddy |
+| `infrastructure/caddy/Caddyfile.production` | TLS + reverse proxy |
+| `.env.production.example` | Secret template |
+| `scripts/deploy-production-*.sh` | Selective deploy |
+| `backend/Dockerfile` | API image |
+| `apps/merchant-web/Dockerfile` | Static nginx + `/dpc/app.apk` (`VITE_API_ORIGIN` build-arg) |
 
 ## Explicit non-claims
 
-- Running this Dockerfile ≠ commercial Device Owner / MDM approval
-- Stripe PromptPay pilot ≠ Omise production certification
+- Droplet production ≠ commercial Device Owner / MDM approval
+- Stripe ≠ Omise production certification
+- Hosting `/dpc/app.apk` ≠ Play / Zero-touch clearance
 - `OTP_CHANNEL=sms` with BlockedSmsAdapter ≠ real SMS delivery
