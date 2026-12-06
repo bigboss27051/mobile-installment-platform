@@ -37,6 +37,7 @@ R1 installment core (R1a–R1f) delivered. **R2 Device** is a **Device Provision
 - **Stripe PromptPay (D-069):** `PAYMENT_PROVIDER=stripe` + `POST /api/v1/webhooks/payments/stripe`. Put keys in env (never git). CI stays sandbox.
 - **OTP:** `OTP_CHANNEL=sandbox|sms`; SMS uses `BlockedSmsAdapter` → `SMS_OTP_BLOCKED` until a real vendor adapter exists.
 - **Ops:** [PRODUCTION-DEPLOY.md](../operations/PRODUCTION-DEPLOY.md), `backend/Dockerfile`.
+- **Production Droplet (D-098):** runbook [PRODUCTION-DEPLOY.md](../operations/PRODUCTION-DEPLOY.md); branch `release/production`; hosts `web-app.mb-pay.net` / `api.mb-pay.net` / `mb-pay.net/dpc/app.apk`. Not a Device Owner / financing claim.
 - **DPC / shop software (D-070):** `lab`/`shop` flavors; `GET /api/v1/devices/enrollment/dpc-config-status`; Merchant enroll blocks Android QR until `DPC_*` valid; [SHOP-FLOOR-ANDROID-RUNBOOK.md](../device-management/SHOP-FLOOR-ANDROID-RUNBOOK.md); [DPC-HOSTING-CHECKLIST.md](../device-management/DPC-HOSTING-CHECKLIST.md). **Not** shop-SKU proven / Play-approved.
 - **Legal:** [LEGAL-COUNSEL-PACKET.md](../device-management/LEGAL-COUNSEL-PACKET.md) — financing lock still **Unverified**.
 - **RBAC / ops hardening (D-071):** STAFF branch assignments + inventory scope; Nest throttler on login/OTP; `GET /api/v1/health/ready`; [OPS-HARDENING-CHECKLIST.md](../security/OPS-HARDENING-CHECKLIST.md) + [PDPA-OFFBOARDING-CHECKLIST.md](../security/PDPA-OFFBOARDING-CHECKLIST.md). **Not** full R3 SaaS / counsel PDPA clearance.

@@ -2,7 +2,7 @@
 
 Manual production path on a single DigitalOcean Droplet (API + Merchant Web + Caddy). Completing this checklist is **not** a claim that live Device Owner, financing lock, Omise production, or live SMS are approved.
 
-**Decision:** D-097. Staging remains Droplet interim (D-086) / App Platform target (D-085). Spec: [2026-12-07-production-droplet-release-design.md](../superpowers/specs/2026-12-07-production-droplet-release-design.md).
+**Decision:** D-098. Staging remains Droplet interim (D-086) / App Platform target (D-085). Spec: [2026-12-07-production-droplet-release-design.md](../superpowers/specs/2026-12-07-production-droplet-release-design.md).
 
 **Branch:** check out **`release/production`** on the Droplet (not `develop`).
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for production Droplet deploy scripts (D-097).
+# Shared helpers for production Droplet deploy scripts (D-098).
 # shellcheck shell=bash
 
 set -euo pipefail

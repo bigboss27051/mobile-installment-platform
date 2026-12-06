@@ -1,4 +1,4 @@
-# Manual production on a single Droplet (D-097). Mirror of staging D-086.
+# Manual production on a single Droplet (D-098). Mirror of staging D-086.
 # Usage: see docs/operations/PRODUCTION-DEPLOY.md
 #   cp .env.production.example .env.production   # edit secrets
 #   ./scripts/deploy-production-all.sh
