@@ -1,0 +1,17 @@
+# Production hosts on a Droplet (manual deploy). Caddy obtains Let's Encrypt certs.
+# DNS A records for all three names must point at this Droplet before first start.
+
+web-app.mb-pay.net {
+	encode gzip
+	reverse_proxy web:80
+}
+
+mb-pay.net {
+	encode gzip
+	reverse_proxy web:80
+}
+
+api.mb-pay.net {
+	encode gzip
+	reverse_proxy api:3000
+}
