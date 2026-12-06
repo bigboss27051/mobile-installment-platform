@@ -44,6 +44,7 @@ R1 installment core (R1a–R1f) delivered. **R2 Device** is a **Device Provision
 - **Staff / branch management (D-092):** OWNER Merchant Web Staff + Branches pages; `staff.manage` APIs; STAFF-scoped `tenants/me` branches + inventory branch picker. **Not** the full USER-ROLES matrix.
 - **Installment collect (D-095):** OWNER configures the shop PromptPay mobile under Merchant Web **การชำระเงิน**; staff generate a fixed-amount direct QR and confirm `PROMPTPAY_QR` collection. Collection uses FIFO/ledger/unlock; installment collect UI no longer offers Stripe PromptPay or card rails. Migration: `20261202150000_tenant_promptpay_config`. This is staff-confirmed, not automatic payment verification.
 - **Branch scope (D-096):** STAFF application/contract visibility and mutations, including staff contract payment APIs, follow the linked IMEI unit’s branch assignment. OWNER/SUPER_ADMIN remain tenant-wide. No schema migration; the branch assignment is derived from existing inventory ownership.
+- **Installment plans CRUD (D-097):** OWNER Merchant Web **แผนผ่อน** + `plans.manage` create/patch (FLAT|REDUCING, annual rate, term months 1–36); financial fields lock after any application uses the plan; staff still pick active plans only.
 
 ## Next
 

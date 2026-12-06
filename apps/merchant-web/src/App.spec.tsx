@@ -187,7 +187,15 @@ describe('merchant error notice and logout confirm', () => {
       }
       if (String(path).endsWith('/installment-plans')) {
         return jsonResponse(200, {
-          data: [{ id: 'plan-1', code: 'FLAT-6', name: 'ผ่อน 6 เดือน', termMonths: 6 }],
+          data: [
+            {
+              id: 'plan-1',
+              code: 'FLAT-6',
+              name: 'ผ่อน 6 เดือน',
+              termMonths: 6,
+              interestMethod: 'FLAT',
+            },
+          ],
         });
       }
       if (String(path).endsWith('/applications') && method === 'GET') {
@@ -213,7 +221,7 @@ describe('merchant error notice and logout confirm', () => {
     expect(container.textContent).toContain('สมชาย · 0811111111');
     expect(container.textContent).not.toContain('ยังไม่อนุมัติ');
     expect(container.textContent).toContain('356938035643809');
-    expect(container.textContent).toContain('ผ่อน 6 เดือน · FLAT-6 · 6');
+    expect(container.textContent).toContain('ผ่อน 6 เดือน · FLAT-6 · Flat · 6');
     expect(
       fetchMock.mock.calls.some((call) => String(call[0]).includes('status=AVAILABLE')),
     ).toBe(true);

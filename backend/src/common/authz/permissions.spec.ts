@@ -134,4 +134,16 @@ describe('permissionsForRole', () => {
       false,
     );
   });
+
+  it('gives plans.manage to OWNER only', () => {
+    expect(hasPermission(PlatformRole.MERCHANT_OWNER, 'plans.manage')).toBe(
+      true,
+    );
+    expect(hasPermission(PlatformRole.MERCHANT_STAFF, 'plans.manage')).toBe(
+      false,
+    );
+    expect(hasPermission(PlatformRole.SUPER_ADMIN, 'plans.manage')).toBe(
+      false,
+    );
+  });
 });

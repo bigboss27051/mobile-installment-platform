@@ -30,6 +30,7 @@ import { KycPanel } from './kyc-panel';
 import { LineLinkPanel } from './line-link-panel';
 import { LineSettingsPage } from './line-settings-page';
 import { PaymentSettingsPage } from './payment-settings-page';
+import { PlansPage } from './plans-page';
 import { PlatformMdmCreditsPage } from './platform-mdm-credits-page';
 import { PolicyPage } from './policy-page';
 import { ShopSetupPage } from './shop-setup-page';
@@ -67,6 +68,7 @@ type AppPage =
   | 'policy'
   | 'shopSetup'
   | 'paymentAccount'
+  | 'plans'
   | 'staff'
   | 'branches'
   | 'enroll'
@@ -75,7 +77,7 @@ type AppPage =
   | 'platformCredits'
   | 'support';
 
-const OWNER_PAGES: AppPage[] = ['paymentAccount', 'staff', 'branches'];
+const OWNER_PAGES: AppPage[] = ['paymentAccount', 'plans', 'staff', 'branches'];
 
 const SUPER_ADMIN_PAGES: AppPage[] = [
   'support',
@@ -511,6 +513,7 @@ export function App() {
             {page === 'paymentAccount' ? (
               <PaymentSettingsPage onError={setError} apiError={apiError} />
             ) : null}
+            {page === 'plans' ? <PlansPage onError={setError} apiError={apiError} /> : null}
             {page === 'credits' ? (
               <CreditsPage onError={setError} apiError={apiError} />
             ) : null}
@@ -1099,9 +1102,15 @@ function ApplicationsPage({
   const [devices, setDevices] = useState<{ id: string; imei: string | null; serial: string | null }[]>(
     [],
   );
-  const [plans, setPlans] = useState<{ id: string; code: string; name: string; termMonths: number }[]>(
-    [],
-  );
+  const [plans, setPlans] = useState<
+    {
+      id: string;
+      code: string;
+      name: string;
+      termMonths: number;
+      interestMethod: 'FLAT' | 'REDUCING';
+    }[]
+  >([]);
   const [customerId, setCustomerId] = useState('');
   const [imeiUnitId, setImeiUnitId] = useState('');
   const [planId, setPlanId] = useState('');
@@ -1118,9 +1127,15 @@ function ApplicationsPage({
     try {
       const [apps, planRows, customerRows, kycCases, stock] = await Promise.all([
         apiRequest<{ id: string; status: string; customerId: string }[]>('/api/v1/applications'),
-        apiRequest<{ id: string; code: string; name: string; termMonths: number }[]>(
-          '/api/v1/installment-plans',
-        ),
+        apiRequest<
+          {
+            id: string;
+            code: string;
+            name: string;
+            termMonths: number;
+            interestMethod: 'FLAT' | 'REDUCING';
+          }[]
+        >('/api/v1/installment-plans'),
         apiRequest<{ id: string; fullName: string; phone: string }[]>('/api/v1/customers'),
         apiRequest<{ customerId: string; status: string }[]>('/api/v1/kyc-cases'),
         apiRequest<{ id: string; imei: string | null; serial: string | null }[]>(
@@ -1219,7 +1234,11 @@ function ApplicationsPage({
               {plans.length === 0 ? <option value="">{t('applications.noPlan')}</option> : null}
               {plans.map((plan) => (
                 <option key={plan.id} value={plan.id}>
-                  {plan.name} · {plan.code} · {plan.termMonths}
+                  {plan.name} · {plan.code} ·{' '}
+                  {plan.interestMethod === 'REDUCING'
+                    ? t('plans.methodReducing')
+                    : t('plans.methodFlat')}{' '}
+                  · {plan.termMonths}
                 </option>
               ))}
             </Select>

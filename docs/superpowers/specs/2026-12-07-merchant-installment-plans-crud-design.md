@@ -1,8 +1,8 @@
 # Merchant Installment Plans CRUD — Design
 
 **Date:** 2026-12-07  
-**Status:** Draft — awaiting user review of written spec  
-**Decision:** D-097 (proposed)  
+**Status:** Approved — implementation plan `docs/superpowers/plans/2026-12-07-merchant-installment-plans-crud.md`  
+**Decision:** D-097  
 **Supersedes / amends:** D-024 (Plan seed/read-only) for merchant plan management only  
 **Depends on:** Existing `InstallmentPlan`, schedule math r1d-v1 (FLAT + REDUCING), Merchant Web OWNER pages, RBAC permissions
 
