@@ -13,7 +13,8 @@ COPY packages/shared-types/package.json packages/shared-types/
 COPY apps/merchant-web/package.json apps/merchant-web/
 RUN pnpm install --filter @mip/merchant-web... --frozen-lockfile
 COPY apps/merchant-web apps/merchant-web
-ENV VITE_API_ORIGIN=https://api-dev.mb-pay.net
+ARG VITE_API_ORIGIN=https://api-dev.mb-pay.net
+ENV VITE_API_ORIGIN=$VITE_API_ORIGIN
 RUN pnpm --filter @mip/merchant-web build
 
 FROM nginx:1.27-alpine AS runner
