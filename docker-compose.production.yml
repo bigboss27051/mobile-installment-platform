@@ -1,0 +1,123 @@
+# Manual production on a single Droplet (D-097). Mirror of staging D-086.
+# Usage: see docs/operations/PRODUCTION-DEPLOY.md
+#   cp .env.production.example .env.production   # edit secrets
+#   ./scripts/deploy-production-all.sh
+#   # or:
+#   docker compose --env-file .env.production -f docker-compose.production.yml up -d --build
+#   docker compose --env-file .env.production -f docker-compose.production.yml --profile migrate run --rm migrate
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mip}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: ${POSTGRES_DB:-mobile_installment}
+    volumes:
+      - mip_production_pg:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - mip_production
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - mip_production
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["npx", "prisma", "migrate", "deploy"]
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mip}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mobile_installment}?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - mip_production
+    profiles:
+      - migrate
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mip}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-mobile_installment}?schema=public
+      REDIS_URL: redis://redis:6379
+      MERCHANT_WEB_ORIGIN: ${MERCHANT_WEB_ORIGIN:-https://web-app.mb-pay.net}
+      FCM_SERVICE_ACCOUNT_PATH: ${FCM_SERVICE_ACCOUNT_PATH:-/run/secrets/firebase-adminsdk.json}
+    volumes:
+      - mip_production_kyc:/app/storage/kyc
+      - ${FCM_HOST_CREDENTIALS_PATH}:/run/secrets/firebase-adminsdk.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - mip_production
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/merchant-web/Dockerfile
+      args:
+        VITE_API_ORIGIN: ${VITE_API_ORIGIN:-https://api.mb-pay.net}
+    restart: unless-stopped
+    depends_on:
+      - api
+    networks:
+      - mip_production
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infrastructure/caddy/Caddyfile.production:/etc/caddy/Caddyfile:ro
+      - mip_production_caddy_data:/data
+      - mip_production_caddy_config:/config
+    depends_on:
+      - api
+      - web
+    networks:
+      - mip_production
+
+networks:
+  mip_production:
+    driver: bridge
+
+volumes:
+  mip_production_pg:
+  mip_production_kyc:
+  mip_production_caddy_data:
+  mip_production_caddy_config:
