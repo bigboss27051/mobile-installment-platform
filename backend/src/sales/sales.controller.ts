@@ -94,4 +94,18 @@ export class SalesController {
   ) {
     return this.withdrawals.cancel(user.userId!, id);
   }
+
+  @Post('me/backfills')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('sales.me.manage')
+  requestBackfill(
+    @CurrentUser() user: TenantContext,
+    @Body() body: { tenantId: string },
+  ) {
+    return this.commissions.requestBackfill({
+      tenantId: body.tenantId,
+      salesAgentUserId: user.userId!,
+      requestedByUserId: user.userId!,
+    });
+  }
 }

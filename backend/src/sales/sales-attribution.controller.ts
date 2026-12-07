@@ -1,4 +1,11 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { SalesAttributionBoundVia } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../common/authz/permissions.guard';
@@ -7,11 +14,15 @@ import { CurrentUser } from '../common/tenant/current-user.decorator';
 import { TenantContext } from '../common/tenant/tenant-context';
 import { ClaimSalesAttributionDto } from './dto/claim-sales-attribution.dto';
 import { SalesAttributionService } from './sales-attribution.service';
+import { SalesCommissionService } from './sales-commission.service';
 
 @Controller('tenants/me/sales-attribution')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 export class SalesAttributionController {
-  constructor(private readonly attributions: SalesAttributionService) {}
+  constructor(
+    private readonly attributions: SalesAttributionService,
+    private readonly commissions: SalesCommissionService,
+  ) {}
 
   @Get()
   @RequirePermissions('sales.attribution.claim')
@@ -30,6 +41,20 @@ export class SalesAttributionController {
       inviteCode: dto.inviteCode,
       via: SalesAttributionBoundVia.OWNER_CLAIM,
       actorUserId: user.userId!,
+    });
+  }
+
+  @Post('backfills')
+  @RequirePermissions('sales.attribution.claim')
+  async requestBackfill(@CurrentUser() user: TenantContext) {
+    const attr = await this.attributions.getActiveForTenant(user.tenantId!);
+    if (!attr) {
+      throw new BadRequestException('NO_ACTIVE_ATTRIBUTION');
+    }
+    return this.commissions.requestBackfill({
+      tenantId: user.tenantId!,
+      salesAgentUserId: attr.salesAgentUserId,
+      requestedByUserId: user.userId!,
     });
   }
 }

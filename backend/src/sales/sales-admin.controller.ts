@@ -23,6 +23,7 @@ import {
 import { SettleSalesWithdrawDto } from './dto/sales-withdraw.dto';
 import { SalesAgentService } from './sales-agent.service';
 import { SalesAttributionService } from './sales-attribution.service';
+import { SalesCommissionService } from './sales-commission.service';
 import { SalesWithdrawService } from './sales-withdraw.service';
 
 @Controller('admin/sales')
@@ -32,6 +33,7 @@ export class SalesAdminController {
     private readonly agents: SalesAgentService,
     private readonly attributions: SalesAttributionService,
     private readonly withdrawals: SalesWithdrawService,
+    private readonly commissions: SalesCommissionService,
   ) {}
 
   @Get('agents')
@@ -144,5 +146,30 @@ export class SalesAdminController {
     @CurrentUser() user: TenantContext,
   ) {
     return this.withdrawals.reject(id, user.userId!, dto.saNote);
+  }
+
+  @Get('backfills')
+  @RequirePermissions('sales.admin.manage')
+  listBackfills() {
+    return this.commissions.listPendingBackfills();
+  }
+
+  @Post('backfills/:id/approve')
+  @RequirePermissions('sales.admin.manage')
+  approveBackfill(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: TenantContext,
+  ) {
+    return this.commissions.approveBackfill(id, user.userId!);
+  }
+
+  @Post('backfills/:id/reject')
+  @RequirePermissions('sales.admin.manage')
+  rejectBackfill(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SettleSalesWithdrawDto,
+    @CurrentUser() user: TenantContext,
+  ) {
+    return this.commissions.rejectBackfill(id, user.userId!, dto.saNote);
   }
 }

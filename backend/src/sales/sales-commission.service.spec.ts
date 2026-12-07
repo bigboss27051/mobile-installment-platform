@@ -114,4 +114,45 @@ describe('SalesCommissionService', () => {
       commissionThb: null,
     });
   });
+
+  it('approves backfill for uncommissioned purchases', async () => {
+    const prismaExt = prisma as typeof prisma & {
+      salesCommissionBackfillRequest: {
+        findUnique: jest.Mock;
+        update: jest.Mock;
+      };
+      mdmCreditPurchase: { findUnique: jest.Mock; findMany: jest.Mock };
+    };
+    prismaExt.salesCommissionBackfillRequest = {
+      findUnique: jest.fn().mockResolvedValue({
+        id: 'bf-1',
+        tenantId: 'tenant-1',
+        salesAgentUserId: 'agent-1',
+        status: 'PENDING',
+      }),
+      update: jest.fn().mockResolvedValue({
+        id: 'bf-1',
+        status: 'APPROVED',
+      }),
+    };
+    prismaExt.mdmCreditPurchase.findMany = jest.fn().mockResolvedValue([
+      {
+        id: 'p1',
+        tenantId: 'tenant-1',
+        priceThb: new Prisma.Decimal('100.00'),
+      },
+    ]);
+    prisma.salesAgentProfile.findUnique.mockResolvedValue({
+      userId: 'agent-1',
+      commissionRatePercent: new Prisma.Decimal('10.00'),
+      availableThb: new Prisma.Decimal('0'),
+    });
+    prisma.salesCommissionEntry.create.mockResolvedValue({});
+    prisma.salesAgentProfile.update.mockResolvedValue({});
+
+    const service2 = new SalesCommissionService(prismaExt as never);
+    const result = await service2.approveBackfill('bf-1', 'sa-1');
+    expect(result.entriesCreated).toBe(1);
+    expect(result.totalThb).toBe('10.00');
+  });
 });
