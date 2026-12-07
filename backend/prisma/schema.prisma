@@ -22,6 +22,57 @@ enum PlatformRole {
   SUPER_ADMIN
   MERCHANT_OWNER
   MERCHANT_STAFF
+  SALES_AGENT
+}
+
+enum SalesAgentApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SalesAttributionBoundVia {
+  REGISTER_REF
+  OWNER_CLAIM
+  SA_ASSIGN
+}
+
+enum SalesCommissionSourceType {
+  PURCHASE
+  BACKFILL
+}
+
+enum SalesWithdrawStatus {
+  PENDING
+  PAID
+  REJECTED
+  CANCELLED
+}
+
+enum SalesBackfillStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SalesAuditAction {
+  AGENT_REGISTER
+  AGENT_APPROVE
+  AGENT_REJECT
+  AGENT_SUSPEND
+  AGENT_UNSUSPEND
+  AGENT_RATE_CHANGE
+  INVITE_ROTATE
+  ATTRIBUTION_BIND
+  ATTRIBUTION_UNBIND
+  COMMISSION_ACCRUE
+  WITHDRAW_REQUEST
+  WITHDRAW_CANCEL
+  WITHDRAW_PAID
+  WITHDRAW_REJECT
+  BACKFILL_REQUEST
+  BACKFILL_APPROVE
+  BACKFILL_REJECT
 }
 
 enum SupportSessionEndReason {
@@ -347,6 +398,9 @@ model Tenant {
   supportSessions         SupportSession[]
   supportAuditEvents      SupportAuditEvent[]
   promptPayConfig         TenantPromptPayConfig?
+  salesAttributions       TenantSalesAttribution[]
+  salesCommissionEntries  SalesCommissionEntry[]
+  salesBackfillRequests   SalesCommissionBackfillRequest[]
 
   @@map("tenants")
 }
@@ -398,6 +452,14 @@ model User {
   mdmCreditWalletTxnsCreated MdmCreditWalletTxn[]
   supportSessionsOpened      SupportSession[]
   supportAuditEvents         SupportAuditEvent[]
+  salesAgentProfile          SalesAgentProfile?
+  salesAttributions          TenantSalesAttribution[]
+  salesCommissionEntries     SalesCommissionEntry[]
+  salesWithdrawalsAsAgent    SalesWithdrawRequest[] @relation("SalesWithdrawAgent")
+  salesWithdrawalsResolved   SalesWithdrawRequest[] @relation("SalesWithdrawResolver")
+  salesBackfillsAsAgent      SalesCommissionBackfillRequest[] @relation("SalesBackfillAgent")
+  salesBackfillsRequested    SalesCommissionBackfillRequest[] @relation("SalesBackfillRequester")
+  salesBackfillsResolved     SalesCommissionBackfillRequest[] @relation("SalesBackfillResolver")
 
   @@index([tenantId])
   @@map("users")
@@ -1354,6 +1416,7 @@ model MdmCreditPurchase {
   createdBy       User                    @relation(fields: [createdByUserId], references: [id])
   walletTxns      MdmCreditWalletTxn[]
   moneyLedgerEntries MdmCreditMoneyLedgerEntry[]
+  salesCommissionEntry SalesCommissionEntry?
 
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, status])
@@ -1435,4 +1498,122 @@ model SupportAuditEvent {
   @@index([tenantId, createdAt])
   @@index([supportSessionId])
   @@map("support_audit_events")
+}
+
+/** Platform sales affiliate (D-099). User.role = SALES_AGENT, tenantId null. */
+model SalesAgentProfile {
+  id                    String                      @id @default(uuid()) @db.Uuid
+  userId                String                      @unique @map("user_id") @db.Uuid
+  agentNumber           String                      @unique @map("agent_number")
+  applicationStatus     SalesAgentApplicationStatus @map("application_status")
+  commissionRatePercent Decimal?                    @map("commission_rate_percent") @db.Decimal(5, 2)
+  inviteCode            String?                     @unique @map("invite_code")
+  suspendedAt           DateTime?                   @map("suspended_at")
+  approvedAt            DateTime?                   @map("approved_at")
+  rejectedAt            DateTime?                   @map("rejected_at")
+  rejectionReason       String?                     @map("rejection_reason")
+  bankName              String?                     @map("bank_name")
+  bankAccountNumber     String?                     @map("bank_account_number")
+  bankAccountName       String?                     @map("bank_account_name")
+  availableThb          Decimal                     @default(0) @map("available_thb") @db.Decimal(18, 2)
+  pendingWithdrawThb    Decimal                     @default(0) @map("pending_withdraw_thb") @db.Decimal(18, 2)
+  createdAt             DateTime                    @default(now()) @map("created_at")
+  updatedAt             DateTime                    @updatedAt @map("updated_at")
+  user                  User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sales_agent_profiles")
+}
+
+model TenantSalesAttribution {
+  id               String                  @id @default(uuid()) @db.Uuid
+  tenantId         String                  @map("tenant_id") @db.Uuid
+  salesAgentUserId String                  @map("sales_agent_user_id") @db.Uuid
+  boundAt          DateTime                @default(now()) @map("bound_at")
+  boundVia         SalesAttributionBoundVia @map("bound_via")
+  inviteCodeUsed   String?                 @map("invite_code_used")
+  unboundAt        DateTime?               @map("unbound_at")
+  unboundReason    String?                 @map("unbound_reason")
+  tenant           Tenant                  @relation(fields: [tenantId], references: [id])
+  salesAgent       User                    @relation(fields: [salesAgentUserId], references: [id])
+
+  @@index([salesAgentUserId])
+  @@index([tenantId, unboundAt])
+  @@map("tenant_sales_attributions")
+}
+
+model SalesCommissionEntry {
+  id                  String                    @id @default(uuid()) @db.Uuid
+  salesAgentUserId    String                    @map("sales_agent_user_id") @db.Uuid
+  tenantId            String                    @map("tenant_id") @db.Uuid
+  sourceType          SalesCommissionSourceType @map("source_type")
+  mdmCreditPurchaseId String                    @unique @map("mdm_credit_purchase_id") @db.Uuid
+  purchasePriceThb    Decimal                   @map("purchase_price_thb") @db.Decimal(18, 2)
+  ratePercent         Decimal                   @map("rate_percent") @db.Decimal(5, 2)
+  commissionThb       Decimal                   @map("commission_thb") @db.Decimal(18, 2)
+  backfillRequestId   String?                   @map("backfill_request_id") @db.Uuid
+  createdAt           DateTime                  @default(now()) @map("created_at")
+  salesAgent          User                      @relation(fields: [salesAgentUserId], references: [id])
+  tenant              Tenant                    @relation(fields: [tenantId], references: [id])
+  purchase            MdmCreditPurchase         @relation(fields: [mdmCreditPurchaseId], references: [id])
+  backfillRequest     SalesCommissionBackfillRequest? @relation(fields: [backfillRequestId], references: [id])
+
+  @@index([salesAgentUserId, createdAt])
+  @@map("sales_commission_entries")
+}
+
+model SalesWithdrawRequest {
+  id                String              @id @default(uuid()) @db.Uuid
+  requestNumber     String              @unique @map("request_number")
+  salesAgentUserId  String              @map("sales_agent_user_id") @db.Uuid
+  amountThb         Decimal             @map("amount_thb") @db.Decimal(18, 2)
+  status            SalesWithdrawStatus @default(PENDING)
+  bankName          String              @map("bank_name")
+  bankAccountNumber String              @map("bank_account_number")
+  bankAccountName   String              @map("bank_account_name")
+  saNote            String?             @map("sa_note")
+  paymentRef        String?             @map("payment_ref")
+  resolvedByUserId  String?             @map("resolved_by_user_id") @db.Uuid
+  resolvedAt        DateTime?           @map("resolved_at")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  salesAgent        User                @relation("SalesWithdrawAgent", fields: [salesAgentUserId], references: [id])
+  resolvedBy        User?               @relation("SalesWithdrawResolver", fields: [resolvedByUserId], references: [id])
+
+  @@index([salesAgentUserId, status])
+  @@map("sales_withdraw_requests")
+}
+
+model SalesCommissionBackfillRequest {
+  id                String              @id @default(uuid()) @db.Uuid
+  tenantId          String              @map("tenant_id") @db.Uuid
+  salesAgentUserId  String              @map("sales_agent_user_id") @db.Uuid
+  status            SalesBackfillStatus @default(PENDING)
+  requestedByUserId String              @map("requested_by_user_id") @db.Uuid
+  resolvedByUserId  String?             @map("resolved_by_user_id") @db.Uuid
+  resolvedAt        DateTime?           @map("resolved_at")
+  rejectReason      String?             @map("reject_reason")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  tenant            Tenant              @relation(fields: [tenantId], references: [id])
+  salesAgent        User                @relation("SalesBackfillAgent", fields: [salesAgentUserId], references: [id])
+  requestedBy       User                @relation("SalesBackfillRequester", fields: [requestedByUserId], references: [id])
+  resolvedBy        User?               @relation("SalesBackfillResolver", fields: [resolvedByUserId], references: [id])
+  commissions       SalesCommissionEntry[]
+
+  @@index([status, createdAt])
+  @@map("sales_commission_backfill_requests")
+}
+
+model SalesAuditEvent {
+  id               String           @id @default(uuid()) @db.Uuid
+  action           SalesAuditAction
+  actorUserId      String?          @map("actor_user_id") @db.Uuid
+  salesAgentUserId String?          @map("sales_agent_user_id") @db.Uuid
+  tenantId         String?          @map("tenant_id") @db.Uuid
+  metadataJson     Json?            @map("metadata_json")
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  @@index([salesAgentUserId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("sales_audit_events")
 }
