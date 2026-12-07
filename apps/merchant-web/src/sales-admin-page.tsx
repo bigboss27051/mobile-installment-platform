@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import { ApiError, apiRequest } from './api';
 import { useI18n } from './i18n-context';
@@ -142,19 +143,27 @@ export function SalesAdminPage({
                   <td>{row.commissionRatePercent ?? '—'}</td>
                   <td>{row.inviteCode ?? '—'}</td>
                   <td>
-                    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+                    <Stack
+                      direction="row"
+                      spacing={MIP_STACK.actions}
+                      alignItems="center"
+                      sx={{ flexWrap: 'wrap' }}
+                    >
                       {row.applicationStatus === 'PENDING' ? (
                         <>
-                          <Input
-                            aria-label={`rate-${row.agentNumber}`}
-                            value={approveRates[row.userId] ?? '10'}
-                            onChange={(e) =>
-                              setApproveRates((prev) => ({
-                                ...prev,
-                                [row.userId]: e.target.value,
-                              }))
-                            }
-                          />
+                          <Box sx={{ width: 72, flexShrink: 0 }}>
+                            <Input
+                              aria-label={`rate-${row.agentNumber}`}
+                              inputMode="decimal"
+                              value={approveRates[row.userId] ?? '10'}
+                              onChange={(e) =>
+                                setApproveRates((prev) => ({
+                                  ...prev,
+                                  [row.userId]: e.target.value,
+                                }))
+                              }
+                            />
+                          </Box>
                           <Button
                             type="button"
                             disabled={busy}
@@ -176,7 +185,7 @@ export function SalesAdminPage({
                           </Button>
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="secondary"
                             disabled={busy}
                             onClick={() =>
                               void run(async () => {
