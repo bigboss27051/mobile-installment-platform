@@ -20,6 +20,7 @@ import {
 } from '../common/payments/payment-gateway.port';
 import { TenantContext } from '../common/tenant/tenant-context';
 import { PrismaService } from '../prisma/prisma.service';
+import { SalesCommissionService } from '../sales/sales-commission.service';
 import { MdmCreditCatalogService } from './mdm-credit-catalog.service';
 import { MdmCreditWalletService } from './mdm-credit-wallet.service';
 
@@ -50,6 +51,7 @@ export class MdmCreditPurchaseService {
     private readonly catalog: MdmCreditCatalogService,
     private readonly wallet: MdmCreditWalletService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGatewayPort,
+    private readonly salesCommissions: SalesCommissionService,
   ) {}
 
   async createPurchase(
@@ -197,6 +199,9 @@ export class MdmCreditPurchaseService {
     }
 
     if (purchase.providerEventId === event.providerEventId) {
+      if (purchase.status === MdmCreditPurchaseStatus.SUCCEEDED) {
+        await this.salesCommissions.accrueForPurchase(purchase.id);
+      }
       return {
         purchaseId: purchase.id,
         tenantId: purchase.tenantId,
@@ -214,6 +219,7 @@ export class MdmCreditPurchaseService {
       throw new ConflictException('MDM_CREDIT_PURCHASE_EXPIRED');
     }
     if (expired.status === MdmCreditPurchaseStatus.SUCCEEDED) {
+      await this.salesCommissions.accrueForPurchase(expired.id);
       return {
         purchaseId: expired.id,
         tenantId: expired.tenantId,
@@ -293,6 +299,8 @@ export class MdmCreditPurchaseService {
       purchaseId: expired.id,
       displayRef: expired.packageNameTh,
     });
+
+    await this.salesCommissions.accrueForPurchase(expired.id);
 
     return {
       purchaseId: expired.id,

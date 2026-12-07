@@ -97,11 +97,19 @@ describe('MdmCreditPurchaseService', () => {
     $transaction: jest.fn(async (fn) => fn(prisma)),
   };
 
+  const salesCommissions = {
+    accrueForPurchase: jest.fn(async () => ({
+      accrued: false,
+      commissionThb: null,
+    })),
+  };
+
   const service = new MdmCreditPurchaseService(
     prisma as never,
     catalog as never,
     wallet as never,
     gateway as never,
+    salesCommissions as never,
   );
 
   const owner = {
