@@ -146,4 +146,32 @@ describe('permissionsForRole', () => {
       false,
     );
   });
+
+  it('sales agent perms are portal-only', () => {
+    expect(hasPermission(PlatformRole.SALES_AGENT, 'sales.me.read')).toBe(true);
+    expect(hasPermission(PlatformRole.SALES_AGENT, 'sales.me.manage')).toBe(
+      true,
+    );
+    expect(
+      hasPermission(PlatformRole.SALES_AGENT, 'mdmCredits.purchase'),
+    ).toBe(false);
+    expect(
+      hasPermission(PlatformRole.SALES_AGENT, 'sales.admin.manage'),
+    ).toBe(false);
+  });
+
+  it('owner can claim attribution; SA admin manages sales', () => {
+    expect(
+      hasPermission(PlatformRole.MERCHANT_OWNER, 'sales.attribution.claim'),
+    ).toBe(true);
+    expect(
+      hasPermission(PlatformRole.MERCHANT_STAFF, 'sales.attribution.claim'),
+    ).toBe(false);
+    expect(
+      hasPermission(PlatformRole.SUPER_ADMIN, 'sales.admin.manage'),
+    ).toBe(true);
+    expect(
+      hasPermission(PlatformRole.MERCHANT_OWNER, 'sales.admin.manage'),
+    ).toBe(false);
+  });
 });
