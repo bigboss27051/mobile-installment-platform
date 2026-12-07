@@ -146,8 +146,7 @@ export function SalesAdminPage({
                     <Stack
                       direction="row"
                       spacing={MIP_STACK.actions}
-                      alignItems="center"
-                      sx={{ flexWrap: 'wrap' }}
+                      sx={{ flexWrap: 'wrap', alignItems: 'center' }}
                     >
                       {row.applicationStatus === 'PENDING' ? (
                         <>
