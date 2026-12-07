@@ -6,6 +6,7 @@ import { SalesAttributionController } from './sales-attribution.controller';
 import { SalesAttributionService } from './sales-attribution.service';
 import { SalesCommissionService } from './sales-commission.service';
 import { SalesController } from './sales.controller';
+import { SalesWithdrawService } from './sales-withdraw.service';
 
 @Module({
   imports: [PrismaModule],
@@ -18,11 +19,13 @@ import { SalesController } from './sales.controller';
     SalesAgentService,
     SalesAttributionService,
     SalesCommissionService,
+    SalesWithdrawService,
   ],
   exports: [
     SalesAgentService,
     SalesAttributionService,
     SalesCommissionService,
+    SalesWithdrawService,
   ],
 })
 export class SalesModule {}

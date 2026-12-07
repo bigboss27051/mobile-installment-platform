@@ -20,8 +20,10 @@ import {
   RejectSalesAgentDto,
   SetSalesAgentRateDto,
 } from './dto/approve-sales-agent.dto';
+import { SettleSalesWithdrawDto } from './dto/sales-withdraw.dto';
 import { SalesAgentService } from './sales-agent.service';
 import { SalesAttributionService } from './sales-attribution.service';
+import { SalesWithdrawService } from './sales-withdraw.service';
 
 @Controller('admin/sales')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -29,6 +31,7 @@ export class SalesAdminController {
   constructor(
     private readonly agents: SalesAgentService,
     private readonly attributions: SalesAttributionService,
+    private readonly withdrawals: SalesWithdrawService,
   ) {}
 
   @Get('agents')
@@ -115,5 +118,31 @@ export class SalesAdminController {
       body.salesAgentUserId,
       user.userId!,
     );
+  }
+
+  @Get('withdrawals')
+  @RequirePermissions('sales.admin.manage')
+  listWithdrawals() {
+    return this.withdrawals.listPending();
+  }
+
+  @Post('withdrawals/:id/pay')
+  @RequirePermissions('sales.admin.manage')
+  payWithdraw(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SettleSalesWithdrawDto,
+    @CurrentUser() user: TenantContext,
+  ) {
+    return this.withdrawals.pay(id, user.userId!, dto.paymentRef, dto.saNote);
+  }
+
+  @Post('withdrawals/:id/reject')
+  @RequirePermissions('sales.admin.manage')
+  rejectWithdraw(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SettleSalesWithdrawDto,
+    @CurrentUser() user: TenantContext,
+  ) {
+    return this.withdrawals.reject(id, user.userId!, dto.saNote);
   }
 }
