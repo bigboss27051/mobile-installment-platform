@@ -15,7 +15,16 @@ describe('TenantsService isolation', () => {
     },
   };
 
-  const service = new TenantsService(prisma as never);
+  const salesAttributions = {
+    tryBindOnRegister: jest.fn().mockResolvedValue({
+      bound: false,
+      warning: null,
+    }),
+  };
+  const service = new TenantsService(
+    prisma as never,
+    salesAttributions as never,
+  );
 
   beforeEach(() => {
     prisma.$transaction.mockReset();
@@ -57,6 +66,8 @@ describe('TenantsService isolation', () => {
       tenantId: 'tenant-a',
       branchId: 'branch-a',
       userId: 'user-a',
+      salesAttributionBound: false,
+      salesAttributionWarning: null,
     });
 
     expect(hashMock).toHaveBeenCalledWith('super-secret', 12);

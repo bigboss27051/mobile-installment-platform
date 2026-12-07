@@ -4,6 +4,7 @@ import * as bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
 import { TenantContext } from '../common/tenant/tenant-context';
 import { PrismaService } from '../prisma/prisma.service';
+import { SalesAttributionService } from '../sales/sales-attribution.service';
 import { allocateTenantSlug } from './tenant-slug';
 
 export interface CreateTenantWithOwnerInput {
@@ -13,15 +14,25 @@ export interface CreateTenantWithOwnerInput {
   ownerEmail: string;
   ownerPassword: string;
   ownerFullName: string;
+  inviteCode?: string;
 }
 
 @Injectable()
 export class TenantsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly salesAttributions: SalesAttributionService,
+  ) {}
 
   async createTenantWithOwner(
     input: CreateTenantWithOwnerInput,
-  ): Promise<{ tenantId: string; userId: string; branchId: string }> {
+  ): Promise<{
+    tenantId: string;
+    userId: string;
+    branchId: string;
+    salesAttributionBound: boolean;
+    salesAttributionWarning: string | null;
+  }> {
     const passwordHash = await bcrypt.hash(input.ownerPassword, 12);
 
     return this.prisma.$transaction(async (tx) => {
@@ -74,10 +85,19 @@ export class TenantsService {
         ],
       });
 
+      const attribution = await this.salesAttributions.tryBindOnRegister(
+        tx,
+        tenant.id,
+        input.inviteCode,
+        user.id,
+      );
+
       return {
         tenantId: tenant.id,
         userId: user.id,
         branchId: branch.id,
+        salesAttributionBound: attribution.bound,
+        salesAttributionWarning: attribution.warning,
       };
     });
   }

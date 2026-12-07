@@ -27,6 +27,7 @@ export class AuthService {
       ownerEmail: dto.ownerEmail,
       ownerPassword: dto.ownerPassword,
       ownerFullName: dto.ownerFullName,
+      inviteCode: dto.inviteCode,
     });
 
     const user = await this.prisma.user.findUniqueOrThrow({
@@ -40,7 +41,15 @@ export class AuthService {
       },
     });
 
-    return this.issueTokens(user);
+    const tokens = await this.issueTokens(user);
+    return {
+      ...tokens,
+      data: {
+        ...tokens.data,
+        salesAttributionBound: created.salesAttributionBound,
+        salesAttributionWarning: created.salesAttributionWarning,
+      },
+    };
   }
 
   async login(dto: LoginDto) {
