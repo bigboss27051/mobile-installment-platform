@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class RegisterOwnerDto {
   @IsString()
@@ -23,4 +23,8 @@ export class RegisterOwnerDto {
   @IsString()
   @MinLength(2)
   ownerFullName!: string;
+
+  @IsOptional()
+  @IsString()
+  inviteCode?: string;
 }

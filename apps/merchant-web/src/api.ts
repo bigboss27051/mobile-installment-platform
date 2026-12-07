@@ -139,8 +139,28 @@ export function registerOwner(body: {
   ownerEmail: string;
   ownerPassword: string;
   ownerFullName: string;
+  inviteCode?: string;
 }) {
-  return apiRequest<{ accessToken: string }>('/api/v1/auth/register-owner', {
+  return apiRequest<{
+    accessToken: string;
+    salesAttributionBound?: boolean;
+    salesAttributionWarning?: string | null;
+  }>('/api/v1/auth/register-owner', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function registerSalesAgent(body: {
+  email: string;
+  password: string;
+  fullName: string;
+}) {
+  return apiRequest<{
+    agentNumber: string;
+    applicationStatus: string;
+    email: string;
+  }>('/api/v1/sales/register', {
     method: 'POST',
     body: JSON.stringify(body),
   });

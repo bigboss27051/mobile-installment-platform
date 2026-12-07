@@ -23,6 +23,10 @@ export const PERMISSIONS = [
   'mdmCredits.adjust',
   'support.session.manage',
   'tenants.search',
+  'sales.me.read',
+  'sales.me.manage',
+  'sales.attribution.claim',
+  'sales.admin.manage',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -32,7 +36,10 @@ const OWNER_PERMS: Permission[] = PERMISSIONS.filter(
     p !== 'mdmCredits.catalog.manage' &&
     p !== 'mdmCredits.adjust' &&
     p !== 'support.session.manage' &&
-    p !== 'tenants.search',
+    p !== 'tenants.search' &&
+    p !== 'sales.me.read' &&
+    p !== 'sales.me.manage' &&
+    p !== 'sales.admin.manage',
 );
 
 const STAFF_PERMS: Permission[] = PERMISSIONS.filter(
@@ -47,17 +54,26 @@ const STAFF_PERMS: Permission[] = PERMISSIONS.filter(
     p !== 'mdmCredits.catalog.manage' &&
     p !== 'mdmCredits.adjust' &&
     p !== 'support.session.manage' &&
-    p !== 'tenants.search',
+    p !== 'tenants.search' &&
+    p !== 'sales.me.read' &&
+    p !== 'sales.me.manage' &&
+    p !== 'sales.attribution.claim' &&
+    p !== 'sales.admin.manage',
 );
 
-/** SUPER_ADMIN: support desk + MDM catalog/adjust; no purchase, no location (PDPA), no merchant payment config. */
+/** SUPER_ADMIN: support desk + MDM catalog/adjust + sales admin; no purchase, no location (PDPA), no merchant payment config. */
 const SUPER_ADMIN_PERMS: Permission[] = PERMISSIONS.filter(
   (p) =>
     p !== 'mdmCredits.purchase' &&
     p !== 'devices.location.read' &&
     p !== 'payments.config' &&
-    p !== 'plans.manage',
+    p !== 'plans.manage' &&
+    p !== 'sales.me.read' &&
+    p !== 'sales.me.manage' &&
+    p !== 'sales.attribution.claim',
 );
+
+const SALES_AGENT_PERMS: Permission[] = ['sales.me.read', 'sales.me.manage'];
 
 export function permissionsForRole(
   role: PlatformRole | null | undefined,
@@ -69,6 +85,8 @@ export function permissionsForRole(
       return [...SUPER_ADMIN_PERMS];
     case PlatformRole.MERCHANT_STAFF:
       return [...STAFF_PERMS];
+    case PlatformRole.SALES_AGENT:
+      return [...SALES_AGENT_PERMS];
     default:
       return [];
   }

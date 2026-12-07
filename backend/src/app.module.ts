@@ -26,6 +26,7 @@ import { BranchesModule } from './branches/branches.module';
 import { StaffModule } from './staff/staff.module';
 import { TenantsModule } from './tenants/tenants.module';
 import { SupportModule } from './support/support.module';
+import { SalesModule } from './sales/sales.module';
 
 @Module({
   imports: [
@@ -64,6 +65,7 @@ import { SupportModule } from './support/support.module';
     LineModule,
     MdmCreditsModule,
     SupportModule,
+    SalesModule,
   ],
   providers: [
     {

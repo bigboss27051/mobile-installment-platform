@@ -3,6 +3,7 @@ import { ApiError, apiRequest } from './api';
 import { formatBangkokDateTime } from './format-bangkok-datetime';
 import { useI18n } from './i18n-context';
 import Stack from '@mui/material/Stack';
+import { SalesAttributionPanel } from './sales-attribution-panel';
 import { Alert, Button, Page, Section, Spinner } from './ui';
 import { MIP_STACK } from './ui/theme';
 
@@ -182,6 +183,7 @@ export function ShopSetupPage({
           </Stack>
         </Section>
       )}
+      <SalesAttributionPanel onError={onError} apiError={apiError} />
     </Page>
   );
 }
