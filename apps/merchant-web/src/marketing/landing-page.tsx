@@ -53,6 +53,9 @@ export function LandingPage() {
           <a className="mp-btn mp-btn-ghost mp-top-login" href="/login">
             เข้าสู่ระบบ
           </a>
+          <a className="mp-btn mp-btn-ghost mp-top-sales" href="/sales/register">
+            สมัครตัวแทนขาย
+          </a>
           <a className="mp-btn mp-btn-primary mp-top-register" href="/register">
             สมัครสมาชิกร้าน
           </a>
