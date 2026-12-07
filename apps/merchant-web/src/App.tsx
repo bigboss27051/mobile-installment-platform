@@ -33,6 +33,8 @@ import { PaymentSettingsPage } from './payment-settings-page';
 import { PlansPage } from './plans-page';
 import { PlatformMdmCreditsPage } from './platform-mdm-credits-page';
 import { PolicyPage } from './policy-page';
+import { SalesAdminPage } from './sales-admin-page';
+import { SalesPortalPage } from './sales-portal-page';
 import { ShopSetupPage } from './shop-setup-page';
 import { StaffPage } from './staff-page';
 import {
@@ -75,7 +77,9 @@ type AppPage =
   | 'line'
   | 'credits'
   | 'platformCredits'
-  | 'support';
+  | 'support'
+  | 'salesPortal'
+  | 'salesAdmin';
 
 const OWNER_PAGES: AppPage[] = ['paymentAccount', 'plans', 'staff', 'branches'];
 
@@ -84,7 +88,10 @@ const SUPER_ADMIN_PAGES: AppPage[] = [
   'devices',
   'contracts',
   'platformCredits',
+  'salesAdmin',
 ];
+
+const SALES_AGENT_PAGES: AppPage[] = ['salesPortal'];
 
 type TenantMe = {
   name: string;
@@ -170,6 +177,7 @@ export function App() {
   const [sessionExpired, setSessionExpired] = useState(false);
   const staffRole = token ? readStaffRole() : null;
   const isSuperAdmin = staffRole === 'SUPER_ADMIN';
+  const isSalesAgent = staffRole === 'SALES_AGENT';
   const [page, setPage] = useState<AppPage>(() => {
     try {
       const initial = sessionStorage.getItem(INITIAL_PAGE_KEY);
@@ -180,6 +188,7 @@ export function App() {
     } catch {
       /* ignore */
     }
+    if (isSalesAgent) return 'salesPortal';
     return isSuperAdmin ? 'support' : 'contracts';
   });
   const [error, setError] = useState<string | null>(null);
@@ -189,6 +198,9 @@ export function App() {
     null,
   );
   const navPages: AppPage[] = (() => {
+    if (isSalesAgent) {
+      return [...SALES_AGENT_PAGES];
+    }
     if (isSuperAdmin) {
       return [...SUPER_ADMIN_PAGES];
     }
@@ -235,7 +247,14 @@ export function App() {
     if (token) return;
     // Unauthenticated entry is always the marketing landing (or /login).
     const path = window.location.pathname.replace(/\/$/, '') || '/';
-    if (path === '/login' || path === '/register' || path === '/privacy') return;
+    if (
+      path === '/login' ||
+      path === '/register' ||
+      path === '/privacy' ||
+      path === '/sales/register'
+    ) {
+      return;
+    }
     if (sessionExpired) {
       window.location.assign('/login?expired=1');
       return;
@@ -438,7 +457,13 @@ export function App() {
             </Alert>
           </Box>
         ) : null}
-        {isSuperAdmin ? (
+        {isSalesAgent ? (
+          <>
+            {page === 'salesPortal' ? (
+              <SalesPortalPage onError={setError} apiError={apiError} />
+            ) : null}
+          </>
+        ) : isSuperAdmin ? (
           <>
             {page === 'support' ? (
               <SupportHubPage
@@ -474,6 +499,9 @@ export function App() {
                     : null
                 }
               />
+            ) : null}
+            {page === 'salesAdmin' ? (
+              <SalesAdminPage onError={setError} apiError={apiError} />
             ) : null}
           </>
         ) : (

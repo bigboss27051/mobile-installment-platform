@@ -9,6 +9,7 @@ describe('resolvePublicMarketingPath', () => {
     expect(resolvePublicMarketingPath('/register/')).toBe('register');
     expect(resolvePublicMarketingPath('/login')).toBe('login');
     expect(resolvePublicMarketingPath('/privacy')).toBe('privacy');
+    expect(resolvePublicMarketingPath('/sales/register')).toBe('salesRegister');
   });
 
   it('returns null for app or unknown paths', () => {

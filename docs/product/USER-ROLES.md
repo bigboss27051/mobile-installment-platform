@@ -22,7 +22,7 @@
 |------|-------|--------------|
 | `MERCHANT_OWNER` | Tenant | All tenant settings, branches, employees, plans, enforcement policy, reports |
 | `MERCHANT_MANAGER` | Tenant / assigned branches | Branch ops, approvals, inventory, contracts, collections oversight |
-| `SALES_AGENT` | Assigned branches | Customer registration, KYC capture, applications, contract signing assist, sales history |
+| `SALES_AGENT` | Platform (no tenant) | **Implemented (D-099):** self-register → SA approve; invite code/link binds shops; commission on MDM credit pack purchases; portal for wallet/withdraw/backfill. Not branch KYC/sales desk. |
 | `CASHIER` | Assigned branches | Payment collection, receipt lookup; limited create rights |
 | `KYC_REVIEWER` | Tenant / branches | Review KYC packets, request resubmission |
 | `CREDIT_OFFICER` | Tenant / branches | View scorecard, approve/reject applications |

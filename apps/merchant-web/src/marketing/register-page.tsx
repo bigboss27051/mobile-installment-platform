@@ -4,6 +4,14 @@ import { buildBranchCode } from './branch-code';
 import { INITIAL_PAGE_KEY } from './initial-page';
 import './marketing.css';
 
+function readInviteRef(): string {
+  try {
+    return new URLSearchParams(window.location.search).get('ref')?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
 export function RegisterPage({ onRegistered }: { onRegistered: (token: string) => void }) {
   const [tenantName, setTenantName] = useState('');
   const [branchName, setBranchName] = useState('');
@@ -11,7 +19,9 @@ export function RegisterPage({ onRegistered }: { onRegistered: (token: string) =
   const [ownerEmail, setOwnerEmail] = useState('');
   const [ownerPassword, setOwnerPassword] = useState('');
   const [pdpaAccepted, setPdpaAccepted] = useState(false);
+  const [inviteCode] = useState(readInviteRef);
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function onSubmit(event: FormEvent) {
@@ -22,6 +32,7 @@ export function RegisterPage({ onRegistered }: { onRegistered: (token: string) =
     }
     setSubmitting(true);
     setError(null);
+    setWarning(null);
     try {
       const result = await registerOwner({
         tenantName: tenantName.trim(),
@@ -30,8 +41,12 @@ export function RegisterPage({ onRegistered }: { onRegistered: (token: string) =
         ownerFullName: ownerFullName.trim(),
         ownerEmail: ownerEmail.trim(),
         ownerPassword,
+        inviteCode: inviteCode || undefined,
       });
       setAccessToken(result.accessToken);
+      if (result.salesAttributionWarning) {
+        setWarning('รหัสแนะนำใช้ไม่ได้ — สมัครร้านสำเร็จแล้วแต่ยังไม่ผูกตัวแทนขาย');
+      }
       sessionStorage.setItem(INITIAL_PAGE_KEY, 'shopSetup');
       onRegistered(result.accessToken);
     } catch (err) {
@@ -54,6 +69,14 @@ export function RegisterPage({ onRegistered }: { onRegistered: (token: string) =
       <div className="mp-form-wrap">
         <div className="mp-panel">
           <h1>สมัครสมาชิกร้าน</h1>
+          {inviteCode ? (
+            <p data-testid="invite-ref">รหัสแนะนำ: {inviteCode}</p>
+          ) : null}
+          {warning ? (
+            <p className="mp-error" role="status">
+              {warning}
+            </p>
+          ) : null}
           <form onSubmit={onSubmit}>
             <div className="mp-field">
               <label htmlFor="reg-tenant">ชื่อร้าน</label>

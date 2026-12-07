@@ -1,4 +1,9 @@
-export type PublicMarketingPath = 'landing' | 'register' | 'login' | 'privacy';
+export type PublicMarketingPath =
+  | 'landing'
+  | 'register'
+  | 'login'
+  | 'privacy'
+  | 'salesRegister';
 
 export function resolvePublicMarketingPath(
   pathname: string,
@@ -8,5 +13,6 @@ export function resolvePublicMarketingPath(
   if (path === '/register') return 'register';
   if (path === '/login') return 'login';
   if (path === '/privacy') return 'privacy';
+  if (path === '/sales/register') return 'salesRegister';
   return null;
 }

@@ -6,6 +6,7 @@ import { LoginPage } from './login-page';
 import { PrivacyPage } from './privacy-page';
 import type { PublicMarketingPath } from './public-path';
 import { RegisterPage } from './register-page';
+import { SalesRegisterPage } from './sales-register-page';
 
 export function MarketingRouter({ path }: { path: PublicMarketingPath }) {
   const [token, setToken] = useState<string | null>(getAccessToken());
@@ -22,6 +23,9 @@ export function MarketingRouter({ path }: { path: PublicMarketingPath }) {
   }
   if (path === 'register') {
     return <RegisterPage onRegistered={(accessToken) => setToken(accessToken)} />;
+  }
+  if (path === 'salesRegister') {
+    return <SalesRegisterPage />;
   }
   return (
     <LoginPage
