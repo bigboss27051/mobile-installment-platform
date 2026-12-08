@@ -130,7 +130,18 @@ export class MdmCreditPurchaseService {
       },
       orderBy: { createdAt: 'desc' },
     });
-    return row ? this.toView(row) : null;
+    if (!row) {
+      return null;
+    }
+    await this.reconcileFromProviderIfNeeded(row);
+    const stillPending = await this.prisma.mdmCreditPurchase.findFirst({
+      where: {
+        tenantId,
+        status: MdmCreditPurchaseStatus.AWAITING_PROVIDER,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return stillPending ? this.toView(stillPending) : null;
   }
 
   async getWalletSummary(ctx: TenantContext): Promise<{
@@ -198,10 +209,9 @@ export class MdmCreditPurchaseService {
       return null;
     }
 
-    if (purchase.providerEventId === event.providerEventId) {
-      if (purchase.status === MdmCreditPurchaseStatus.SUCCEEDED) {
-        await this.salesCommissions.accrueForPurchase(purchase.id);
-      }
+    // Already settled (webhook or reconcile) — idempotent replay for any later event id.
+    if (purchase.status === MdmCreditPurchaseStatus.SUCCEEDED) {
+      await this.salesCommissions.accrueForPurchase(purchase.id);
       return {
         purchaseId: purchase.id,
         tenantId: purchase.tenantId,
@@ -210,7 +220,19 @@ export class MdmCreditPurchaseService {
       };
     }
 
-    if (purchase.providerEventId && purchase.providerEventId !== event.providerEventId) {
+    if (purchase.providerEventId === event.providerEventId) {
+      return {
+        purchaseId: purchase.id,
+        tenantId: purchase.tenantId,
+        status: purchase.status,
+        replay: true,
+      };
+    }
+
+    if (
+      purchase.providerEventId &&
+      purchase.providerEventId !== event.providerEventId
+    ) {
       throw new ConflictException('MDM_CREDIT_PURCHASE_ALREADY_SETTLED');
     }
 
@@ -258,7 +280,10 @@ export class MdmCreditPurchaseService {
       const locked = await tx.mdmCreditPurchase.findFirst({
         where: { id: expired.id },
       });
-      if (!locked || locked.status !== MdmCreditPurchaseStatus.AWAITING_PROVIDER) {
+      if (
+        !locked ||
+        locked.status !== MdmCreditPurchaseStatus.AWAITING_PROVIDER
+      ) {
         return;
       }
       if (locked.providerEventId === event.providerEventId) {
@@ -308,6 +333,39 @@ export class MdmCreditPurchaseService {
       status: MdmCreditPurchaseStatus.SUCCEEDED,
       replay: false,
     };
+  }
+
+  /**
+   * When Stripe webhooks miss staging (secret mismatch / delivery gap), the credits
+   * page poll still settles via live PaymentIntent retrieve.
+   */
+  private async reconcileFromProviderIfNeeded(row: {
+    id: string;
+    providerRef: string | null;
+    priceThb: Prisma.Decimal;
+    status: MdmCreditPurchaseStatus;
+  }): Promise<void> {
+    if (
+      row.status !== MdmCreditPurchaseStatus.AWAITING_PROVIDER ||
+      !row.providerRef
+    ) {
+      return;
+    }
+    let live;
+    try {
+      live = await this.gateway.getPromptPayIntentStatus(row.providerRef);
+    } catch {
+      return;
+    }
+    if (live.status !== 'SUCCEEDED') {
+      return;
+    }
+    await this.trySettleFromWebhook({
+      providerEventId: `reconcile:${row.providerRef}`,
+      providerRef: row.providerRef,
+      amount: live.amount,
+      status: 'SUCCEEDED',
+    });
   }
 
   private async expireStalePending(tenantId: string): Promise<void> {

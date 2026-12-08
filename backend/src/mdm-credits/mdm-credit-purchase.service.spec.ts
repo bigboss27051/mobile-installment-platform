@@ -17,6 +17,15 @@ describe('MdmCreditPurchaseService', () => {
       providerRef: `sandbox_${intentId}`,
       qrPayload: { type: 'promptpay', amount },
     })),
+    getPromptPayIntentStatus: jest.fn(
+      async (): Promise<{
+        status: 'AWAITING_PROVIDER' | 'SUCCEEDED' | 'FAILED';
+        amount: string;
+      }> => ({
+        status: 'AWAITING_PROVIDER',
+        amount: '8100.00',
+      }),
+    ),
   };
 
   const catalog = {
@@ -175,6 +184,46 @@ describe('MdmCreditPurchaseService', () => {
     expect(grantCalls).toHaveLength(1);
   });
 
+  it('getPending reconciles succeeded provider intent and clears pending', async () => {
+    const created = await service.createPurchase(owner, 'pkg-30', 'idem-1');
+    gateway.getPromptPayIntentStatus.mockResolvedValueOnce({
+      status: 'SUCCEEDED',
+      amount: '8100.00',
+    });
+
+    const pending = await service.getPending(owner);
+    expect(pending).toBeNull();
+    expect(grantCalls).toHaveLength(1);
+    expect(grantCalls[0]).toEqual(
+      expect.objectContaining({
+        purchaseId: created.id,
+        credits: 30,
+      }),
+    );
+    expect(purchases.find((p) => p.id === created.id)?.status).toBe(
+      MdmCreditPurchaseStatus.SUCCEEDED,
+    );
+  });
+
+  it('accepts webhook replay after reconcile settled with a different event id', async () => {
+    const created = await service.createPurchase(owner, 'pkg-30', 'idem-1');
+    gateway.getPromptPayIntentStatus.mockResolvedValueOnce({
+      status: 'SUCCEEDED',
+      amount: '8100.00',
+    });
+    await service.getPending(owner);
+    expect(grantCalls).toHaveLength(1);
+
+    const lateWebhook = await service.trySettleFromWebhook({
+      providerEventId: 'evt-stripe-late',
+      providerRef: created.providerRef!,
+      amount: '8100.00',
+      status: 'SUCCEEDED',
+    });
+    expect(lateWebhook?.replay).toBe(true);
+    expect(grantCalls).toHaveLength(1);
+  });
+
   it('keeps snapshot amount when catalog price would differ', async () => {
     const created = await service.createPurchase(owner, 'pkg-30', 'idem-1');
     catalog.getActiveById.mockResolvedValueOnce({
@@ -204,8 +253,6 @@ describe('MdmCreditPurchaseService', () => {
       amount: '8100.00',
       status: 'SUCCEEDED',
     });
-    expect(grantCalls[0]).toEqual(
-      expect.objectContaining({ credits: 30 }),
-    );
+    expect(grantCalls[0]).toEqual(expect.objectContaining({ credits: 30 }));
   });
 });

@@ -4,6 +4,7 @@ import {
   CreatePromptPayIntentInput,
   ParsedWebhookEvent,
   PaymentGatewayPort,
+  PromptPayIntentLiveStatus,
   PromptPayIntentResult,
 } from './payment-gateway.port';
 
@@ -117,6 +118,21 @@ export class StripePaymentAdapter implements PaymentGatewayPort {
     };
   }
 
+  async getPromptPayIntentStatus(
+    providerRef: string,
+  ): Promise<PromptPayIntentLiveStatus> {
+    const pi = await this.stripe.paymentIntents.retrieve(providerRef);
+    const satang = pi.amount_received || pi.amount;
+    const amount = (satang / 100).toFixed(2);
+    if (pi.status === 'succeeded') {
+      return { status: 'SUCCEEDED', amount };
+    }
+    if (pi.status === 'canceled') {
+      return { status: 'FAILED', amount };
+    }
+    return { status: 'AWAITING_PROVIDER', amount };
+  }
+
   async createEmbeddedCheckoutSession(
     input: CreateEmbeddedCheckoutInput,
   ): Promise<EmbeddedCheckoutResult> {
@@ -203,8 +219,7 @@ export class StripePaymentAdapter implements PaymentGatewayPort {
       const session = event.data.object as Stripe.Checkout.Session;
       const satang = session.amount_total ?? 0;
       const amount = (satang / 100).toFixed(2);
-      const status =
-        session.payment_status === 'paid' ? 'SUCCEEDED' : 'FAILED';
+      const status = session.payment_status === 'paid' ? 'SUCCEEDED' : 'FAILED';
 
       return {
         providerEventId: event.id,

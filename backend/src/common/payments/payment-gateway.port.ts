@@ -18,10 +18,25 @@ export interface ParsedWebhookEvent {
   status: 'SUCCEEDED' | 'FAILED';
 }
 
-export interface PaymentGatewayPort {
-  createPromptPayIntent(input: CreatePromptPayIntentInput): Promise<PromptPayIntentResult>;
+export type PromptPayIntentLiveStatus = {
+  status: 'AWAITING_PROVIDER' | 'SUCCEEDED' | 'FAILED';
+  amount: string;
+};
 
-  verifyWebhookSignature(headers: Record<string, string>, rawBody: Buffer): boolean;
+export interface PaymentGatewayPort {
+  createPromptPayIntent(
+    input: CreatePromptPayIntentInput,
+  ): Promise<PromptPayIntentResult>;
+
+  /** Best-effort live status for webhook-gap reconcile (e.g. Stripe PI retrieve). */
+  getPromptPayIntentStatus(
+    providerRef: string,
+  ): Promise<PromptPayIntentLiveStatus>;
+
+  verifyWebhookSignature(
+    headers: Record<string, string>,
+    rawBody: Buffer,
+  ): boolean;
 
   parseWebhookEvent(rawBody: Buffer): ParsedWebhookEvent;
 }

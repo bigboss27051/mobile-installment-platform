@@ -9,21 +9,49 @@ describe('StripePaymentAdapter', () => {
   const billingEmail = 'lab@example.com';
   let create: jest.Mock;
   let confirm: jest.Mock;
+  let retrieve: jest.Mock;
   let constructEvent: jest.Mock;
   let adapter: StripePaymentAdapter;
 
   beforeEach(() => {
     create = jest.fn();
     confirm = jest.fn();
+    retrieve = jest.fn();
     constructEvent = jest.fn();
     const stripe = {
-      paymentIntents: { create, confirm },
+      paymentIntents: { create, confirm, retrieve },
       webhooks: { constructEvent },
     };
     adapter = new StripePaymentAdapter({
       stripe: stripe as never,
       webhookSecret,
       billingEmail,
+    });
+  });
+
+  it('getPromptPayIntentStatus maps succeeded PI', async () => {
+    retrieve.mockResolvedValue({
+      id: 'pi_123',
+      status: 'succeeded',
+      amount: 810000,
+      amount_received: 810000,
+    });
+    await expect(adapter.getPromptPayIntentStatus('pi_123')).resolves.toEqual({
+      status: 'SUCCEEDED',
+      amount: '8100.00',
+    });
+  });
+
+  it('getPromptPayIntentStatus maps requires_action as awaiting', async () => {
+    retrieve.mockResolvedValue({
+      id: 'pi_123',
+      status: 'requires_action',
+      amount: 810000,
+      amount_received: 0,
+    });
+    await expect(adapter.getPromptPayIntentStatus('pi_123')).resolves.toEqual({
+      status: 'AWAITING_PROVIDER',
+      amount: '8100.00',
     });
   });
 
@@ -241,7 +269,9 @@ describe('StripePaymentAdapter', () => {
           idempotencyKey: expect.stringContaining('intent-checkout-1'),
         }),
       );
-      expect(sessionsCreate.mock.calls[0][0].payment_method_collection).toBeUndefined();
+      expect(
+        sessionsCreate.mock.calls[0][0].payment_method_collection,
+      ).toBeUndefined();
       expect(result).toEqual({
         provider: 'stripe',
         providerRef: 'cs_test_1',
