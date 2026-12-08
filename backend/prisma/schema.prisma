@@ -107,6 +107,7 @@ enum StockMovementType {
   RELEASE
   SELL
   ADJUST
+  RETURN
 }
 
 enum CustomerStatus {
@@ -200,6 +201,11 @@ enum ContractStatus {
   ACTIVE
   CANCELLED
   CLOSED
+}
+
+enum ContractCloseReasonKind {
+  PAYOFF
+  REPOSSESS
 }
 
 enum ScheduleItemStatus {
@@ -460,6 +466,7 @@ model User {
   salesBackfillsAsAgent      SalesCommissionBackfillRequest[] @relation("SalesBackfillAgent")
   salesBackfillsRequested    SalesCommissionBackfillRequest[] @relation("SalesBackfillRequester")
   salesBackfillsResolved     SalesCommissionBackfillRequest[] @relation("SalesBackfillResolver")
+  contractsClosed            Contract[] @relation("ContractCloseActor")
 
   @@index([tenantId])
   @@map("users")
@@ -787,22 +794,29 @@ model Contract {
   interestMethod InterestMethod @map("interest_method")
   annualRate     Decimal        @map("annual_rate") @db.Decimal(18, 2)
   currency       String         @default("THB") @db.Char(3)
-  activatedAt    DateTime?      @map("activated_at")
-  cancelledAt    DateTime?      @map("cancelled_at")
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
-  tenant         Tenant         @relation(fields: [tenantId], references: [id])
-  application    Application    @relation(fields: [applicationId], references: [id])
-  customer       Customer       @relation(fields: [customerId], references: [id])
-  imeiUnit       ImeiUnit       @relation(fields: [imeiUnitId], references: [id])
-  versions       ContractVersion[]
-  scheduleItems  PaymentScheduleItem[]
-  paymentIntents PaymentIntent[]
-  enrollmentSessions DeviceEnrollmentSession[]
-  deviceActivations DeviceActivation[]
-  deviceContractBindings DeviceContractBinding[]
+  activatedAt                   DateTime?                @map("activated_at")
+  cancelledAt                   DateTime?                @map("cancelled_at")
+  closedAt                      DateTime?                @map("closed_at")
+  closeReasonKind               ContractCloseReasonKind? @map("close_reason_kind")
+  closeReason                   String?                  @map("close_reason")
+  closeActorUserId              String?                  @map("close_actor_user_id") @db.Uuid
+  returnToStockIdempotencyKey   String?                  @map("return_to_stock_idempotency_key")
+  createdAt                     DateTime                 @default(now()) @map("created_at")
+  updatedAt                     DateTime                 @updatedAt @map("updated_at")
+  tenant                        Tenant                   @relation(fields: [tenantId], references: [id])
+  application                   Application              @relation(fields: [applicationId], references: [id])
+  customer                      Customer                 @relation(fields: [customerId], references: [id])
+  imeiUnit                      ImeiUnit                 @relation(fields: [imeiUnitId], references: [id])
+  closeActor                    User?                    @relation("ContractCloseActor", fields: [closeActorUserId], references: [id])
+  versions                      ContractVersion[]
+  scheduleItems                 PaymentScheduleItem[]
+  paymentIntents                PaymentIntent[]
+  enrollmentSessions            DeviceEnrollmentSession[]
+  deviceActivations             DeviceActivation[]
+  deviceContractBindings        DeviceContractBinding[]
 
   @@unique([tenantId, contractNumber])
+  @@unique([tenantId, returnToStockIdempotencyKey])
   @@index([tenantId, status])
   @@index([tenantId, applicationId])
   @@map("contracts")
