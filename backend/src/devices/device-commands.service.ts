@@ -331,6 +331,92 @@ export class DeviceCommandsService {
     };
   }
 
+  async listForStaff(
+    ctx: TenantContext,
+    deviceId: string,
+    query: { limit?: number; cursor?: string },
+  ) {
+    const tenantId = ctx.tenantId;
+    if (!tenantId) {
+      throw new ForbiddenException('TENANT_REQUIRED');
+    }
+    const device = await this.prisma.device.findFirst({
+      where: { id: deviceId, tenantId },
+      select: { id: true },
+    });
+    if (!device) {
+      throw new NotFoundException('Device not found.');
+    }
+    const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
+    let cursorFilter: { createdAt: Date; id: string } | null = null;
+    if (query.cursor) {
+      try {
+        const parsed = JSON.parse(
+          Buffer.from(query.cursor, 'base64url').toString('utf8'),
+        ) as { createdAt: string; id: string };
+        if (!parsed?.createdAt || !parsed?.id) {
+          throw new Error('incomplete cursor');
+        }
+        cursorFilter = { createdAt: new Date(parsed.createdAt), id: parsed.id };
+      } catch {
+        throw new BadRequestException('Invalid cursor.');
+      }
+    }
+    const rows = await this.prisma.deviceCommand.findMany({
+      where: {
+        tenantId,
+        deviceId: device.id,
+        ...(cursorFilter
+          ? {
+              OR: [
+                { createdAt: { lt: cursorFilter.createdAt } },
+                {
+                  createdAt: cursorFilter.createdAt,
+                  id: { lt: cursorFilter.id },
+                },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      select: {
+        id: true,
+        type: true,
+        status: true,
+        resultCode: true,
+        reason: true,
+        createdAt: true,
+        ackedAt: true,
+      },
+    });
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    const last = page[page.length - 1];
+    const nextCursor =
+      hasMore && last
+        ? Buffer.from(
+            JSON.stringify({
+              createdAt: last.createdAt.toISOString(),
+              id: last.id,
+            }),
+            'utf8',
+          ).toString('base64url')
+        : null;
+    return {
+      items: page.map((c) => ({
+        id: c.id,
+        type: c.type,
+        status: c.status,
+        resultCode: c.resultCode,
+        reason: c.reason,
+        createdAt: c.createdAt.toISOString(),
+        ackedAt: c.ackedAt?.toISOString() ?? null,
+      })),
+      nextCursor,
+    };
+  }
+
   private async requireAgentDevice(rawToken: string) {
     const token = rawToken?.trim();
     if (!token) {

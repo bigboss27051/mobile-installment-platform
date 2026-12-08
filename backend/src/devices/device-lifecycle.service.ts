@@ -15,6 +15,7 @@ import {
   EnrollmentSessionStatus,
   PlatformRole,
 } from '@prisma/client';
+import { hasPermission } from '../common/authz/permissions';
 import { TenantContext } from '../common/tenant/tenant-context';
 import { MdmCreditWalletService } from '../mdm-credits/mdm-credit-wallet.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -246,6 +247,9 @@ export class DeviceLifecycleService {
         policyVersion: device.policyState?.policyVersion ?? 0,
         lastHeartbeatAt: device.lastHeartbeatAt?.toISOString() ?? null,
         maskedImei,
+        lastKnownLocation: hasPermission(ctx.role, 'devices.location.read')
+          ? this.locations.mapLastKnown(device)
+          : null,
       };
     });
   }

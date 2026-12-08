@@ -1,10 +1,21 @@
 import { useEffect, useState } from 'react';
+import Stack from '@mui/material/Stack';
 import { ApiError, apiRequest } from './api';
 import { DeviceStatusPanel } from './device-status-panel';
 import { displayStatus } from './i18n';
 import { useI18n } from './i18n-context';
 import { formatBangkokDateTime } from './format-bangkok-datetime';
+import { openFreeMap } from './open-free-map';
 import { EmptyState, Page, Section, Spinner, Table } from './ui';
+import { MIP_STACK } from './ui/theme';
+
+type LastKnownLocation = {
+  lat: number;
+  lng: number;
+  accuracyMeters: number | null;
+  source: string;
+  capturedAt: string;
+};
 
 type DeviceRow = {
   id: string;
@@ -15,6 +26,7 @@ type DeviceRow = {
   platformState: string;
   lastHeartbeatAt: string | null;
   maskedImei: string | null;
+  lastKnownLocation?: LastKnownLocation | null;
 };
 
 export function DevicesPage({
@@ -72,9 +84,26 @@ export function DevicesPage({
                       t('deviceStatus.heartbeatNever')}
                   </td>
                   <td>
-                    <button type="button" onClick={() => setSelectedId(row.id)}>
-                      {t('devices.open')}
-                    </button>
+                    <Stack direction="row" spacing={MIP_STACK.actions} alignItems="center">
+                      <button type="button" onClick={() => setSelectedId(row.id)}>
+                        {t('devices.open')}
+                      </button>
+                      {row.lastKnownLocation ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openFreeMap(
+                              row.lastKnownLocation!.lat,
+                              row.lastKnownLocation!.lng,
+                            )
+                          }
+                        >
+                          {t('devices.openMap')}
+                        </button>
+                      ) : (
+                        <span>{t('devices.noLocation')}</span>
+                      )}
+                    </Stack>
                   </td>
                 </tr>
               ))}

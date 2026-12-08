@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import Stack from '@mui/material/Stack';
 import { ApiError, apiRequest } from './api';
+import { DeviceCommandHistory } from './device-command-history';
 import { DeviceCommandPanel } from './device-command-panel';
 import { DeviceRecoveryPanel } from './device-recovery-panel';
 import { formatBangkokDateTime } from './format-bangkok-datetime';
 import { displayStatus } from './i18n';
 import { useI18n } from './i18n-context';
-import { Alert, Section } from './ui';
-import { MIP_TOKENS } from './ui/theme';
+import { openFreeMap } from './open-free-map';
+import { Alert, Button, Section } from './ui';
+import { MIP_STACK, MIP_TOKENS } from './ui/theme';
 
 export type LastKnownLocation = {
   lat: number;
@@ -53,6 +55,7 @@ export function DeviceStatusPanel({ deviceId }: { deviceId: string }) {
   const [dash, setDash] = useState<DeviceDashboard | null>(null);
   const [history, setHistory] = useState<LocationHistorySample[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showCommands, setShowCommands] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -83,7 +86,7 @@ export function DeviceStatusPanel({ deviceId }: { deviceId: string }) {
       <Section title={t('deviceStatus.title')}>
         {error ? <Alert tone="error">{error}</Alert> : null}
         {dash ? (
-          <Stack component="dl" spacing={2} sx={{ maxWidth: MIP_TOKENS.formMax }}>
+          <Stack component="dl" spacing={MIP_STACK.section} sx={{ maxWidth: MIP_TOKENS.formMax }}>
             <div>
               <dt>{t('deviceStatus.desired')}</dt>
               <dd>{displayStatus(t, 'presentation', dash.desiredPresentation)}</dd>
@@ -106,13 +109,22 @@ export function DeviceStatusPanel({ deviceId }: { deviceId: string }) {
             <div>
               <dt>{t('deviceStatus.lastKnownLocation')}</dt>
               <dd>
-                {loc
-                  ? `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)} · ${displayStatus(
-                      t,
-                      'location',
-                      loc.source,
-                    )} · ±${loc.accuracyMeters ?? '?'}m · ${formatBangkokDateTime(loc.capturedAt) ?? loc.capturedAt}`
-                  : t('deviceStatus.lastKnownLocationNone')}
+                <Stack spacing={MIP_STACK.actions}>
+                  <span>
+                    {loc
+                      ? `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)} · ${displayStatus(
+                          t,
+                          'location',
+                          loc.source,
+                        )} · ±${loc.accuracyMeters ?? '?'}m · ${formatBangkokDateTime(loc.capturedAt) ?? loc.capturedAt}`
+                      : t('deviceStatus.lastKnownLocationNone')}
+                  </span>
+                  {loc ? (
+                    <Button type="button" onClick={() => openFreeMap(loc.lat, loc.lng)}>
+                      {t('deviceStatus.openMap')}
+                    </Button>
+                  ) : null}
+                </Stack>
               </dd>
             </div>
             <div>
@@ -133,6 +145,11 @@ export function DeviceStatusPanel({ deviceId }: { deviceId: string }) {
               <dt>{t('deviceStatus.imei')}</dt>
               <dd>{dash.maskedImei ?? '—'}</dd>
             </div>
+            <Stack direction="row" spacing={MIP_STACK.actions}>
+              <Button type="button" onClick={() => setShowCommands((v) => !v)}>
+                {t('deviceStatus.showCommandHistory')}
+              </Button>
+            </Stack>
           </Stack>
         ) : !error ? (
           <p>{t('deviceStatus.loading')}</p>
@@ -150,6 +167,7 @@ export function DeviceStatusPanel({ deviceId }: { deviceId: string }) {
           </ul>
         </Section>
       ) : null}
+      {showCommands ? <DeviceCommandHistory deviceId={deviceId} /> : null}
       <DeviceCommandPanel
         deviceId={deviceId}
         agentReady={dash?.agentReady ?? false}
