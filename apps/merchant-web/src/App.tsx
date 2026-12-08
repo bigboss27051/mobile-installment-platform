@@ -52,6 +52,12 @@ import {
   visibleNavGroups,
   writeNavGroupExpanded,
 } from './nav-groups';
+import {
+  NavChevron,
+  NavGroupIcon,
+  NavLogoutIcon,
+  NavPageIcon,
+} from './nav-icons';
 import { ReturnToStockPanel } from './return-to-stock-panel';
 import {
   Alert,
@@ -135,35 +141,69 @@ function readStaffRole(): string | null {
   }
 }
 
-const DRAWER_WIDTH = 220;
+const DRAWER_WIDTH = 248;
 
 const drawerPaperSx = {
   width: DRAWER_WIDTH,
   boxSizing: 'border-box',
   bgcolor: MIP_TOKENS.sidebar,
-  color: '#fff',
+  color: MIP_TOKENS.text,
   border: 'none',
+  borderRight: `1px solid ${MIP_TOKENS.border}`,
 } as const;
 
-function navButtonSx(active: boolean) {
+function navRowSx(active: boolean) {
   return {
-    display: 'block',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 1.25,
     width: '100%',
     m: 0,
-    px: 1.5,
+    px: 1.25,
     py: 1,
-    minHeight: MIP_TOKENS.inputHeight,
+    minHeight: 40,
     border: 0,
-    borderRadius: 1,
+    borderRadius: '10px',
     cursor: 'pointer',
     textAlign: 'left',
     fontFamily: 'inherit',
     fontSize: 'var(--mip-font-size-md)',
-    fontWeight: active ? 'var(--mip-weight-semibold)' : 'var(--mip-weight-medium)',
+    fontWeight: active ? 600 : 500,
     lineHeight: 'var(--mip-leading-normal)',
     letterSpacing: '0.005em',
-    color: '#fff',
-    bgcolor: active ? 'primary.main' : 'transparent',
+    color: active ? MIP_TOKENS.text : MIP_TOKENS.sidebarMuted,
+    bgcolor: active ? MIP_TOKENS.sidebarActive : 'transparent',
+    '&:hover': {
+      bgcolor: active ? MIP_TOKENS.sidebarActive : MIP_TOKENS.sidebarHover,
+      color: MIP_TOKENS.text,
+    },
+  } as const;
+}
+
+function navChildSx(active: boolean) {
+  return {
+    display: 'flex',
+    alignItems: 'center',
+    width: '100%',
+    m: 0,
+    pl: 2,
+    pr: 1.25,
+    py: 0.85,
+    minHeight: 36,
+    border: 0,
+    borderRadius: 0,
+    borderLeft: `2px solid ${active ? MIP_TOKENS.sidebarRailActive : 'transparent'}`,
+    cursor: 'pointer',
+    textAlign: 'left',
+    fontFamily: 'inherit',
+    fontSize: 'var(--mip-font-size-md)',
+    fontWeight: active ? 600 : 500,
+    lineHeight: 'var(--mip-leading-normal)',
+    color: active ? MIP_TOKENS.text : MIP_TOKENS.sidebarMuted,
+    bgcolor: 'transparent',
+    '&:hover': {
+      color: MIP_TOKENS.text,
+    },
   } as const;
 }
 
@@ -298,30 +338,59 @@ export function App() {
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        gap: 1,
+        gap: 0.75,
         p: 2,
         height: '100%',
+        bgcolor: MIP_TOKENS.sidebar,
+        '& .lang-switch': {
+          display: 'flex',
+          gap: 0.5,
+          mb: 1,
+        },
         '& .lang-switch button': {
-          color: '#fff',
-          borderColor: 'rgba(255, 255, 255, 0.35)',
+          color: MIP_TOKENS.sidebarMuted,
+          borderColor: MIP_TOKENS.border,
           backgroundColor: 'transparent',
+          minHeight: 32,
+          px: 1,
         },
         '& .lang-switch button.active': {
-          color: '#fff',
-          bgcolor: 'primary.main',
-          borderColor: 'primary.main',
+          color: MIP_TOKENS.text,
+          bgcolor: MIP_TOKENS.sidebarActive,
+          borderColor: MIP_TOKENS.border,
         },
       }}
     >
       <Box
         sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
           mb: 1.5,
+          px: 0.5,
           fontSize: 'var(--mip-font-size-lg)',
-          fontWeight: 'var(--mip-weight-semibold)',
+          fontWeight: 700,
           lineHeight: 'var(--mip-leading-tight)',
           letterSpacing: 'var(--mip-tracking-tight)',
+          color: MIP_TOKENS.text,
         }}
       >
+        <Box
+          aria-hidden
+          sx={{
+            width: 28,
+            height: 28,
+            borderRadius: '8px',
+            bgcolor: MIP_TOKENS.text,
+            color: '#fff',
+            display: 'grid',
+            placeItems: 'center',
+            fontSize: 13,
+            fontWeight: 700,
+          }}
+        >
+          M
+        </Box>
         {t('nav.brand')}
       </Box>
       <LanguageSwitch />
@@ -329,10 +398,11 @@ export function App() {
         ? groups.map((group) => {
             const open = isGroupExpanded(groupExpanded, group.id);
             const panelId = `nav-group-${group.id}`;
+            const groupActive = group.pages.includes(page as never);
             return (
               <Box
                 key={group.id}
-                sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
+                sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}
               >
                 <Box
                   component="button"
@@ -351,35 +421,40 @@ export function App() {
                     });
                   }}
                   sx={{
-                    display: 'flex',
-                    alignItems: 'center',
+                    ...navRowSx(groupActive && !open),
                     justifyContent: 'space-between',
-                    width: '100%',
-                    m: 0,
-                    px: 1.5,
-                    py: 0.75,
-                    border: 0,
-                    borderRadius: 1,
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    fontFamily: 'inherit',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    letterSpacing: '0.04em',
-                    textTransform: 'uppercase',
-                    color: 'rgba(255,255,255,0.65)',
-                    bgcolor: 'transparent',
                   }}
                 >
-                  <span>{t(group.labelKey)}</span>
-                  <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+                    <Box sx={{ display: 'flex', color: 'inherit', flexShrink: 0 }}>
+                      <NavGroupIcon id={group.id} />
+                    </Box>
+                    <Box
+                      component="span"
+                      sx={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {t(group.labelKey)}
+                    </Box>
+                  </Box>
+                  <NavChevron open={open} />
                 </Box>
                 {open ? (
                   <Box
                     id={panelId}
                     role="group"
                     aria-label={t(group.labelKey)}
-                    sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
+                    sx={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      ml: '22px',
+                      pl: 1.25,
+                      borderLeft: `1px solid ${MIP_TOKENS.sidebarRail}`,
+                      gap: 0.15,
+                    }}
                   >
                     {group.pages.map((item) => (
                       <Box
@@ -391,7 +466,7 @@ export function App() {
                           setError(null);
                           setNavOpen(false);
                         }}
-                        sx={navButtonSx(page === item)}
+                        sx={navChildSx(page === item)}
                       >
                         {t(`nav.${item}`)}
                       </Box>
@@ -411,12 +486,24 @@ export function App() {
                 setError(null);
                 setNavOpen(false);
               }}
-              sx={navButtonSx(page === item)}
+              sx={navRowSx(page === item)}
             >
+              <Box sx={{ display: 'flex', color: 'inherit', flexShrink: 0 }}>
+                <NavPageIcon page={item} />
+              </Box>
               {t(`nav.${item}`)}
             </Box>
           ))}
-      <Box component="button" type="button" onClick={() => setLogoutOpen(true)} sx={navButtonSx(false)}>
+      <Box sx={{ flex: 1 }} />
+      <Box
+        component="button"
+        type="button"
+        onClick={() => setLogoutOpen(true)}
+        sx={navRowSx(false)}
+      >
+        <Box sx={{ display: 'flex', color: 'inherit', flexShrink: 0 }}>
+          <NavLogoutIcon />
+        </Box>
         {t('nav.logout')}
       </Box>
     </Box>
