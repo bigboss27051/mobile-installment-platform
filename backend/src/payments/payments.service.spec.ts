@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  GoneException,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -31,6 +32,9 @@ describe('PaymentsService', () => {
     paymentTransaction: {
       findFirst: jest.fn(),
       create: jest.fn(),
+    },
+    paymentSlipProof: {
+      upsert: jest.fn(),
     },
     allocation: {
       createMany: jest.fn(),
@@ -177,6 +181,7 @@ describe('PaymentsService', () => {
     );
     prisma.allocation.createMany.mockResolvedValue({ count: 1 });
     prisma.ledgerEntry.createMany.mockResolvedValue({ count: 2 });
+    prisma.paymentSlipProof.upsert.mockResolvedValue({ id: 'slip-1' });
     prisma.$queryRaw.mockImplementation((strings: TemplateStringsArray) => {
       const sql = strings.join('');
       if (sql.includes('FROM payment_intents')) {
@@ -1284,6 +1289,9 @@ describe('PaymentsService', () => {
           findFirst: jest.fn(),
           create: jest.fn(),
         },
+        paymentSlipProof: {
+          upsert: jest.fn(),
+        },
         allocation: {
           createMany: jest.fn(),
         },
@@ -1495,5 +1503,198 @@ describe('PaymentsService', () => {
         data: expect.objectContaining({ replay: true }),
       }),
     );
+  });
+
+  describe('settleFromSlip', () => {
+    const slipInput = {
+      tenantId: 'tenant-a',
+      intentId: intentRecord.id,
+      storageKey: 'tenant-a/intent/slip.jpg',
+      mimeType: 'image/jpeg',
+      byteSize: 1200,
+      lineUserId: 'Uline1',
+    };
+
+    it('settles AWAITING_PROVIDER intent and allocates FIFO', async () => {
+      prisma.$queryRaw
+        .mockResolvedValueOnce([
+          {
+            ...intentRecord,
+            expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            id: 'item-1',
+            seq: 1,
+            totalDue: new Prisma.Decimal('1000.00'),
+            amountPaid: new Prisma.Decimal('0.00'),
+            status: ScheduleItemStatus.PENDING,
+          },
+        ]);
+
+      await expect(service.settleFromSlip(slipInput)).resolves.toEqual({
+        data: expect.objectContaining({
+          providerEventId: `slip:${intentRecord.id}`,
+          transactionId: 'txn-1',
+          amount: '1000.00',
+          status: PaymentTransactionStatus.SUCCEEDED,
+          replay: false,
+        }),
+      });
+
+      expect(prisma.paymentSlipProof.upsert).toHaveBeenCalled();
+      expect(prisma.paymentTransaction.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          providerEventId: `slip:${intentRecord.id}`,
+          amount: intentRecord.amount,
+        }),
+      });
+      expect(paymentUnlock.onVerifiedPayment).toHaveBeenCalled();
+    });
+
+    it('is idempotent when slip providerEventId already exists', async () => {
+      prisma.paymentTransaction.findFirst.mockResolvedValue({
+        id: 'txn-existing',
+        tenantId: 'tenant-a',
+        paymentIntentId: intentRecord.id,
+        providerEventId: `slip:${intentRecord.id}`,
+        amount: new Prisma.Decimal('1000.00'),
+        status: PaymentTransactionStatus.SUCCEEDED,
+        rawEventJson: {},
+        verifiedAt: createdAt,
+        createdAt,
+      });
+
+      await expect(service.settleFromSlip(slipInput)).resolves.toEqual({
+        data: expect.objectContaining({
+          providerEventId: `slip:${intentRecord.id}`,
+          transactionId: 'txn-existing',
+          replay: true,
+        }),
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(prisma.allocation.createMany).not.toHaveBeenCalled();
+    });
+
+    it('is idempotent when webhook already settled the intent', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([
+        {
+          ...intentRecord,
+          status: PaymentIntentStatus.SUCCEEDED,
+          expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        },
+      ]);
+      prisma.paymentTransaction.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          id: 'txn-webhook',
+          tenantId: 'tenant-a',
+          paymentIntentId: intentRecord.id,
+          providerEventId: 'evt-webhook',
+          amount: new Prisma.Decimal('1000.00'),
+          status: PaymentTransactionStatus.SUCCEEDED,
+          rawEventJson: {},
+          verifiedAt: createdAt,
+          createdAt,
+        });
+
+      await expect(service.settleFromSlip(slipInput)).resolves.toEqual({
+        data: expect.objectContaining({
+          transactionId: 'txn-webhook',
+          replay: true,
+        }),
+      });
+      expect(prisma.paymentTransaction.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects expired intent', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([
+        {
+          ...intentRecord,
+          expiresAt: new Date(Date.now() - 1000),
+        },
+      ]);
+
+      await expect(service.settleFromSlip(slipInput)).rejects.toBeInstanceOf(
+        GoneException,
+      );
+    });
+
+    it('rejects non-awaiting intent', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([
+        {
+          ...intentRecord,
+          status: PaymentIntentStatus.FAILED,
+          expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        },
+      ]);
+
+      await expect(service.settleFromSlip(slipInput)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+    });
+
+    it('webhook after slip does not double-allocate', async () => {
+      prisma.$queryRaw
+        .mockResolvedValueOnce([
+          {
+            ...intentRecord,
+            expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            id: 'item-1',
+            seq: 1,
+            totalDue: new Prisma.Decimal('1000.00'),
+            amountPaid: new Prisma.Decimal('0.00'),
+            status: ScheduleItemStatus.PENDING,
+          },
+        ]);
+
+      await service.settleFromSlip(slipInput);
+      expect(prisma.allocation.createMany).toHaveBeenCalledTimes(1);
+
+      gateway.verifyWebhookSignature.mockReturnValue(true);
+      gateway.parseWebhookEvent.mockReturnValue({
+        providerEventId: 'evt-late',
+        providerRef: intentRecord.providerRef,
+        amount: '1000.00',
+        status: 'SUCCEEDED',
+      });
+      prisma.paymentTransaction.findFirst.mockResolvedValue(null);
+      prisma.$queryRaw.mockResolvedValueOnce([
+        {
+          ...intentRecord,
+          status: PaymentIntentStatus.SUCCEEDED,
+        },
+      ]);
+      prisma.paymentTransaction.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          id: 'txn-1',
+          tenantId: 'tenant-a',
+          paymentIntentId: intentRecord.id,
+          providerEventId: `slip:${intentRecord.id}`,
+          amount: new Prisma.Decimal('1000.00'),
+          status: PaymentTransactionStatus.SUCCEEDED,
+          rawEventJson: {},
+          verifiedAt: createdAt,
+          createdAt,
+        });
+
+      await expect(
+        service.handleSandboxWebhook(Buffer.from('{}'), {
+          'x-mip-signature': 'good',
+        }),
+      ).resolves.toEqual({
+        data: expect.objectContaining({
+          replay: true,
+          transactionId: 'txn-1',
+        }),
+      });
+      expect(prisma.allocation.createMany).toHaveBeenCalledTimes(1);
+    });
   });
 });

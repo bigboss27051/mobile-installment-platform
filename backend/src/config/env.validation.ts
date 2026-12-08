@@ -9,6 +9,7 @@ export const envValidationSchema = Joi.object({
   REDIS_URL: Joi.string().required(),
   NATIONAL_ID_ENCRYPTION_KEY: Joi.string().min(32).required(),
   KYC_STORAGE_ROOT: Joi.string().default('./storage/kyc'),
+  PAYMENT_SLIP_STORAGE_ROOT: Joi.string().default('./storage/payment-slips'),
   OCR_PROVIDER: Joi.string().valid('sandbox').default('sandbox'),
   PAYMENT_WEBHOOK_SECRET: Joi.string().min(32).required(),
   PAYMENT_PROVIDER: Joi.string().valid('sandbox', 'stripe').default('sandbox'),

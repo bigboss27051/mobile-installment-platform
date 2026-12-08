@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  GoneException,
   Inject,
   Injectable,
   Logger,
@@ -55,6 +56,8 @@ type WebhookIntentLock = Pick<
   | 'provider'
   | 'providerRef'
 >;
+
+type SlipIntentLock = WebhookIntentLock & { expiresAt: Date };
 
 type ScheduleItemAllocationRow = {
   id: string;
@@ -635,6 +638,136 @@ export class PaymentsService {
     return this.toResponse(intent);
   }
 
+  async settleFromSlip(input: {
+    tenantId: string;
+    intentId: string;
+    storageKey: string;
+    mimeType: string;
+    byteSize: number;
+    lineUserId: string | null;
+  }): Promise<SandboxWebhookSummary> {
+    const providerEventId = `slip:${input.intentId}`;
+    const existing = await this.findTransactionByProviderEventId(
+      providerEventId,
+    );
+    if (existing) {
+      return this.toTransactionSummary(existing, true);
+    }
+
+    try {
+      const summary = await this.prisma.$transaction(async (tx) => {
+        const intent = await this.lockIntentById(
+          tx,
+          input.tenantId,
+          input.intentId,
+        );
+        if (!intent) {
+          throw new NotFoundException('Payment intent not found.');
+        }
+
+        const slipReplay = await tx.paymentTransaction.findFirst({
+          where: { providerEventId },
+        });
+        if (slipReplay) {
+          return this.toTransactionSummary(slipReplay, true);
+        }
+
+        if (intent.status === PaymentIntentStatus.SUCCEEDED) {
+          const succeeded = await tx.paymentTransaction.findFirst({
+            where: {
+              paymentIntentId: intent.id,
+              status: PaymentTransactionStatus.SUCCEEDED,
+            },
+          });
+          if (succeeded) {
+            return this.toTransactionSummary(succeeded, true);
+          }
+        }
+
+        if (intent.status !== PaymentIntentStatus.AWAITING_PROVIDER) {
+          throw new ConflictException('INTENT_NOT_AWAITING');
+        }
+        if (intent.expiresAt.getTime() <= Date.now()) {
+          throw new GoneException('INTENT_EXPIRED');
+        }
+
+        await tx.paymentSlipProof.upsert({
+          where: { paymentIntentId: intent.id },
+          create: {
+            id: randomUUID(),
+            tenantId: intent.tenantId,
+            paymentIntentId: intent.id,
+            storageKey: input.storageKey,
+            mimeType: input.mimeType,
+            byteSize: input.byteSize,
+            lineUserId: input.lineUserId,
+          },
+          update: {
+            storageKey: input.storageKey,
+            mimeType: input.mimeType,
+            byteSize: input.byteSize,
+            lineUserId: input.lineUserId,
+            uploadedAt: new Date(),
+          },
+        });
+
+        return this.applySucceededSettlement(
+          tx,
+          intent,
+          intent.amount,
+          providerEventId,
+          {
+            source: 'slip',
+            storageKey: input.storageKey,
+            mimeType: input.mimeType,
+            byteSize: input.byteSize,
+            lineUserId: input.lineUserId,
+          } as Prisma.InputJsonValue,
+        );
+      });
+
+      if (
+        summary.data.status === PaymentTransactionStatus.SUCCEEDED &&
+        !summary.data.replay &&
+        'tenantId' in summary.data &&
+        'contractId' in summary.data
+      ) {
+        await this.notifyVerifiedPayment({
+          tenantId: summary.data.tenantId as string,
+          contractId: summary.data.contractId as string,
+          paymentTransactionId: summary.data.transactionId,
+          amount: summary.data.amount,
+        });
+      }
+
+      const {
+        tenantId: _t,
+        contractId: _c,
+        ...publicData
+      } = summary.data as {
+        providerEventId: string;
+        transactionId: string;
+        amount: string;
+        status: PaymentTransactionStatus;
+        allocations: { scheduleItemId: string; amount: string }[];
+        replay: boolean;
+        tenantId?: string;
+        contractId?: string;
+      };
+      return { data: publicData };
+    } catch (error: unknown) {
+      if (this.isUniqueConstraintViolation(error)) {
+        const replay = await this.findTransactionByProviderEventId(
+          providerEventId,
+        );
+        if (replay) {
+          return this.toTransactionSummary(replay, true);
+        }
+      }
+      throw error;
+    }
+  }
+
   async handleSandboxWebhook(
     rawBody: Buffer,
     headers: Record<string, string | string[] | undefined>,
@@ -698,6 +831,15 @@ export class PaymentsService {
           return this.toTransactionSummary(replay, true);
         }
         if (intent.status !== PaymentIntentStatus.AWAITING_PROVIDER) {
+          const existingSucceeded = await tx.paymentTransaction.findFirst({
+            where: {
+              paymentIntentId: intent.id,
+              status: PaymentTransactionStatus.SUCCEEDED,
+            },
+          });
+          if (existingSucceeded) {
+            return this.toTransactionSummary(existingSucceeded, true);
+          }
           throw new ConflictException(
             'Payment intent is not awaiting provider confirmation.',
           );
@@ -733,96 +875,13 @@ export class PaymentsService {
           return this.toTransactionSummary(transaction, false);
         }
 
-        const scheduleItems = await this.lockScheduleItemsForAllocation(
+        return this.applySucceededSettlement(
           tx,
-          intent.tenantId,
-          intent.contractId,
+          intent,
+          amount,
+          event.providerEventId,
+          event as unknown as Prisma.InputJsonValue,
         );
-        const allocations = allocateFifo(
-          scheduleItems.map((item) => ({
-            id: item.id,
-            seq: item.seq,
-            totalDue: item.totalDue.toFixed(2),
-            amountPaid: item.amountPaid.toFixed(2),
-            status: item.status,
-          })),
-          amount.toFixed(2),
-        );
-
-        const transaction = await tx.paymentTransaction.create({
-          data: {
-            tenantId: intent.tenantId,
-            paymentIntentId: intent.id,
-            providerEventId: event.providerEventId,
-            amount,
-            status: PaymentTransactionStatus.SUCCEEDED,
-            rawEventJson: event as unknown as Prisma.InputJsonValue,
-            verifiedAt: new Date(),
-          },
-        });
-
-        for (const allocation of allocations) {
-          await tx.paymentScheduleItem.update({
-            where: { id: allocation.scheduleItemId },
-            data: {
-              amountPaid: new Prisma.Decimal(allocation.nextAmountPaid),
-              status: allocation.nextStatus,
-            },
-          });
-        }
-
-        if (allocations.length > 0) {
-          await tx.allocation.createMany({
-            data: allocations.map((allocation) => ({
-              tenantId: intent.tenantId,
-              paymentTransactionId: transaction.id,
-              scheduleItemId: allocation.scheduleItemId,
-              amount: new Prisma.Decimal(allocation.amount),
-            })),
-          });
-        }
-
-        await tx.ledgerEntry.createMany({
-          data: [
-            {
-              tenantId: intent.tenantId,
-              paymentTransactionId: transaction.id,
-              domain: LedgerDomain.INSTALLMENT,
-              direction: LedgerDirection.DEBIT,
-              accountCode: 'CASH_CLEARING',
-              amount,
-            },
-            {
-              tenantId: intent.tenantId,
-              paymentTransactionId: transaction.id,
-              domain: LedgerDomain.INSTALLMENT,
-              direction: LedgerDirection.CREDIT,
-              accountCode: 'INSTALLMENT_RECEIVABLE',
-              amount,
-            },
-          ],
-        });
-
-        await tx.paymentIntent.update({
-          where: { id: intent.id },
-          data: { status: PaymentIntentStatus.SUCCEEDED },
-        });
-
-        return {
-          data: {
-            providerEventId: transaction.providerEventId,
-            transactionId: transaction.id,
-            amount: transaction.amount.toFixed(2),
-            status: transaction.status,
-            allocations: allocations.map((allocation) => ({
-              scheduleItemId: allocation.scheduleItemId,
-              amount: allocation.amount,
-            })),
-            replay: false,
-            tenantId: intent.tenantId,
-            contractId: intent.contractId,
-          },
-        };
       });
 
       if (
@@ -944,6 +1003,143 @@ export class PaymentsService {
       FOR UPDATE
     `;
     return rows[0] ?? null;
+  }
+
+  private async lockIntentById(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    intentId: string,
+  ): Promise<SlipIntentLock | null> {
+    const rows = await tx.$queryRaw<SlipIntentLock[]>`
+      SELECT
+        id,
+        tenant_id AS "tenantId",
+        contract_id AS "contractId",
+        amount,
+        status,
+        provider,
+        provider_ref AS "providerRef",
+        expires_at AS "expiresAt"
+      FROM payment_intents
+      WHERE id = ${intentId}::uuid
+        AND tenant_id = ${tenantId}::uuid
+      ORDER BY id
+      FOR UPDATE
+    `;
+    return rows[0] ?? null;
+  }
+
+  private async applySucceededSettlement(
+    tx: Prisma.TransactionClient,
+    intent: Pick<
+      PaymentIntentRecord,
+      'id' | 'tenantId' | 'contractId' | 'amount'
+    >,
+    amount: Prisma.Decimal,
+    providerEventId: string,
+    rawEventJson: Prisma.InputJsonValue,
+  ): Promise<{
+    data: {
+      providerEventId: string;
+      transactionId: string;
+      amount: string;
+      status: PaymentTransactionStatus;
+      allocations: { scheduleItemId: string; amount: string }[];
+      replay: boolean;
+      tenantId: string;
+      contractId: string;
+    };
+  }> {
+    const scheduleItems = await this.lockScheduleItemsForAllocation(
+      tx,
+      intent.tenantId,
+      intent.contractId,
+    );
+    const allocations = allocateFifo(
+      scheduleItems.map((item) => ({
+        id: item.id,
+        seq: item.seq,
+        totalDue: item.totalDue.toFixed(2),
+        amountPaid: item.amountPaid.toFixed(2),
+        status: item.status,
+      })),
+      amount.toFixed(2),
+    );
+
+    const transaction = await tx.paymentTransaction.create({
+      data: {
+        tenantId: intent.tenantId,
+        paymentIntentId: intent.id,
+        providerEventId,
+        amount,
+        status: PaymentTransactionStatus.SUCCEEDED,
+        rawEventJson,
+        verifiedAt: new Date(),
+      },
+    });
+
+    for (const allocation of allocations) {
+      await tx.paymentScheduleItem.update({
+        where: { id: allocation.scheduleItemId },
+        data: {
+          amountPaid: new Prisma.Decimal(allocation.nextAmountPaid),
+          status: allocation.nextStatus,
+        },
+      });
+    }
+
+    if (allocations.length > 0) {
+      await tx.allocation.createMany({
+        data: allocations.map((allocation) => ({
+          tenantId: intent.tenantId,
+          paymentTransactionId: transaction.id,
+          scheduleItemId: allocation.scheduleItemId,
+          amount: new Prisma.Decimal(allocation.amount),
+        })),
+      });
+    }
+
+    await tx.ledgerEntry.createMany({
+      data: [
+        {
+          tenantId: intent.tenantId,
+          paymentTransactionId: transaction.id,
+          domain: LedgerDomain.INSTALLMENT,
+          direction: LedgerDirection.DEBIT,
+          accountCode: 'CASH_CLEARING',
+          amount,
+        },
+        {
+          tenantId: intent.tenantId,
+          paymentTransactionId: transaction.id,
+          domain: LedgerDomain.INSTALLMENT,
+          direction: LedgerDirection.CREDIT,
+          accountCode: 'INSTALLMENT_RECEIVABLE',
+          amount,
+        },
+      ],
+    });
+
+    await tx.paymentIntent.update({
+      where: { id: intent.id },
+      data: { status: PaymentIntentStatus.SUCCEEDED },
+    });
+
+    return {
+      data: {
+        providerEventId: transaction.providerEventId,
+        transactionId: transaction.id,
+        amount: transaction.amount.toFixed(2),
+        status: transaction.status,
+        allocations: allocations.map((allocation) => ({
+          scheduleItemId: allocation.scheduleItemId,
+          amount: allocation.amount,
+        })),
+        replay: false,
+        tenantId: intent.tenantId,
+        contractId: intent.contractId,
+      },
+    };
   }
 
   private async lockScheduleItemsForAllocation(
