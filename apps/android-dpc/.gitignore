@@ -9,3 +9,6 @@ keystore.properties
 *.iml
 .idea
 .DS_Store
+
+# Firebase client config (see app/google-services.json.example)
+/app/google-services.json

@@ -20,6 +20,17 @@ Android Device Policy Controller (`com.mip.dpc`). **Lab evidence ≠ production 
 
 ## Build
 
+### Firebase client config
+
+Copy the Firebase Android config for package `com.mip.dpc` to `app/google-services.json` (gitignored — D-100). Do not commit the real file.
+
+```bash
+cp app/google-services.json.example app/google-services.json
+# Replace placeholders with values from Firebase Console → Project settings → Your apps
+```
+
+FCM builds need a real `google-services.json` from the lab/prod Firebase project. Restrict the Android API key to package `com.mip.dpc` (+ signing cert SHA) in Google Cloud Console.
+
 ```bash
 cd apps/android-dpc
 ./gradlew test

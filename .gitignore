@@ -34,3 +34,7 @@ docs/device-management/lab-evidence/**/*.key
 *firebase-adminsdk*.json
 *-firebase-adminsdk-*.json
 mip-dev-*-firebase-adminsdk-*.json
+
+# Firebase client config (download per env; use *.example in repo)
+**/google-services.json
+**/GoogleService-Info.plist
