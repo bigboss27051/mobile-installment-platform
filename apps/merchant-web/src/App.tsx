@@ -1585,6 +1585,43 @@ type DirectQrView = {
   imageUrl: string | null;
 };
 
+type StripeIntentView = {
+  id: string;
+  amount: string;
+  status: string;
+  imageUrl: string | null;
+};
+
+type CollectRail = 'STRIPE' | 'DIRECT_QR';
+
+async function stripeIntentImageUrl(qrPayload: unknown): Promise<string | null> {
+  if (
+    qrPayload &&
+    typeof qrPayload === 'object' &&
+    'imageUrlPng' in qrPayload &&
+    typeof (qrPayload as { imageUrlPng?: unknown }).imageUrlPng === 'string'
+  ) {
+    return (qrPayload as { imageUrlPng: string }).imageUrlPng;
+  }
+  const raw =
+    typeof qrPayload === 'string'
+      ? qrPayload
+      : qrPayload &&
+          typeof qrPayload === 'object' &&
+          'data' in qrPayload &&
+          typeof (qrPayload as { data?: unknown }).data === 'string'
+        ? (qrPayload as { data: string }).data
+        : null;
+  if (!raw) {
+    return null;
+  }
+  return QRCode.toDataURL(raw, {
+    errorCorrectionLevel: 'M',
+    margin: 1,
+    width: 240,
+  });
+}
+
 function paymentTransportMessage(
   err: unknown,
   timeout: string,
@@ -1629,11 +1666,16 @@ function ContractsPage({
   const [collectError, setCollectError] = useState<string | null>(null);
   const [collectNotice, setCollectNotice] = useState<string | null>(null);
   const [collecting, setCollecting] = useState(false);
+  const [collectRail, setCollectRail] = useState<CollectRail>('STRIPE');
   const [directQr, setDirectQr] = useState<DirectQrView | null>(null);
   const [directQrError, setDirectQrError] = useState<string | null>(null);
   const [directQrSubmitting, setDirectQrSubmitting] = useState(false);
   const [directQrConfirming, setDirectQrConfirming] = useState(false);
+  const [stripeIntent, setStripeIntent] = useState<StripeIntentView | null>(null);
+  const [stripeError, setStripeError] = useState<string | null>(null);
+  const [stripeSubmitting, setStripeSubmitting] = useState(false);
   const confirmKey = useRef(crypto.randomUUID());
+  const stripeIdempotencyKey = useRef(crypto.randomUUID());
 
   async function refresh() {
     setLoading(true);
@@ -1866,120 +1908,248 @@ function ContractsPage({
           </Table>
           {collectNotice ? <Alert tone="success">{collectNotice}</Alert> : null}
           <Stack spacing={2} sx={{ maxWidth: MIP_TOKENS.formMax, mb: 2 }}>
-            <Alert tone="info">{t('contracts.directPromptPayHint')}</Alert>
-            <Stack
-              component="form"
-              spacing={2}
-              onSubmit={async (event) => {
-                event.preventDefault();
-                if (directQrSubmitting) {
-                  return;
-                }
-                setDirectQrSubmitting(true);
-                setDirectQrError(null);
-                setDirectQr(null);
-                try {
-                  const qr = await apiRequest<{
-                    payload: string;
-                    amount: string;
-                    displayName: string;
-                    mobileMasked: string;
-                  }>(`/api/v1/contracts/${selected.id}/direct-promptpay-qr`, {
-                    method: 'POST',
-                    body: JSON.stringify({ amount }),
-                    signal: AbortSignal.timeout(20000),
-                  });
-                  const imageUrl = await QRCode.toDataURL(qr.payload, {
-                    errorCorrectionLevel: 'M',
-                    margin: 1,
-                    width: 240,
-                  });
-                  setDirectQr({ ...qr, imageUrl });
-                  confirmKey.current = crypto.randomUUID();
-                  onError(null);
-                } catch (err) {
-                  setDirectQrError(
-                    paymentTransportMessage(err, t('contracts.timeout'), t('contracts.network')) ??
-                      (err instanceof ApiError ? apiError(err.message) : t('common.actionFailed')),
-                  );
-                } finally {
-                  setDirectQrSubmitting(false);
-                }
-              }}
-            >
-              <FormField label={t('contracts.amount')} htmlFor="pay-amount" required>
-                <Input
-                  id="pay-amount"
-                  inputMode="decimal"
-                  value={amount}
-                  disabled={directQrSubmitting || directQrConfirming}
-                  onChange={(e) => {
-                    setAmount(e.target.value);
-                    setDirectQr(null);
-                    confirmKey.current = crypto.randomUUID();
-                  }}
-                />
-              </FormField>
-              <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
+              <Button
+                type="button"
+                variant={collectRail === 'STRIPE' ? 'primary' : 'secondary'}
+                onClick={() => {
+                  setCollectRail('STRIPE');
+                  setDirectQr(null);
+                  setDirectQrError(null);
+                }}
+              >
+                {t('contracts.railStripe')}
+              </Button>
+              <Button
+                type="button"
+                variant={collectRail === 'DIRECT_QR' ? 'primary' : 'secondary'}
+                onClick={() => {
+                  setCollectRail('DIRECT_QR');
+                  setStripeIntent(null);
+                  setStripeError(null);
+                }}
+              >
+                {t('contracts.railDirectQr')}
+              </Button>
+            </Stack>
+            <Alert tone="info">
+              {collectRail === 'STRIPE'
+                ? t('contracts.stripeAutoHint')
+                : t('contracts.directPromptPayHint')}
+            </Alert>
+            {collectRail === 'STRIPE' ? (
+              <Stack
+                component="form"
+                spacing={2}
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (stripeSubmitting || !selected) {
+                    return;
+                  }
+                  setStripeSubmitting(true);
+                  setStripeError(null);
+                  setStripeIntent(null);
+                  try {
+                    const intent = await apiRequest<{
+                      id: string;
+                      amount: string;
+                      status: string;
+                      qrPayload: unknown;
+                    }>(`/api/v1/contracts/${selected.id}/payment-intents`, {
+                      method: 'POST',
+                      headers: { 'Idempotency-Key': stripeIdempotencyKey.current },
+                      body: JSON.stringify({ amount }),
+                      signal: AbortSignal.timeout(20000),
+                    });
+                    const imageUrl = await stripeIntentImageUrl(intent.qrPayload);
+                    setStripeIntent({
+                      id: intent.id,
+                      amount: intent.amount,
+                      status: intent.status,
+                      imageUrl,
+                    });
+                    stripeIdempotencyKey.current = crypto.randomUUID();
+                    onError(null);
+                  } catch (err) {
+                    setStripeError(
+                      paymentTransportMessage(
+                        err,
+                        t('contracts.timeout'),
+                        t('contracts.network'),
+                      ) ??
+                        (err instanceof ApiError
+                          ? apiError(err.message)
+                          : t('common.actionFailed')),
+                    );
+                  } finally {
+                    setStripeSubmitting(false);
+                  }
+                }}
+              >
+                <FormField label={t('contracts.amount')} htmlFor="pay-amount-stripe" required>
+                  <Input
+                    id="pay-amount-stripe"
+                    inputMode="decimal"
+                    value={amount}
+                    disabled={stripeSubmitting}
+                    onChange={(e) => {
+                      setAmount(e.target.value);
+                      setStripeIntent(null);
+                      stripeIdempotencyKey.current = crypto.randomUUID();
+                    }}
+                  />
+                </FormField>
                 <Button
                   type="submit"
                   variant="primary"
-                  loading={directQrSubmitting}
-                  disabled={selected.status !== 'ACTIVE' || directQrSubmitting || directQrConfirming}
+                  loading={stripeSubmitting}
+                  disabled={selected.status !== 'ACTIVE' || stripeSubmitting}
                 >
                   {t('contracts.createIntent')}
                 </Button>
-                {directQr ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    loading={directQrConfirming}
-                    disabled={directQrConfirming || selected.status !== 'ACTIVE'}
-                    onClick={() => {
-                      if (!selected || !directQr || directQrConfirming) {
-                        return;
-                      }
-                      void (async () => {
-                        setDirectQrConfirming(true);
-                        setDirectQrError(null);
-                        try {
-                          await apiRequest(`/api/v1/contracts/${selected.id}/collections`, {
-                            method: 'POST',
-                            headers: { 'Idempotency-Key': confirmKey.current },
-                            body: JSON.stringify({
-                              amount: directQr.amount,
-                              method: 'PROMPTPAY_QR',
-                            }),
-                            signal: AbortSignal.timeout(20000),
-                          });
-                          confirmKey.current = crypto.randomUUID();
-                          await reloadSelected(selected.id);
-                          setDirectQr(null);
-                          setCollectNotice(t('contracts.collected'));
-                          onError(null);
-                        } catch (err) {
-                          setDirectQrError(
-                            paymentTransportMessage(
-                              err,
-                              t('contracts.timeout'),
-                              t('contracts.network'),
-                            ) ??
-                              (err instanceof ApiError
-                                ? apiError(err.message)
-                                : t('common.actionFailed')),
-                          );
-                        } finally {
-                          setDirectQrConfirming(false);
-                        }
-                      })();
+              </Stack>
+            ) : (
+              <Stack
+                component="form"
+                spacing={2}
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  if (directQrSubmitting) {
+                    return;
+                  }
+                  setDirectQrSubmitting(true);
+                  setDirectQrError(null);
+                  setDirectQr(null);
+                  try {
+                    const qr = await apiRequest<{
+                      payload: string;
+                      amount: string;
+                      displayName: string;
+                      mobileMasked: string;
+                    }>(`/api/v1/contracts/${selected.id}/direct-promptpay-qr`, {
+                      method: 'POST',
+                      body: JSON.stringify({ amount }),
+                      signal: AbortSignal.timeout(20000),
+                    });
+                    const imageUrl = await QRCode.toDataURL(qr.payload, {
+                      errorCorrectionLevel: 'M',
+                      margin: 1,
+                      width: 240,
+                    });
+                    setDirectQr({ ...qr, imageUrl });
+                    confirmKey.current = crypto.randomUUID();
+                    onError(null);
+                  } catch (err) {
+                    setDirectQrError(
+                      paymentTransportMessage(
+                        err,
+                        t('contracts.timeout'),
+                        t('contracts.network'),
+                      ) ??
+                        (err instanceof ApiError
+                          ? apiError(err.message)
+                          : t('common.actionFailed')),
+                    );
+                  } finally {
+                    setDirectQrSubmitting(false);
+                  }
+                }}
+              >
+                <FormField label={t('contracts.amount')} htmlFor="pay-amount" required>
+                  <Input
+                    id="pay-amount"
+                    inputMode="decimal"
+                    value={amount}
+                    disabled={directQrSubmitting || directQrConfirming}
+                    onChange={(e) => {
+                      setAmount(e.target.value);
+                      setDirectQr(null);
+                      confirmKey.current = crypto.randomUUID();
                     }}
+                  />
+                </FormField>
+                <Stack direction={{ xs: 'column', md: 'row' }} spacing={1}>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={directQrSubmitting}
+                    disabled={
+                      selected.status !== 'ACTIVE' ||
+                      directQrSubmitting ||
+                      directQrConfirming
+                    }
                   >
-                    {t('contracts.confirmDirectPromptPay')}
+                    {t('contracts.createIntent')}
                   </Button>
+                  {directQr ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      loading={directQrConfirming}
+                      disabled={directQrConfirming || selected.status !== 'ACTIVE'}
+                      onClick={() => {
+                        if (!selected || !directQr || directQrConfirming) {
+                          return;
+                        }
+                        void (async () => {
+                          setDirectQrConfirming(true);
+                          setDirectQrError(null);
+                          try {
+                            await apiRequest(
+                              `/api/v1/contracts/${selected.id}/collections`,
+                              {
+                                method: 'POST',
+                                headers: { 'Idempotency-Key': confirmKey.current },
+                                body: JSON.stringify({
+                                  amount: directQr.amount,
+                                  method: 'PROMPTPAY_QR',
+                                }),
+                                signal: AbortSignal.timeout(20000),
+                              },
+                            );
+                            confirmKey.current = crypto.randomUUID();
+                            await reloadSelected(selected.id);
+                            setDirectQr(null);
+                            setCollectNotice(t('contracts.collected'));
+                            onError(null);
+                          } catch (err) {
+                            setDirectQrError(
+                              paymentTransportMessage(
+                                err,
+                                t('contracts.timeout'),
+                                t('contracts.network'),
+                              ) ??
+                                (err instanceof ApiError
+                                  ? apiError(err.message)
+                                  : t('common.actionFailed')),
+                            );
+                          } finally {
+                            setDirectQrConfirming(false);
+                          }
+                        })();
+                      }}
+                    >
+                      {t('contracts.confirmDirectPromptPay')}
+                    </Button>
+                  ) : null}
+                </Stack>
+              </Stack>
+            )}
+            {stripeError ? <Alert tone="error">{stripeError}</Alert> : null}
+            {directQrError ? <Alert tone="error">{directQrError}</Alert> : null}
+            {stripeIntent ? (
+              <Stack spacing={1}>
+                <Alert tone="info">{t('contracts.stripeAwaiting')}</Alert>
+                {stripeIntent.imageUrl ? (
+                  <Box
+                    component="img"
+                    src={stripeIntent.imageUrl}
+                    alt="PromptPay QR"
+                    sx={{ width: 240, height: 240, bgcolor: '#fff', p: 1 }}
+                  />
                 ) : null}
               </Stack>
-            </Stack>
-            {directQrError ? <Alert tone="error">{directQrError}</Alert> : null}
+            ) : null}
             {directQr ? (
               <Stack spacing={1}>
                 <Alert tone="info">

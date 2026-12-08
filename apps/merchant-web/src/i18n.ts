@@ -497,6 +497,11 @@ const th: Record<string, string> = {
   'contracts.timeout': 'หมดเวลารอเซิร์ฟเวอร์ ถ้ายังไม่ขึ้นว่าชำระแล้ว ให้ยืนยันอีกครั้ง',
   'contracts.createIntent': 'สร้าง QR PromptPay',
   'contracts.confirmDirectPromptPay': 'ยืนยันรับเงินแล้ว',
+  'contracts.railStripe': 'Stripe (รับอัตโนมัติ)',
+  'contracts.railDirectQr': 'QR ตรงร้าน (ยืนยันมือ)',
+  'contracts.stripeAutoHint':
+    'ลูกค้าสแกน QR แล้วระบบรับอัตโนมัติเมื่อ Stripe ยืนยัน หรือลูกค้าอัปโหลดสลิปใน LINE',
+  'contracts.stripeAwaiting': 'รอ Stripe / สลิปจาก LINE — ไม่ต้องกดยืนยัน',
   'contracts.directPromptPayHint':
     'ลูกค้าสแกน QR โอนเข้าบัญชีร้าน แล้วกดยืนยันเมื่อเห็นเงินเข้า',
   'contracts.directPromptPayFor': 'พร้อมเพย์ · {name} · {mobile}',
@@ -1247,6 +1252,11 @@ const en: Record<string, string> = {
   'contracts.timeout': 'The server timed out. Confirm again if the installment is not marked received.',
   'contracts.createIntent': 'Create PromptPay QR',
   'contracts.confirmDirectPromptPay': 'Confirm payment received',
+  'contracts.railStripe': 'Stripe (auto-receive)',
+  'contracts.railDirectQr': 'Shop QR (manual confirm)',
+  'contracts.stripeAutoHint':
+    'Customer scans the QR; payment posts when Stripe confirms or the customer uploads a slip in LINE.',
+  'contracts.stripeAwaiting': 'Waiting for Stripe / LINE slip — no staff confirm needed',
   'contracts.directPromptPayHint':
     'Customer scans the QR to pay the shop account. Confirm only after funds arrive.',
   'contracts.directPromptPayFor': 'PromptPay · {name} · {mobile}',
