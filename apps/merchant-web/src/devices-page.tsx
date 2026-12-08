@@ -84,7 +84,7 @@ export function DevicesPage({
                       t('deviceStatus.heartbeatNever')}
                   </td>
                   <td>
-                    <Stack direction="row" spacing={MIP_STACK.actions} alignItems="center">
+                    <Stack direction="row" spacing={MIP_STACK.actions} sx={{ alignItems: 'center' }}>
                       <button type="button" onClick={() => setSelectedId(row.id)}>
                         {t('devices.open')}
                       </button>
