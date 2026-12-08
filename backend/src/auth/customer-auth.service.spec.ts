@@ -29,7 +29,7 @@ describe('CustomerAuthService', () => {
       get: jest.fn((key: string, fallback?: string) => {
         if (key === 'CUSTOMER_OTP_SANDBOX_CODE') return '123456';
         if (key === 'OTP_CHANNEL') return 'sandbox';
-        if (key === 'JWT_ACCESS_TTL') return '15m';
+        if (key === 'JWT_ACCESS_TTL') return '1h';
         return fallback;
       }),
     };
@@ -122,7 +122,7 @@ describe('CustomerAuthService', () => {
     config.get.mockImplementation((key: string, fallback?: string) => {
       if (key === 'OTP_CHANNEL') return 'sms';
       if (key === 'CUSTOMER_OTP_SANDBOX_CODE') return '123456';
-      if (key === 'JWT_ACCESS_TTL') return '15m';
+      if (key === 'JWT_ACCESS_TTL') return '1h';
       return fallback;
     });
     smsOtp.sendOtp.mockRejectedValue(

@@ -144,12 +144,12 @@ export class AuthService {
 
     const accessToken = await this.jwt.signAsync(payload, {
       secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
-      expiresIn: this.config.get<string>('JWT_ACCESS_TTL', '15m') as never,
+      expiresIn: this.config.get<string>('JWT_ACCESS_TTL', '1h') as never,
     });
 
     const refreshToken = randomUUID() + randomUUID();
     const tokenHash = createHash('sha256').update(refreshToken).digest('hex');
-    const refreshTtl = this.config.get<string>('JWT_REFRESH_TTL', '7d');
+    const refreshTtl = this.config.get<string>('JWT_REFRESH_TTL', '3h');
     const expiresAt = new Date(Date.now() + parseTtlMs(refreshTtl));
 
     const refreshTokenRepo = tx?.refreshToken ?? this.prisma.refreshToken;

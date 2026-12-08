@@ -144,7 +144,7 @@ export class CustomerAuthService {
       },
       {
         secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
-        expiresIn: this.config.get<string>('JWT_ACCESS_TTL', '15m') as never,
+        expiresIn: this.config.get<string>('JWT_ACCESS_TTL', '1h') as never,
       },
     );
 

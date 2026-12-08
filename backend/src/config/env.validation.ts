@@ -36,8 +36,8 @@ export const envValidationSchema = Joi.object({
     }),
   JWT_ACCESS_SECRET: Joi.string().min(16).required(),
   JWT_REFRESH_SECRET: Joi.string().min(16).default('unused-refresh-secret'),
-  JWT_ACCESS_TTL: Joi.string().default('15m'),
-  JWT_REFRESH_TTL: Joi.string().default('7d'),
+  JWT_ACCESS_TTL: Joi.string().default('1h'),
+  JWT_REFRESH_TTL: Joi.string().default('3h'),
   CUSTOMER_OTP_SANDBOX_CODE: Joi.string().default('123456'),
   OTP_CHANNEL: Joi.string().valid('sandbox', 'sms').default('sandbox'),
   SMS_PROVIDER: Joi.string().when('OTP_CHANNEL', {

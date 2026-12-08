@@ -18,8 +18,8 @@ describe('AuthService', () => {
     return {
       getOrThrow: jest.fn().mockReturnValue('dev-access-secret-change-me'),
       get: jest.fn((key: string, defaultValue?: string) => {
-        if (key === 'JWT_ACCESS_TTL') return '15m';
-        if (key === 'JWT_REFRESH_TTL') return '7d';
+        if (key === 'JWT_ACCESS_TTL') return '1h';
+        if (key === 'JWT_REFRESH_TTL') return '3h';
         return defaultValue ?? 'unused';
       }),
     };
