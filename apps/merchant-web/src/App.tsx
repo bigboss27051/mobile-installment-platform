@@ -44,6 +44,7 @@ import {
 import { SupportContractsPage } from './support-contracts-page';
 import { displayStatus } from './i18n';
 import { LanguageSwitch, useI18n } from './i18n-context';
+import { ReturnToStockPanel } from './return-to-stock-panel';
 import {
   Alert,
   Button,
@@ -1869,6 +1870,15 @@ function ContractsPage({
                     setCollecting(false);
                   }
                 })();
+              }}
+            />
+          ) : null}
+          {selected.status === 'ACTIVE' ? (
+            <ReturnToStockPanel
+              contractId={selected.id}
+              onDone={async () => {
+                await reloadSelected(selected.id);
+                await refresh();
               }}
             />
           ) : null}
