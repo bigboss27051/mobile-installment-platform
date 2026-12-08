@@ -159,6 +159,43 @@ export class DeviceRecoveryService {
     });
   }
 
+  async cleanupForContractReturn(
+    tx: Tx,
+    args: {
+      tenantId: string;
+      deviceId: string;
+      imeiUnitId: string | null;
+      actorUserId: string;
+      reason: string;
+      resultTag: string;
+    },
+  ): Promise<void> {
+    await this.applySharedCleanup(tx, {
+      tenantId: args.tenantId,
+      deviceId: args.deviceId,
+      imeiUnitId: args.imeiUnitId,
+      resultTag: args.resultTag,
+      cancelReason: `cancel:return-to-stock ${args.reason}`,
+    });
+    await this.closeActiveBinding(
+      tx,
+      {
+        tenantId: args.tenantId,
+        deviceId: args.deviceId,
+        actorUserId: args.actorUserId,
+        reason: args.reason,
+      },
+      DeviceBindingStatus.UNBOUND,
+    );
+    await tx.device.update({
+      where: { id: args.deviceId },
+      data: {
+        status: DeviceLifecycleStatus.UNENROLLED,
+        agentTokenHash: null,
+      },
+    });
+  }
+
   private async applySharedCleanup(
     tx: Tx,
     args: {

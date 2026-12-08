@@ -312,4 +312,47 @@ describe('DeviceRecoveryService', () => {
     expect(prisma.deviceContractBinding.update).not.toHaveBeenCalled();
     expect(prisma.device.update).toHaveBeenCalled();
   });
+
+  it('cleanupForContractReturn expires commands and sets device UNENROLLED', async () => {
+    prisma.deviceEnrollmentSession.updateMany.mockResolvedValue({ count: 0 });
+    prisma.deviceCommand.updateMany.mockResolvedValue({ count: 1 });
+    prisma.devicePolicyState.upsert.mockResolvedValue({});
+    prisma.deviceLockApproval.updateMany.mockResolvedValue({ count: 0 });
+    prisma.deviceContractBinding.findFirst.mockResolvedValue({
+      id: 'bind-1',
+      status: DeviceBindingStatus.ACTIVE,
+    });
+    prisma.deviceContractBinding.update.mockResolvedValue({});
+    prisma.device.update.mockResolvedValue({
+      id: 'dev-1',
+      status: DeviceLifecycleStatus.UNENROLLED,
+    });
+    locations.clearForDevice.mockResolvedValue(undefined);
+
+    await service.cleanupForContractReturn(prisma as never, {
+      tenantId: 'tenant-a',
+      deviceId: 'dev-1',
+      imeiUnitId: 'imei-1',
+      actorUserId: 'user-1',
+      reason: 'return to stock',
+      resultTag: 'RETURN_TO_STOCK',
+    });
+
+    expect(prisma.deviceCommand.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: DeviceCommandStatus.EXPIRED,
+          resultCode: 'RETURN_TO_STOCK',
+        }),
+      }),
+    );
+    expect(prisma.device.update).toHaveBeenCalledWith({
+      where: { id: 'dev-1' },
+      data: {
+        status: DeviceLifecycleStatus.UNENROLLED,
+        agentTokenHash: null,
+      },
+    });
+    expect(prisma.deviceContractBinding.update).toHaveBeenCalled();
+  });
 });

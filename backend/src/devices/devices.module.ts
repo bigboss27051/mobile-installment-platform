@@ -52,6 +52,6 @@ import { MDM_PROVIDER } from './ports/mdm-provider.port';
     OverdueLockCronService,
     { provide: MDM_PROVIDER, useClass: SandboxMdmAdapter },
   ],
-  exports: [MDM_PROVIDER, PaymentUnlockOrchestrator],
+  exports: [MDM_PROVIDER, PaymentUnlockOrchestrator, DeviceRecoveryService],
 })
 export class DevicesModule {}
