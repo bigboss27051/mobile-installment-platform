@@ -112,7 +112,9 @@ describe('Contracts endpoints (e2e)', () => {
       await prisma.branch.deleteMany({
         where: { tenantId: { in: createdTenantIds } },
       });
-      await prisma.tenant.deleteMany({ where: { id: { in: createdTenantIds } } });
+      await prisma.tenant.deleteMany({
+        where: { id: { in: createdTenantIds } },
+      });
     }
 
     await app.close();
@@ -295,7 +297,9 @@ describe('Contracts endpoints (e2e)', () => {
     expect(created.body.data.version.version).toBe(1);
     expect(created.body.data.version.scheduleHash).toMatch(/^[a-f0-9]{64}$/);
     expect(Array.isArray(created.body.data.scheduleItems)).toBe(true);
-    expect(created.body.data.scheduleItems.length).toBe(created.body.data.termMonths);
+    expect(created.body.data.scheduleItems.length).toBe(
+      created.body.data.termMonths,
+    );
     expect(created.body.data.scheduleItems[0].status).toBe('PENDING');
 
     const contractId = created.body.data.id as string;
@@ -310,7 +314,9 @@ describe('Contracts endpoints (e2e)', () => {
       .set('Authorization', `Bearer ${tokenA}`)
       .expect(200);
     expect(Array.isArray(listed.body.data)).toBe(true);
-    expect(listed.body.data.some((row: { id: string }) => row.id === contractId)).toBe(true);
+    expect(
+      listed.body.data.some((row: { id: string }) => row.id === contractId),
+    ).toBe(true);
 
     const fetched = await request(app.getHttpServer())
       .get(`/api/v1/contracts/${contractId}`)

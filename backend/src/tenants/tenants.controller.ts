@@ -15,7 +15,10 @@ export class TenantsController {
       return { data: null };
     }
 
-    const tenant = await this.tenants.getTenantByIdForContext(user.tenantId, user);
+    const tenant = await this.tenants.getTenantByIdForContext(
+      user.tenantId,
+      user,
+    );
     return { data: tenant };
   }
 }

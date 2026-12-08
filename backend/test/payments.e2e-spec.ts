@@ -345,7 +345,9 @@ describe('Payments endpoints (e2e)', () => {
       await prisma.branch.deleteMany({
         where: { tenantId: { in: createdTenantIds } },
       });
-      await prisma.tenant.deleteMany({ where: { id: { in: createdTenantIds } } });
+      await prisma.tenant.deleteMany({
+        where: { id: { in: createdTenantIds } },
+      });
     }
 
     await app?.close();
@@ -418,12 +420,12 @@ describe('Payments endpoints (e2e)', () => {
     expect(
       await prisma.paymentTransaction.count({ where: { tenantId: tenantAId } }),
     ).toBe(0);
-    expect(await prisma.allocation.count({ where: { tenantId: tenantAId } })).toBe(
-      0,
-    );
-    expect(await prisma.ledgerEntry.count({ where: { tenantId: tenantAId } })).toBe(
-      0,
-    );
+    expect(
+      await prisma.allocation.count({ where: { tenantId: tenantAId } }),
+    ).toBe(0);
+    expect(
+      await prisma.ledgerEntry.count({ where: { tenantId: tenantAId } }),
+    ).toBe(0);
 
     const webhookBody = Buffer.from(
       JSON.stringify({
@@ -444,7 +446,10 @@ describe('Payments endpoints (e2e)', () => {
       .expect(201);
     expect(webhook.body.data.replay).toBe(false);
     expect(webhook.body.data.allocations).toEqual([
-      { scheduleItemId: firstScheduleItem.id, amount: firstScheduleItem.totalDue },
+      {
+        scheduleItemId: firstScheduleItem.id,
+        amount: firstScheduleItem.totalDue,
+      },
       {
         scheduleItemId: secondScheduleItem.id,
         amount: fromCents(toCents(secondScheduleItem.totalDue) / 2n),
@@ -550,7 +555,9 @@ describe('Payments endpoints (e2e)', () => {
       .send({ amount: first.totalDue, method: 'CASH' })
       .expect(201);
     expect(replayed.body.data.replay).toBe(true);
-    expect(replayed.body.data.transactionId).toBe(collected.body.data.transactionId);
+    expect(replayed.body.data.transactionId).toBe(
+      collected.body.data.transactionId,
+    );
 
     await request(app.getHttpServer())
       .post(`/api/v1/contracts/${contractId}/collections`)
@@ -576,8 +583,13 @@ describe('Payments endpoints (e2e)', () => {
       where: { id: first.id },
     });
     expect(paidItem?.status).toBe('PAID');
-    expect(await prisma.paymentTransaction.count({
-      where: { tenantId: regA.data.user.tenantId, providerEventId: { startsWith: 'staff:' } },
-    })).toBe(1);
+    expect(
+      await prisma.paymentTransaction.count({
+        where: {
+          tenantId: regA.data.user.tenantId,
+          providerEventId: { startsWith: 'staff:' },
+        },
+      }),
+    ).toBe(1);
   });
 });

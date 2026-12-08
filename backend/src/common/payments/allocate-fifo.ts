@@ -63,7 +63,9 @@ export function allocateFifo(
 
     const amount = Prisma.Decimal.min(left, outstanding);
     const nextPaid = d(item.amountPaid).plus(amount);
-    const nextStatus: AllocationApply['nextStatus'] = nextPaid.gte(d(item.totalDue))
+    const nextStatus: AllocationApply['nextStatus'] = nextPaid.gte(
+      d(item.totalDue),
+    )
       ? 'PAID'
       : 'PARTIAL';
 

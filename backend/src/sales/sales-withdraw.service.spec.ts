@@ -1,7 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma, SalesWithdrawStatus } from '@prisma/client';
 import { SalesWithdrawService } from './sales-withdraw.service';
 

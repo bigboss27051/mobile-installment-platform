@@ -147,7 +147,8 @@ export class DeviceCommandsService {
     });
     return {
       deviceId: device.id,
-      desiredPresentation: state?.desiredPresentation ?? DesiredPresentation.NONE,
+      desiredPresentation:
+        state?.desiredPresentation ?? DesiredPresentation.NONE,
       platformState: state?.platformState ?? PlatformEnforcementState.NONE,
       policyVersion: state?.policyVersion ?? 0,
     };
@@ -172,8 +173,7 @@ export class DeviceCommandsService {
     const state = await this.prisma.devicePolicyState.findUnique({
       where: { deviceId: device.id },
     });
-    const desired =
-      state?.desiredPresentation ?? DesiredPresentation.NONE;
+    const desired = state?.desiredPresentation ?? DesiredPresentation.NONE;
 
     if (input.location) {
       if (!DeviceLocationService.allowsLocation(desired)) {
@@ -308,10 +308,7 @@ export class DeviceCommandsService {
     });
   }
 
-  async registerPushTokenForAgent(
-    rawToken: string,
-    input: { token: string },
-  ) {
+  async registerPushTokenForAgent(rawToken: string, input: { token: string }) {
     const fcmToken = input.token?.trim();
     if (!fcmToken) {
       throw new BadRequestException('FCM_TOKEN_REQUIRED');

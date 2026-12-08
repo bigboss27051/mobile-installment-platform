@@ -63,7 +63,10 @@ export class ApplicationsService {
   private static readonly OPEN_IMEI_CONFLICT_MESSAGE =
     'Another open application already exists for this IMEI unit.';
 
-  async create(ctx: TenantContext, input: CreateApplicationDto): Promise<ApplicationResponse> {
+  async create(
+    ctx: TenantContext,
+    input: CreateApplicationDto,
+  ): Promise<ApplicationResponse> {
     const tenantId = this.requireTenantId(ctx);
     const principal = this.parseMoney(input.principal, 'principal');
     const downPayment = this.parseMoney(input.downPayment, 'downPayment');
@@ -75,7 +78,9 @@ export class ApplicationsService {
       throw new BadRequestException('downPayment must be zero or greater.');
     }
     if (downPayment.gt(principal)) {
-      throw new BadRequestException('downPayment must be less than or equal to principal.');
+      throw new BadRequestException(
+        'downPayment must be less than or equal to principal.',
+      );
     }
 
     const customer = await this.prisma.customer.findFirst({
@@ -129,10 +134,14 @@ export class ApplicationsService {
       select: { id: true },
     });
     if (existingOpen) {
-      throw new ConflictException(ApplicationsService.OPEN_IMEI_CONFLICT_MESSAGE);
+      throw new ConflictException(
+        ApplicationsService.OPEN_IMEI_CONFLICT_MESSAGE,
+      );
     }
 
-    let application: Prisma.ApplicationGetPayload<{ include: { scorecard: true } }>;
+    let application: Prisma.ApplicationGetPayload<{
+      include: { scorecard: true };
+    }>;
     try {
       application = await this.prisma.application.create({
         data: {
@@ -151,7 +160,9 @@ export class ApplicationsService {
       });
     } catch (error: unknown) {
       if (this.isUniqueConstraintViolation(error)) {
-        throw new ConflictException(ApplicationsService.OPEN_IMEI_CONFLICT_MESSAGE);
+        throw new ConflictException(
+          ApplicationsService.OPEN_IMEI_CONFLICT_MESSAGE,
+        );
       }
       throw error;
     }
@@ -170,7 +181,10 @@ export class ApplicationsService {
     return applications.map((application) => this.toResponse(application));
   }
 
-  async getById(ctx: TenantContext, applicationId: string): Promise<ApplicationResponse> {
+  async getById(
+    ctx: TenantContext,
+    applicationId: string,
+  ): Promise<ApplicationResponse> {
     const tenantId = this.requireTenantId(ctx);
     const application = await this.prisma.application.findFirst({
       where: {
@@ -188,7 +202,10 @@ export class ApplicationsService {
     return this.toResponse(application);
   }
 
-  async submit(ctx: TenantContext, applicationId: string): Promise<ApplicationResponse> {
+  async submit(
+    ctx: TenantContext,
+    applicationId: string,
+  ): Promise<ApplicationResponse> {
     const tenantId = this.requireTenantId(ctx);
     const application = await this.prisma.application.findFirst({
       where: {
@@ -202,7 +219,9 @@ export class ApplicationsService {
       throw new NotFoundException('Application not found.');
     }
     if (application.status !== ApplicationStatus.DRAFT) {
-      throw new ConflictException('Application can only be submitted from DRAFT.');
+      throw new ConflictException(
+        'Application can only be submitted from DRAFT.',
+      );
     }
 
     const approvedKyc = await this.prisma.kycCase.findFirst({
@@ -214,7 +233,9 @@ export class ApplicationsService {
       select: { id: true },
     });
     if (!approvedKyc) {
-      throw new ConflictException('Customer must have an approved KYC case before submit.');
+      throw new ConflictException(
+        'Customer must have an approved KYC case before submit.',
+      );
     }
 
     await this.inventory.reserve(ctx, application.imeiUnitId, {
@@ -314,7 +335,9 @@ export class ApplicationsService {
         },
       });
       if (transition.count === 0) {
-        throw new ConflictException('Application can only be decided from SUBMITTED.');
+        throw new ConflictException(
+          'Application can only be decided from SUBMITTED.',
+        );
       }
 
       await tx.approvalAction.create({
@@ -353,7 +376,10 @@ export class ApplicationsService {
     return this.toResponse(updated);
   }
 
-  async cancel(ctx: TenantContext, applicationId: string): Promise<ApplicationResponse> {
+  async cancel(
+    ctx: TenantContext,
+    applicationId: string,
+  ): Promise<ApplicationResponse> {
     const tenantId = this.requireTenantId(ctx);
     const updated = await this.prisma.$transaction(async (tx) => {
       const application = await tx.application.findFirst({
@@ -383,7 +409,7 @@ export class ApplicationsService {
         },
       });
 
-      let cancelledFromSubmitted = submittedTransition.count > 0;
+      const cancelledFromSubmitted = submittedTransition.count > 0;
       if (!cancelledFromSubmitted) {
         const draftTransition = await tx.application.updateMany({
           where: {
@@ -465,7 +491,9 @@ export class ApplicationsService {
       },
     });
     if (release.count === 0) {
-      throw new ConflictException('IMEI unit changed by another process. Refresh and retry.');
+      throw new ConflictException(
+        'IMEI unit changed by another process. Refresh and retry.',
+      );
     }
 
     await tx.stockMovement.create({
@@ -516,7 +544,9 @@ export class ApplicationsService {
     try {
       return new Prisma.Decimal(value);
     } catch (_error: unknown) {
-      throw new BadRequestException(`${fieldName} must be a valid decimal string.`);
+      throw new BadRequestException(
+        `${fieldName} must be a valid decimal string.`,
+      );
     }
   }
 
@@ -528,12 +558,20 @@ export class ApplicationsService {
   }
 
   private requireDecisionRole(ctx: TenantContext): void {
-    if (ctx.role !== PlatformRole.MERCHANT_OWNER && ctx.role !== PlatformRole.MERCHANT_STAFF) {
-      throw new ForbiddenException('Only merchant staff can decide applications.');
+    if (
+      ctx.role !== PlatformRole.MERCHANT_OWNER &&
+      ctx.role !== PlatformRole.MERCHANT_STAFF
+    ) {
+      throw new ForbiddenException(
+        'Only merchant staff can decide applications.',
+      );
     }
   }
 
   private isUniqueConstraintViolation(error: unknown): boolean {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    );
   }
 }

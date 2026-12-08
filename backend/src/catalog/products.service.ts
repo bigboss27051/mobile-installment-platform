@@ -77,7 +77,10 @@ export class ProductsService {
     });
   }
 
-  async getProductById(ctx: TenantContext, productId: string): Promise<Product> {
+  async getProductById(
+    ctx: TenantContext,
+    productId: string,
+  ): Promise<Product> {
     const tenantId = this.requireTenantId(ctx);
     const product = await this.prisma.product.findFirst({
       where: {

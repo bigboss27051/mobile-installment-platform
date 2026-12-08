@@ -4,11 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import {
-  Prisma,
-  SalesAuditAction,
-  SalesWithdrawStatus,
-} from '@prisma/client';
+import { Prisma, SalesAuditAction, SalesWithdrawStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { nextWithdrawNumber } from './human-ids';
 

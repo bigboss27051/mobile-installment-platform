@@ -10,7 +10,10 @@ import { SandboxOcrAdapter } from './sandbox-ocr.adapter';
     {
       provide: OCR_PROVIDER,
       inject: [ConfigService, SandboxOcrAdapter],
-      useFactory: (configService: ConfigService, sandboxOcrAdapter: SandboxOcrAdapter) => {
+      useFactory: (
+        configService: ConfigService,
+        sandboxOcrAdapter: SandboxOcrAdapter,
+      ) => {
         const provider = configService.get<string>('OCR_PROVIDER', 'sandbox');
         if (provider === 'sandbox') {
           return sandboxOcrAdapter;

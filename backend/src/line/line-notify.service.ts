@@ -68,13 +68,14 @@ export class LineNotifyService {
         customerName: contract.customer.fullName,
         contractId: contract.contractNumber,
         amount: params.amount,
-        outstandingBalance: (
-          await this.installmentQuery.summarizeForCustomer(
-            params.tenantId,
-            contract.customerId,
-            contract.id,
-          )
-        ).selected?.outstandingBalance ?? '0.00',
+        outstandingBalance:
+          (
+            await this.installmentQuery.summarizeForCustomer(
+              params.tenantId,
+              contract.customerId,
+              contract.id,
+            )
+          ).selected?.outstandingBalance ?? '0.00',
         merchantName: await this.merchantName(params.tenantId),
         dueDate: '',
         contractStatus: contractStatusLabel(contract.status),
@@ -82,7 +83,11 @@ export class LineNotifyService {
     });
   }
 
-  async sendReminder(ctx: TenantContext, contractId: string, idempotencyKey: string) {
+  async sendReminder(
+    ctx: TenantContext,
+    contractId: string,
+    idempotencyKey: string,
+  ) {
     this.requirePerm(ctx, 'line.notify');
     const tenantId = this.requireTenantId(ctx);
     const contract = await this.prisma.contract.findFirst({
@@ -165,7 +170,9 @@ export class LineNotifyService {
           type: params.type,
           status: LineDeliveryStatus.SKIPPED,
           idempotencyKey: params.idempotencyKey,
-          errorMessage: !link ? 'no_active_line_link' : 'no_line_messaging_consent',
+          errorMessage: !link
+            ? 'no_active_line_link'
+            : 'no_line_messaging_consent',
         },
       });
       return { data: skipped, replay: false };
@@ -249,7 +256,9 @@ export class LineNotifyService {
   }
 
   private async merchantName(tenantId: string): Promise<string> {
-    const tenant = await this.prisma.tenant.findUnique({ where: { id: tenantId } });
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+    });
     return tenant?.name ?? 'Merchant';
   }
 

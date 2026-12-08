@@ -1,4 +1,8 @@
-import { DesiredPresentation, DeviceBindingStatus, Prisma } from '@prisma/client';
+import {
+  DesiredPresentation,
+  DeviceBindingStatus,
+  Prisma,
+} from '@prisma/client';
 import { PaymentUnlockOrchestrator } from './payment-unlock.orchestrator';
 
 describe('PaymentUnlockOrchestrator', () => {

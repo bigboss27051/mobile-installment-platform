@@ -1,7 +1,10 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CustomerAuthService } from './customer-auth.service';
-import { RequestCustomerOtpDto, VerifyCustomerOtpDto } from './dto/customer-otp.dto';
+import {
+  RequestCustomerOtpDto,
+  VerifyCustomerOtpDto,
+} from './dto/customer-otp.dto';
 
 @Controller('auth/customer')
 export class CustomerAuthController {

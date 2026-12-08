@@ -66,7 +66,9 @@ describe('PaymentsService', () => {
       mobile: '0812345678',
       displayName: 'ร้านทดสอบ',
     }),
-    maskMobile: jest.fn((mobile: string) => `${mobile.slice(0, 2)}****${mobile.slice(-4)}`),
+    maskMobile: jest.fn(
+      (mobile: string) => `${mobile.slice(0, 2)}****${mobile.slice(-4)}`,
+    ),
   };
   const service = new PaymentsService(
     prisma as never,
@@ -1056,7 +1058,9 @@ describe('PaymentsService', () => {
     await expect(
       service.createDirectPromptPayQr(tenantCtx, 'contract-1', '100.00'),
     ).rejects.toMatchObject({
-      response: expect.objectContaining({ message: 'PAYMENT_ACCOUNT_REQUIRED' }),
+      response: expect.objectContaining({
+        message: 'PAYMENT_ACCOUNT_REQUIRED',
+      }),
     });
   });
 
@@ -1084,13 +1088,25 @@ describe('PaymentsService', () => {
       id: 'txn-1',
       amount: new Prisma.Decimal('100.00'),
       status: PaymentTransactionStatus.SUCCEEDED,
-      allocations: [{ scheduleItemId: 'item-1', amount: new Prisma.Decimal('100.00') }],
+      allocations: [
+        { scheduleItemId: 'item-1', amount: new Prisma.Decimal('100.00') },
+      ],
     });
 
     await expect(
-      service.recordCollection(tenantCtx, 'contract-1', '100.00', 'CASH', 'collect-1'),
+      service.recordCollection(
+        tenantCtx,
+        'contract-1',
+        '100.00',
+        'CASH',
+        'collect-1',
+      ),
     ).resolves.toEqual(
-      expect.objectContaining({ replay: true, transactionId: 'txn-1', amount: '100.00' }),
+      expect.objectContaining({
+        replay: true,
+        transactionId: 'txn-1',
+        amount: '100.00',
+      }),
     );
     expect(prisma.paymentIntent.create).not.toHaveBeenCalled();
     expect(prisma.allocation.createMany).not.toHaveBeenCalled();
@@ -1133,17 +1149,35 @@ describe('PaymentsService', () => {
 
   it('rejects zero, over-outstanding, inactive, and blank collection requests', async () => {
     await expect(
-      service.recordCollection(tenantCtx, 'contract-1', '0', 'CASH', 'collect-zero'),
+      service.recordCollection(
+        tenantCtx,
+        'contract-1',
+        '0',
+        'CASH',
+        'collect-zero',
+      ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
     prisma.contract.findFirst.mockResolvedValueOnce({
       ...activeContract,
       status: ContractStatus.DRAFT,
     });
     await expect(
-      service.recordCollection(tenantCtx, 'contract-1', '10.00', 'CASH', 'collect-draft'),
+      service.recordCollection(
+        tenantCtx,
+        'contract-1',
+        '10.00',
+        'CASH',
+        'collect-draft',
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
     await expect(
-      service.recordCollection(tenantCtx, 'contract-1', '1500.01', 'CASH', 'collect-over'),
+      service.recordCollection(
+        tenantCtx,
+        'contract-1',
+        '1500.01',
+        'CASH',
+        'collect-over',
+      ),
     ).rejects.toBeInstanceOf(UnprocessableEntityException);
     await expect(
       service.recordCollection(tenantCtx, 'contract-1', '10.00', 'CASH', '  '),
@@ -1184,7 +1218,9 @@ describe('PaymentsService', () => {
         'TRANSFER',
         'collect-race',
       ),
-    ).resolves.toEqual(expect.objectContaining({ replay: true, transactionId: 'txn-race' }));
+    ).resolves.toEqual(
+      expect.objectContaining({ replay: true, transactionId: 'txn-race' }),
+    );
     expect(paymentUnlock.onVerifiedPayment).not.toHaveBeenCalled();
   });
 

@@ -70,7 +70,10 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials.');
     }
 
-    const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
+    const isPasswordValid = await bcrypt.compare(
+      dto.password,
+      user.passwordHash,
+    );
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials.');
     }
@@ -123,13 +126,16 @@ export class AuthService {
     });
   }
 
-  private async issueTokens(user: {
-    id: string;
-    tenantId: string | null;
-    role: PlatformRole;
-    email: string;
-    fullName: string;
-  }, tx?: Prisma.TransactionClient) {
+  private async issueTokens(
+    user: {
+      id: string;
+      tenantId: string | null;
+      role: PlatformRole;
+      email: string;
+      fullName: string;
+    },
+    tx?: Prisma.TransactionClient,
+  ) {
     const payload = {
       sub: user.id,
       tenantId: user.tenantId,

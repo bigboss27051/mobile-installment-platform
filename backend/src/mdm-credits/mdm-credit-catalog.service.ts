@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  OnModuleInit,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseThbMoneyString } from '../common/schedule/money';
@@ -92,8 +88,10 @@ export class MdmCreditCatalogService implements OnModuleInit {
     const data: Prisma.MdmCreditPackageUpdateInput = {};
     if (patch.nameTh !== undefined) data.nameTh = patch.nameTh;
     if (patch.baseCredits !== undefined) data.baseCredits = patch.baseCredits;
-    if (patch.bonusPercent !== undefined) data.bonusPercent = patch.bonusPercent;
-    if (patch.totalCredits !== undefined) data.totalCredits = patch.totalCredits;
+    if (patch.bonusPercent !== undefined)
+      data.bonusPercent = patch.bonusPercent;
+    if (patch.totalCredits !== undefined)
+      data.totalCredits = patch.totalCredits;
     if (patch.priceThb !== undefined) {
       data.priceThb = parseThbMoneyString(patch.priceThb, 'priceThb');
     }

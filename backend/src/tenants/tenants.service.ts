@@ -1,5 +1,14 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { InterestMethod, PlatformRole, Prisma, TenantStatus } from '@prisma/client';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  InterestMethod,
+  PlatformRole,
+  Prisma,
+  TenantStatus,
+} from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
 import { TenantContext } from '../common/tenant/tenant-context';
@@ -24,9 +33,7 @@ export class TenantsService {
     private readonly salesAttributions: SalesAttributionService,
   ) {}
 
-  async createTenantWithOwner(
-    input: CreateTenantWithOwnerInput,
-  ): Promise<{
+  async createTenantWithOwner(input: CreateTenantWithOwnerInput): Promise<{
     tenantId: string;
     userId: string;
     branchId: string;

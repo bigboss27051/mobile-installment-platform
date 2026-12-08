@@ -1,5 +1,10 @@
 import { ForbiddenException } from '@nestjs/common';
-import { InterestMethod, PlatformRole, Prisma, TenantStatus } from '@prisma/client';
+import {
+  InterestMethod,
+  PlatformRole,
+  Prisma,
+  TenantStatus,
+} from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { TenantsService } from './tenants.service';
 

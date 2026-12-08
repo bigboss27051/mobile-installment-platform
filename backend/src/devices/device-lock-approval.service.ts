@@ -61,7 +61,8 @@ export class DeviceLockApprovalService {
     const reason = reasonRaw?.trim();
     if (!reason) throw new BadRequestException('REASON_REQUIRED');
     const key = idempotencyKey?.trim();
-    if (!key) throw new BadRequestException('Idempotency-Key header is required.');
+    if (!key)
+      throw new BadRequestException('Idempotency-Key header is required.');
 
     const byKey = await this.prisma.deviceLockApproval.findFirst({
       where: { tenantId, resolveIdempotencyKey: key },
@@ -149,7 +150,8 @@ export class DeviceLockApprovalService {
     const reason = reasonRaw?.trim();
     if (!reason) throw new BadRequestException('REASON_REQUIRED');
     const key = idempotencyKey?.trim();
-    if (!key) throw new BadRequestException('Idempotency-Key header is required.');
+    if (!key)
+      throw new BadRequestException('Idempotency-Key header is required.');
 
     const byKey = await this.prisma.deviceLockApproval.findFirst({
       where: { tenantId, resolveIdempotencyKey: key },

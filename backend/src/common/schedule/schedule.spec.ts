@@ -8,9 +8,7 @@ type DueFields = {
 };
 
 function sum(items: string[]): string {
-  return items
-    .reduce((acc, value) => acc.plus(d(value)), d('0'))
-    .toFixed(2);
+  return items.reduce((acc, value) => acc.plus(d(value)), d('0')).toFixed(2);
 }
 
 describe('generateSchedule (r1d-v1)', () => {
@@ -83,7 +81,9 @@ describe('generateSchedule (r1d-v1)', () => {
     expect(output.interestTotal).toBe('600.00');
     expect(output.items).toHaveLength(6);
     expect(output.items[0]?.totalDue).toBe('1766.67');
-    expect(sum(output.items.map((x: DueFields) => x.totalDue))).toBe('10600.00');
+    expect(sum(output.items.map((x: DueFields) => x.totalDue))).toBe(
+      '10600.00',
+    );
     expect(sum(output.items.map((x: DueFields) => x.principalDue))).toBe(
       '10000.00',
     );

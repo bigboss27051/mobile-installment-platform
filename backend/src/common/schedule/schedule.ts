@@ -162,15 +162,14 @@ export function generateSchedule(input: ScheduleInput): ScheduleOutput {
       });
     }
   } else {
-    const pmt =
-      monthlyRate.eq(ZERO)
-        ? roundHalfUp2(financed.div(nDecimal))
-        : roundHalfUp2(
-            financed
-              .mul(monthlyRate)
-              .mul(ONE.plus(monthlyRate).pow(n))
-              .div(ONE.plus(monthlyRate).pow(n).minus(ONE)),
-          );
+    const pmt = monthlyRate.eq(ZERO)
+      ? roundHalfUp2(financed.div(nDecimal))
+      : roundHalfUp2(
+          financed
+            .mul(monthlyRate)
+            .mul(ONE.plus(monthlyRate).pow(n))
+            .div(ONE.plus(monthlyRate).pow(n).minus(ONE)),
+        );
 
     let remaining = financed;
     let interestAcc = ZERO;

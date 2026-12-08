@@ -7,7 +7,9 @@ describe('HttpLineRichMenuAdapter', () => {
       json: async () => ({ richMenuId: 'richmenu-abc' }),
       text: async () => '',
     });
-    const adapter = new HttpLineRichMenuAdapter(fetchImpl as unknown as typeof fetch);
+    const adapter = new HttpLineRichMenuAdapter(
+      fetchImpl as unknown as typeof fetch,
+    );
     const result = await adapter.createRichMenu({
       accessToken: 'tok',
       body: { name: 'mip' },
@@ -30,7 +32,9 @@ describe('HttpLineRichMenuAdapter', () => {
       ok: true,
       text: async () => '',
     });
-    const adapter = new HttpLineRichMenuAdapter(fetchImpl as unknown as typeof fetch);
+    const adapter = new HttpLineRichMenuAdapter(
+      fetchImpl as unknown as typeof fetch,
+    );
     const image = Buffer.from([1, 2, 3]);
     await adapter.uploadRichMenuImage({
       accessToken: 'tok',
@@ -58,7 +62,9 @@ describe('HttpLineRichMenuAdapter', () => {
       ok: true,
       text: async () => '',
     });
-    const adapter = new HttpLineRichMenuAdapter(fetchImpl as unknown as typeof fetch);
+    const adapter = new HttpLineRichMenuAdapter(
+      fetchImpl as unknown as typeof fetch,
+    );
     await adapter.setDefaultRichMenu({
       accessToken: 'tok',
       richMenuId: 'richmenu-abc',

@@ -54,10 +54,7 @@ export class MdmCreditPurchaseController {
 
   @Get('wallet/txns')
   @RequirePermissions('mdmCredits.read')
-  async txns(
-    @CurrentUser() user: TenantContext,
-    @Query('take') take?: string,
-  ) {
+  async txns(@CurrentUser() user: TenantContext, @Query('take') take?: string) {
     const n = take ? Number(take) : 50;
     return { data: await this.purchases.listWalletTxns(user, n) };
   }

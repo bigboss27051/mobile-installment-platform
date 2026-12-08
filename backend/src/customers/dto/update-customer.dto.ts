@@ -1,5 +1,11 @@
 import { CustomerStatus } from '@prisma/client';
-import { IsEnum, IsOptional, IsString, Matches, MinLength } from 'class-validator';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  Matches,
+  MinLength,
+} from 'class-validator';
 
 export class UpdateCustomerDto {
   @IsOptional()

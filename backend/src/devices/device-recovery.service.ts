@@ -256,7 +256,8 @@ export class DeviceRecoveryService {
       actorUserId: string;
       reason: string;
     },
-    nextStatus: typeof DeviceBindingStatus.REPLACED | typeof DeviceBindingStatus.UNBOUND,
+    nextStatus:
+      typeof DeviceBindingStatus.REPLACED | typeof DeviceBindingStatus.UNBOUND,
   ) {
     const active = await tx.deviceContractBinding.findFirst({
       where: {

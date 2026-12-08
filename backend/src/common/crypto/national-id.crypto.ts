@@ -13,7 +13,9 @@ export class NationalIdCrypto {
 
   constructor(secret: string) {
     if (!secret || secret.length < 32) {
-      throw new Error('NATIONAL_ID_ENCRYPTION_KEY must be at least 32 characters.');
+      throw new Error(
+        'NATIONAL_ID_ENCRYPTION_KEY must be at least 32 characters.',
+      );
     }
 
     // Derive a fixed-size key so env secrets can be rotated as strings safely.
@@ -23,7 +25,10 @@ export class NationalIdCrypto {
   encrypt(plain: string): string {
     const iv = randomBytes(NationalIdCrypto.IV_LENGTH);
     const cipher = createCipheriv(NationalIdCrypto.AES_ALGORITHM, this.key, iv);
-    const encrypted = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
+    const encrypted = Buffer.concat([
+      cipher.update(plain, 'utf8'),
+      cipher.final(),
+    ]);
     const tag = cipher.getAuthTag();
 
     return `${iv.toString('base64url')}:${tag.toString('base64url')}:${encrypted.toString('base64url')}`;

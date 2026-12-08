@@ -48,9 +48,16 @@ export class LineLinkingService {
       },
     });
 
-    await this.audit(tenantId, customerId, ctx.userId, 'LINK_INVITE_CREATED', null, {
-      expiresAt: expiresAt.toISOString(),
-    });
+    await this.audit(
+      tenantId,
+      customerId,
+      ctx.userId,
+      'LINK_INVITE_CREATED',
+      null,
+      {
+        expiresAt: expiresAt.toISOString(),
+      },
+    );
 
     return {
       customerId,
@@ -97,9 +104,16 @@ export class LineLinkingService {
       where: { id: link.id },
       data: { status: LineLinkStatus.UNLINKED, unlinkedAt: new Date() },
     });
-    await this.audit(tenantId, customerId, ctx.userId, 'LINK_UNLINKED', reason, {
-      lineUserIdMasked: this.maskLineUserId(link.lineUserId),
-    });
+    await this.audit(
+      tenantId,
+      customerId,
+      ctx.userId,
+      'LINK_UNLINKED',
+      reason,
+      {
+        lineUserIdMasked: this.maskLineUserId(link.lineUserId),
+      },
+    );
     return { customerId, linked: false };
   }
 
@@ -133,7 +147,9 @@ export class LineLinkingService {
       },
     });
     if (existingLine && existingLine.customerId !== token.customerId) {
-      throw new ConflictException('LINE account already linked to another customer.');
+      throw new ConflictException(
+        'LINE account already linked to another customer.',
+      );
     }
 
     const existingCustomer = await this.prisma.lineCustomerLink.findFirst({

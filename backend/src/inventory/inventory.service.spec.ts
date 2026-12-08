@@ -62,18 +62,9 @@ describe('InventoryService', () => {
           reason: 'move',
         }),
     ],
-    [
-      'reserve',
-      () => service.reserve(noTenantCtx, 'u1', { reason: 'hold' }),
-    ],
-    [
-      'release',
-      () => service.release(noTenantCtx, 'u1', { reason: 'cancel' }),
-    ],
-    [
-      'markSold',
-      () => service.markSold(noTenantCtx, 'u1', { reason: 'paid' }),
-    ],
+    ['reserve', () => service.reserve(noTenantCtx, 'u1', { reason: 'hold' })],
+    ['release', () => service.release(noTenantCtx, 'u1', { reason: 'cancel' })],
+    ['markSold', () => service.markSold(noTenantCtx, 'u1', { reason: 'paid' })],
   ])('rejects %s without tenant context', async (_label, call) => {
     await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
   });
@@ -335,9 +326,9 @@ describe('InventoryService', () => {
       }),
     );
 
-    await expect(service.reserve(ctx, 'u1', { reason: 'reserve for order' })).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      service.reserve(ctx, 'u1', { reason: 'reserve for order' }),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(tx.stockMovement.create).not.toHaveBeenCalled();
   });
 

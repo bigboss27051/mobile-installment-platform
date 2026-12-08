@@ -1,6 +1,9 @@
 export type LineTemplateVars = Record<string, string>;
 
-export function renderLineTemplate(body: string, vars: LineTemplateVars): string {
+export function renderLineTemplate(
+  body: string,
+  vars: LineTemplateVars,
+): string {
   return body.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? '');
 }
 

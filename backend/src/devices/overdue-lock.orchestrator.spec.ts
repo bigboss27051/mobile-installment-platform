@@ -280,18 +280,14 @@ describe('OverdueLockOrchestrator', () => {
 
   it('rejects missing tenant', async () => {
     await expect(
-      orchestrator.evaluateTenant(
-        { ...ctx, tenantId: null },
-        'lab',
-        'idem-t',
-      ),
+      orchestrator.evaluateTenant({ ...ctx, tenantId: null }, 'lab', 'idem-t'),
     ).rejects.toThrow(/TENANT/);
   });
 
   it('rejects blank idempotency key', async () => {
-    await expect(
-      orchestrator.evaluateTenant(ctx, 'lab', '  '),
-    ).rejects.toThrow(/Idempotency/);
+    await expect(orchestrator.evaluateTenant(ctx, 'lab', '  ')).rejects.toThrow(
+      /Idempotency/,
+    );
   });
 
   it('asserts tenant scoping on binding query', async () => {

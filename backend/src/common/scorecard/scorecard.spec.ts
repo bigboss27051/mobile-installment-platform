@@ -14,7 +14,11 @@ describe('computeScorecard (r1c-v1)', () => {
         computeScorecard({ principal: '0', downPayment: '0', termMonths: 6 }),
       ).toThrow(/principal/i);
       expect(() =>
-        computeScorecard({ principal: '-100', downPayment: '0', termMonths: 6 }),
+        computeScorecard({
+          principal: '-100',
+          downPayment: '0',
+          termMonths: 6,
+        }),
       ).toThrow(/principal/i);
     });
 

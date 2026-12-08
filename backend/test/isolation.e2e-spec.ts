@@ -52,7 +52,9 @@ describe('Tenant isolation (e2e)', () => {
       await prisma.branch.deleteMany({
         where: { tenantId: { in: createdTenantIds } },
       });
-      await prisma.tenant.deleteMany({ where: { id: { in: createdTenantIds } } });
+      await prisma.tenant.deleteMany({
+        where: { id: { in: createdTenantIds } },
+      });
     }
     await app.close();
   });

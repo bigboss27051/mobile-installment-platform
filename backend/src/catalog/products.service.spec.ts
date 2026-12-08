@@ -166,7 +166,9 @@ describe('ProductsService', () => {
       brand: 'Acme',
     });
 
-    await expect(service.getProductById(ctx, 'product-1')).resolves.toMatchObject({
+    await expect(
+      service.getProductById(ctx, 'product-1'),
+    ).resolves.toMatchObject({
       id: 'product-1',
       tenantId: 'tenant-a',
     });
@@ -187,11 +189,21 @@ describe('ProductsService', () => {
   it('lists variants by product scoped to tenant', async () => {
     prisma.product.findFirst.mockResolvedValue({ id: 'product-1' });
     prisma.productVariant.findMany.mockResolvedValue([
-      { id: 'variant-1', tenantId: 'tenant-a', productId: 'product-1', sku: 'SKU-001' },
+      {
+        id: 'variant-1',
+        tenantId: 'tenant-a',
+        productId: 'product-1',
+        sku: 'SKU-001',
+      },
     ]);
 
     await expect(service.listVariants(ctx, 'product-1')).resolves.toEqual([
-      { id: 'variant-1', tenantId: 'tenant-a', productId: 'product-1', sku: 'SKU-001' },
+      {
+        id: 'variant-1',
+        tenantId: 'tenant-a',
+        productId: 'product-1',
+        sku: 'SKU-001',
+      },
     ]);
 
     expect(prisma.productVariant.findMany).toHaveBeenCalledWith({

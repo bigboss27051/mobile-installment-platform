@@ -44,7 +44,10 @@ export function buildFixedRichMenuBody(): LineRichMenuCreateBody {
   const bottomLastW = W - bottomW;
 
   const cells: Array<{ bounds: LineRichMenuBounds; text: string }> = [
-    { bounds: { x: 0, y: 0, width: topW, height: topH }, text: FIXED_RICH_MENU_MESSAGES[0] },
+    {
+      bounds: { x: 0, y: 0, width: topW, height: topH },
+      text: FIXED_RICH_MENU_MESSAGES[0],
+    },
     {
       bounds: { x: topW, y: 0, width: topW, height: topH },
       text: FIXED_RICH_MENU_MESSAGES[1],

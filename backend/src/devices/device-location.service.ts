@@ -25,7 +25,9 @@ const RETENTION_DAYS = 14;
 export class DeviceLocationService {
   constructor(private readonly prisma: PrismaService) {}
 
-  static allowsLocation(desired: DesiredPresentation | null | undefined): boolean {
+  static allowsLocation(
+    desired: DesiredPresentation | null | undefined,
+  ): boolean {
     return !!desired && ARREARS_DESIRED.includes(desired);
   }
 

@@ -21,8 +21,12 @@ import { PrismaService } from '../prisma/prisma.service';
 import { nextContractNumber } from './contract-number';
 
 type ContractRecord = Prisma.ContractGetPayload<Record<string, never>>;
-type ContractVersionRecord = Prisma.ContractVersionGetPayload<Record<string, never>>;
-type ScheduleItemRecord = Prisma.PaymentScheduleItemGetPayload<Record<string, never>>;
+type ContractVersionRecord = Prisma.ContractVersionGetPayload<
+  Record<string, never>
+>;
+type ScheduleItemRecord = Prisma.PaymentScheduleItemGetPayload<
+  Record<string, never>
+>;
 
 export type ContractVersionResponse = {
   id: string;
@@ -109,7 +113,9 @@ export class ContractsService {
           throw new NotFoundException('Application not found.');
         }
         if (application.status !== ApplicationStatus.APPROVED) {
-          throw new ConflictException('Contract can only be created from APPROVED application.');
+          throw new ConflictException(
+            'Contract can only be created from APPROVED application.',
+          );
         }
 
         const reservedImei = await tx.imeiUnit.findFirst({
@@ -121,7 +127,9 @@ export class ContractsService {
           select: { id: true },
         });
         if (!reservedImei) {
-          throw new ConflictException('IMEI unit must remain RESERVED before contract create.');
+          throw new ConflictException(
+            'IMEI unit must remain RESERVED before contract create.',
+          );
         }
 
         const existingOpen = await tx.contract.findFirst({
@@ -133,7 +141,9 @@ export class ContractsService {
           select: { id: true },
         });
         if (existingOpen) {
-          throw new ConflictException(ContractsService.OPEN_CONTRACT_CONFLICT_MESSAGE);
+          throw new ConflictException(
+            ContractsService.OPEN_CONTRACT_CONFLICT_MESSAGE,
+          );
         }
 
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${tenantId}))`;
@@ -154,7 +164,9 @@ export class ContractsService {
           startDate,
         });
 
-        const financedAmount = application.principal.minus(application.downPayment);
+        const financedAmount = application.principal.minus(
+          application.downPayment,
+        );
         const contract = await tx.contract.create({
           data: {
             tenantId,
@@ -218,12 +230,23 @@ export class ContractsService {
         return { contract, version, scheduleItems };
       });
 
-      return this.toDetailResponse(created.contract, created.version, created.scheduleItems);
+      return this.toDetailResponse(
+        created.contract,
+        created.version,
+        created.scheduleItems,
+      );
     } catch (error: unknown) {
       if (this.isUniqueConstraintViolation(error)) {
-        throw new ConflictException(ContractsService.OPEN_CONTRACT_CONFLICT_MESSAGE);
+        throw new ConflictException(
+          ContractsService.OPEN_CONTRACT_CONFLICT_MESSAGE,
+        );
       }
-      if (error instanceof Error && /principal|down payment|annual rate|termMonths|startDate/i.test(error.message)) {
+      if (
+        error instanceof Error &&
+        /principal|down payment|annual rate|termMonths|startDate/i.test(
+          error.message,
+        )
+      ) {
         throw new BadRequestException(error.message);
       }
       throw error;
@@ -239,7 +262,10 @@ export class ContractsService {
     return contracts.map((contract) => this.toListResponse(contract));
   }
 
-  async getById(ctx: TenantContext, contractId: string): Promise<ContractDetailResponse> {
+  async getById(
+    ctx: TenantContext,
+    contractId: string,
+  ): Promise<ContractDetailResponse> {
     const tenantId = this.requireTenantId(ctx);
     const contract = await this.prisma.contract.findFirst({
       where: {
@@ -275,7 +301,10 @@ export class ContractsService {
     return this.toDetailResponse(contract, version, scheduleItems);
   }
 
-  async activate(ctx: TenantContext, contractId: string): Promise<ContractListResponse> {
+  async activate(
+    ctx: TenantContext,
+    contractId: string,
+  ): Promise<ContractListResponse> {
     const tenantId = this.requireTenantId(ctx);
     this.requireMutateRole(ctx);
 
@@ -303,7 +332,9 @@ export class ContractsService {
         },
       });
       if (transition.count === 0) {
-        throw new ConflictException('Contract can only be activated from DRAFT.');
+        throw new ConflictException(
+          'Contract can only be activated from DRAFT.',
+        );
       }
 
       const imeiUnit = await tx.imeiUnit.findFirst({
@@ -318,7 +349,9 @@ export class ContractsService {
         },
       });
       if (!imeiUnit) {
-        throw new ConflictException('IMEI unit must remain RESERVED before contract activation.');
+        throw new ConflictException(
+          'IMEI unit must remain RESERVED before contract activation.',
+        );
       }
 
       const sold = await tx.imeiUnit.updateMany({
@@ -332,7 +365,9 @@ export class ContractsService {
         },
       });
       if (sold.count === 0) {
-        throw new ConflictException('IMEI unit changed by another process. Refresh and retry.');
+        throw new ConflictException(
+          'IMEI unit changed by another process. Refresh and retry.',
+        );
       }
 
       await tx.stockMovement.create({
@@ -363,7 +398,10 @@ export class ContractsService {
     return this.toListResponse(updated);
   }
 
-  async cancel(ctx: TenantContext, contractId: string): Promise<ContractListResponse> {
+  async cancel(
+    ctx: TenantContext,
+    contractId: string,
+  ): Promise<ContractListResponse> {
     const tenantId = this.requireTenantId(ctx);
     this.requireMutateRole(ctx);
 
@@ -391,7 +429,9 @@ export class ContractsService {
         },
       });
       if (transition.count === 0) {
-        throw new ConflictException('Contract can only be cancelled from DRAFT.');
+        throw new ConflictException(
+          'Contract can only be cancelled from DRAFT.',
+        );
       }
 
       const updatedContract = await tx.contract.findFirst({
@@ -418,7 +458,10 @@ export class ContractsService {
   }
 
   private requireMutateRole(ctx: TenantContext): void {
-    if (ctx.role !== PlatformRole.MERCHANT_OWNER && ctx.role !== PlatformRole.MERCHANT_STAFF) {
+    if (
+      ctx.role !== PlatformRole.MERCHANT_OWNER &&
+      ctx.role !== PlatformRole.MERCHANT_STAFF
+    ) {
       throw new ForbiddenException('Only merchant staff can mutate contracts.');
     }
   }
@@ -475,6 +518,9 @@ export class ContractsService {
   }
 
   private isUniqueConstraintViolation(error: unknown): boolean {
-    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    );
   }
 }

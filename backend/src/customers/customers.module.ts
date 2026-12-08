@@ -14,7 +14,9 @@ import { CustomersService } from './customers.service';
       provide: NationalIdCrypto,
       inject: [ConfigService],
       useFactory: (configService: ConfigService) =>
-        new NationalIdCrypto(configService.getOrThrow<string>('NATIONAL_ID_ENCRYPTION_KEY')),
+        new NationalIdCrypto(
+          configService.getOrThrow<string>('NATIONAL_ID_ENCRYPTION_KEY'),
+        ),
     },
   ],
   exports: [CustomersService],

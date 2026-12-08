@@ -133,7 +133,9 @@ describe('MdmCreditCatalogService', () => {
           sortOrder: number;
         };
       }) => {
-        const existing = [...packages.values()].find((p) => p.code === where.code);
+        const existing = [...packages.values()].find(
+          (p) => p.code === where.code,
+        );
         if (existing) return existing;
         const row = { id: `id-${create.code}`, ...create };
         packages.set(row.id, row);
@@ -165,8 +167,8 @@ describe('MdmCreditCatalogService', () => {
   });
 
   it('throws when package missing', async () => {
-    await expect(service.update('missing', { active: false })).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.update('missing', { active: false }),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

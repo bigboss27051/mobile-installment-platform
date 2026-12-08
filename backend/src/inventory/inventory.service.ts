@@ -381,7 +381,10 @@ export class InventoryService {
   }
 
   private rethrowTransitionRace(error: unknown): never {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2025'
+    ) {
       throw new ConflictException(
         'IMEI unit changed by another process. Refresh and retry with current status.',
       );

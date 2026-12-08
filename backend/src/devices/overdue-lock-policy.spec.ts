@@ -14,7 +14,12 @@ describe('overdue-lock-policy', () => {
     const now = new Date('2026-11-21T10:00:00+07:00');
     expect(
       isScheduleOverdue(
-        [{ dueDate: new Date('2026-11-20'), status: ScheduleItemStatus.PENDING }],
+        [
+          {
+            dueDate: new Date('2026-11-20'),
+            status: ScheduleItemStatus.PENDING,
+          },
+        ],
         now,
       ),
     ).toBe(true);
@@ -24,7 +29,12 @@ describe('overdue-lock-policy', () => {
     const now = new Date('2026-11-21T23:30:00+07:00');
     expect(
       isScheduleOverdue(
-        [{ dueDate: new Date('2026-11-21'), status: ScheduleItemStatus.PENDING }],
+        [
+          {
+            dueDate: new Date('2026-11-21'),
+            status: ScheduleItemStatus.PENDING,
+          },
+        ],
         now,
       ),
     ).toBe(false);
@@ -54,8 +64,14 @@ describe('overdue-lock-policy', () => {
     expect(
       overdueDaysFromSchedule(
         [
-          { dueDate: new Date('2026-11-14'), status: ScheduleItemStatus.PENDING },
-          { dueDate: new Date('2026-11-18'), status: ScheduleItemStatus.PENDING },
+          {
+            dueDate: new Date('2026-11-14'),
+            status: ScheduleItemStatus.PENDING,
+          },
+          {
+            dueDate: new Date('2026-11-18'),
+            status: ScheduleItemStatus.PENDING,
+          },
         ],
         now,
       ),

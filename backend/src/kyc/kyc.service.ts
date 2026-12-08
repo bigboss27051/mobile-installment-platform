@@ -14,7 +14,10 @@ import {
 } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { OCR_PROVIDER, OcrProviderPort } from '../common/ocr/ocr-provider.port';
-import { OBJECT_STORAGE, ObjectStoragePort } from '../common/storage/object-storage.port';
+import {
+  OBJECT_STORAGE,
+  ObjectStoragePort,
+} from '../common/storage/object-storage.port';
 import { TenantContext } from '../common/tenant/tenant-context';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -92,16 +95,26 @@ export class KycService {
     });
   }
 
-  async addDocument(ctx: TenantContext, caseId: string, input: AddDocumentInput): Promise<KycDocument> {
+  async addDocument(
+    ctx: TenantContext,
+    caseId: string,
+    input: AddDocumentInput,
+  ): Promise<KycDocument> {
     const tenantId = this.requireTenantId(ctx);
     const kycCase = await this.getCaseScopedOrThrow(tenantId, caseId);
 
     if (!this.editableStatuses.includes(kycCase.status)) {
-      throw new ConflictException('Documents can only be added in DRAFT or NEEDS_RESUBMIT.');
+      throw new ConflictException(
+        'Documents can only be added in DRAFT or NEEDS_RESUBMIT.',
+      );
     }
 
     const storageKey = `${tenantId}/${kycCase.customerId}/${kycCase.id}/${input.type.toLowerCase()}-${randomUUID()}`;
-    await this.objectStorage.putObject(storageKey, input.buffer, input.mimeType);
+    await this.objectStorage.putObject(
+      storageKey,
+      input.buffer,
+      input.mimeType,
+    );
 
     return this.prisma.kycDocument.create({
       data: {
@@ -120,7 +133,9 @@ export class KycService {
     const kycCase = await this.getCaseScopedOrThrow(tenantId, caseId);
 
     if (!this.editableStatuses.includes(kycCase.status)) {
-      throw new ConflictException('Case can only be submitted from DRAFT or NEEDS_RESUBMIT.');
+      throw new ConflictException(
+        'Case can only be submitted from DRAFT or NEEDS_RESUBMIT.',
+      );
     }
 
     return this.prisma.kycCase.update({
@@ -269,7 +284,9 @@ export class KycService {
     }
   }
 
-  private mapReviewDecisionToStatus(decision: KycReviewDecision): KycCaseStatus {
+  private mapReviewDecisionToStatus(
+    decision: KycReviewDecision,
+  ): KycCaseStatus {
     if (decision === KycReviewDecision.APPROVE) {
       return KycCaseStatus.APPROVED;
     }

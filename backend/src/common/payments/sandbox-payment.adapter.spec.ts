@@ -32,18 +32,21 @@ describe('SandboxPaymentAdapter', () => {
 
   describe('verifyWebhookSignature', () => {
     it('accepts a valid x-mip-signature', () => {
-    const rawBody = Buffer.from(
-      JSON.stringify({
-        providerEventId: 'evt-1',
-        providerRef: 'sandbox_intent-1',
-        amount: '500.00',
-        status: 'SUCCEEDED',
-      }),
-    );
-    const signature = signSandboxWebhook(rawBody, WEBHOOK_SECRET);
+      const rawBody = Buffer.from(
+        JSON.stringify({
+          providerEventId: 'evt-1',
+          providerRef: 'sandbox_intent-1',
+          amount: '500.00',
+          status: 'SUCCEEDED',
+        }),
+      );
+      const signature = signSandboxWebhook(rawBody, WEBHOOK_SECRET);
 
       expect(
-        adapter.verifyWebhookSignature({ 'x-mip-signature': signature }, rawBody),
+        adapter.verifyWebhookSignature(
+          { 'x-mip-signature': signature },
+          rawBody,
+        ),
       ).toBe(true);
     });
 
@@ -51,7 +54,10 @@ describe('SandboxPaymentAdapter', () => {
       const rawBody = Buffer.from('{"providerEventId":"evt-1"}');
 
       expect(
-        adapter.verifyWebhookSignature({ 'x-mip-signature': 'deadbeef'.repeat(8) }, rawBody),
+        adapter.verifyWebhookSignature(
+          { 'x-mip-signature': 'deadbeef'.repeat(8) },
+          rawBody,
+        ),
       ).toBe(false);
     });
 
@@ -66,9 +72,12 @@ describe('SandboxPaymentAdapter', () => {
       const valid = signSandboxWebhook(rawBody, WEBHOOK_SECRET);
       const tampered = valid.slice(0, -1) + (valid.endsWith('a') ? 'b' : 'a');
 
-      expect(adapter.verifyWebhookSignature({ 'x-mip-signature': tampered }, rawBody)).toBe(
-        false,
-      );
+      expect(
+        adapter.verifyWebhookSignature(
+          { 'x-mip-signature': tampered },
+          rawBody,
+        ),
+      ).toBe(false);
     });
   });
 
@@ -89,7 +98,9 @@ describe('SandboxPaymentAdapter', () => {
   describe('signSandboxWebhook', () => {
     it('matches HMAC-SHA256 hex of raw body', () => {
       const rawBody = Buffer.from('webhook-payload');
-      const expected = createHmac('sha256', WEBHOOK_SECRET).update(rawBody).digest('hex');
+      const expected = createHmac('sha256', WEBHOOK_SECRET)
+        .update(rawBody)
+        .digest('hex');
 
       expect(signSandboxWebhook(rawBody, WEBHOOK_SECRET)).toBe(expected);
     });

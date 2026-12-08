@@ -71,18 +71,18 @@ describe('DeviceCommandsService', () => {
   });
 
   it('maps command types to desired presentations', () => {
-    expect(desiredPresentationForCommand(DeviceCommandType.START_LOCK_TASK)).toBe(
-      'LOCK',
-    );
+    expect(
+      desiredPresentationForCommand(DeviceCommandType.START_LOCK_TASK),
+    ).toBe('LOCK');
     expect(
       desiredPresentationForCommand(DeviceCommandType.START_PACKAGE_SUSPEND),
     ).toBe('RESTRICT');
     expect(
       desiredPresentationForCommand(DeviceCommandType.STOP_PACKAGE_SUSPEND),
     ).toBe('NONE');
-    expect(desiredPresentationForCommand(DeviceCommandType.STOP_LOCK_TASK)).toBe(
-      'NONE',
-    );
+    expect(
+      desiredPresentationForCommand(DeviceCommandType.STOP_LOCK_TASK),
+    ).toBe('NONE');
   });
 
   it('rejects enqueue without a reason', async () => {

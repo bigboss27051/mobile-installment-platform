@@ -8,7 +8,10 @@ import { join } from 'path';
  */
 describe('tsconfig.build.json layout', () => {
   it('excludes scripts so nest emit stays at dist/main.js', () => {
-    const raw = readFileSync(join(process.cwd(), 'tsconfig.build.json'), 'utf8');
+    const raw = readFileSync(
+      join(process.cwd(), 'tsconfig.build.json'),
+      'utf8',
+    );
     const cfg = JSON.parse(raw) as { exclude?: string[] };
     const exclude = cfg.exclude ?? [];
     expect(

@@ -76,7 +76,12 @@ export function buildAndroidEnrollmentQrPayload(input: {
 
 function isHttpsResource(value: string): boolean {
   const url = parseUrl(value);
-  return url !== null && url.protocol === 'https:' && url.username === '' && url.password === '';
+  return (
+    url !== null &&
+    url.protocol === 'https:' &&
+    url.username === '' &&
+    url.password === ''
+  );
 }
 
 function isCheckInEndpoint(value: string): boolean {

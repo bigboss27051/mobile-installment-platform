@@ -46,9 +46,9 @@ describe('SalesAttributionService', () => {
       applicationStatus: SalesAgentApplicationStatus.APPROVED,
       suspendedAt: null,
     });
-    await expect(service.resolveActiveInviteCode('sale-ab12cd')).resolves.toEqual(
-      expect.objectContaining({ userId: 'agent-1' }),
-    );
+    await expect(
+      service.resolveActiveInviteCode('sale-ab12cd'),
+    ).resolves.toEqual(expect.objectContaining({ userId: 'agent-1' }));
   });
 
   it('returns null for suspended invite', async () => {

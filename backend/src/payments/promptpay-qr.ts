@@ -45,7 +45,8 @@ export function buildPromptPayEmvPayload(
     throw new Error('Amount must be greater than zero.');
   }
 
-  const merchantAccount = tlv('00', 'A000000677010111') + tlv('01', toPromptPayPhoneTarget(mobile));
+  const merchantAccount =
+    tlv('00', 'A000000677010111') + tlv('01', toPromptPayPhoneTarget(mobile));
 
   const body =
     tlv('00', '01') +

@@ -13,8 +13,11 @@ import { hashEnrollmentToken } from './enrollment-token';
 const DPC_ENV = {
   DPC_COMPONENT_NAME: 'com.mip.dpc/com.mip.dpc.MipDeviceAdminReceiver',
   DPC_DOWNLOAD_URL: 'https://downloads.example.test/dpc.apk',
-  DPC_PACKAGE_CHECKSUM: createHash('sha256').update('phase2-dpc').digest('base64url'),
-  DPC_ENROLLMENT_ENDPOINT: 'https://api.example.test/api/v1/devices/enroll/check-in',
+  DPC_PACKAGE_CHECKSUM: createHash('sha256')
+    .update('phase2-dpc')
+    .digest('base64url'),
+  DPC_ENROLLMENT_ENDPOINT:
+    'https://api.example.test/api/v1/devices/enroll/check-in',
 };
 
 function applyDpcEnv(): void {
@@ -131,7 +134,11 @@ describe('EnrollmentService', () => {
     prisma.deviceEnrollmentSession.findFirst.mockResolvedValue(null);
     prisma.tenantShopSetup.findUnique.mockResolvedValue(null);
     await expect(
-      service.create(tenantCtx, { contractId: 'c1', platform: 'ANDROID' }, 'idem-shop'),
+      service.create(
+        tenantCtx,
+        { contractId: 'c1', platform: 'ANDROID' },
+        'idem-shop',
+      ),
     ).rejects.toMatchObject({ message: 'SHOP_SETUP_REQUIRED' });
     expect(prisma.deviceEnrollmentSession.create).not.toHaveBeenCalled();
   });
@@ -145,15 +152,15 @@ describe('EnrollmentService', () => {
       contractNumber: 'C000001',
     });
     prisma.deviceEnrollmentSession.findFirst.mockResolvedValue(null);
-    prisma.deviceEnrollmentSession.create.mockImplementation(async (args: {
-      data: Record<string, unknown>;
-    }) => ({
-      id: 's-ios',
-      status: args.data.status,
-      platform: args.data.platform,
-      expiresAt: args.data.expiresAt,
-      tokenHash: args.data.tokenHash,
-    }));
+    prisma.deviceEnrollmentSession.create.mockImplementation(
+      async (args: { data: Record<string, unknown> }) => ({
+        id: 's-ios',
+        status: args.data.status,
+        platform: args.data.platform,
+        expiresAt: args.data.expiresAt,
+        tokenHash: args.data.tokenHash,
+      }),
+    );
     const result = await service.create(
       tenantCtx,
       { contractId: 'c1', platform: 'IOS' },
@@ -178,15 +185,15 @@ describe('EnrollmentService', () => {
       wipeNeedsOnDeviceUnlock: true,
       noRemoteFrpBypass: true,
     });
-    prisma.deviceEnrollmentSession.create.mockImplementation(async (args: {
-      data: Record<string, unknown>;
-    }) => ({
-      id: 's-new',
-      status: args.data.status,
-      platform: args.data.platform,
-      expiresAt: args.data.expiresAt,
-      tokenHash: args.data.tokenHash,
-    }));
+    prisma.deviceEnrollmentSession.create.mockImplementation(
+      async (args: { data: Record<string, unknown> }) => ({
+        id: 's-new',
+        status: args.data.status,
+        platform: args.data.platform,
+        expiresAt: args.data.expiresAt,
+        tokenHash: args.data.tokenHash,
+      }),
+    );
 
     const result = await service.create(
       tenantCtx,
@@ -238,13 +245,13 @@ describe('EnrollmentService', () => {
   });
 
   it('sets QR_GENERATED when Android QR is materialized', async () => {
-    prisma.deviceEnrollmentSession.update.mockImplementation(async (args: {
-      data: Record<string, unknown>;
-    }) => ({
-      id: 's1',
-      status: args.data.status,
-      qrFingerprint: args.data.qrFingerprint,
-    }));
+    prisma.deviceEnrollmentSession.update.mockImplementation(
+      async (args: { data: Record<string, unknown> }) => ({
+        id: 's1',
+        status: args.data.status,
+        qrFingerprint: args.data.qrFingerprint,
+      }),
+    );
 
     applyDpcEnv();
     prisma.tenantShopSetup.findUnique.mockResolvedValue({
@@ -272,7 +279,9 @@ describe('EnrollmentService', () => {
       data: Record<string, unknown>;
     };
     expect(update.data.status).toBe('QR_GENERATED');
-    expect(update.data.tokenHash).toBe(hashEnrollmentToken(bundle.enrollmentToken));
+    expect(update.data.tokenHash).toBe(
+      hashEnrollmentToken(bundle.enrollmentToken),
+    );
     expect(update.data.tokenHash).not.toBe('aa'.repeat(32));
     expect(update.data.expiresAt).toBeUndefined();
     expect(qr.expiresAt).toEqual(expiresAt);

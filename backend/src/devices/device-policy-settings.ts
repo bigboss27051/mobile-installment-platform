@@ -17,8 +17,7 @@ export const DEFAULT_DEVICE_POLICY_SETTINGS: DevicePolicySettingsInput = {
 export function validateDevicePolicySettingsInput(
   input: DevicePolicySettingsInput,
 ):
-  | { ok: true; value: DevicePolicySettingsInput }
-  | { ok: false; code: string } {
+  { ok: true; value: DevicePolicySettingsInput } | { ok: false; code: string } {
   const {
     reminderAfterDays: r,
     restrictAfterDays: s,

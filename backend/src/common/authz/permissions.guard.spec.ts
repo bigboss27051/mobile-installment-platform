@@ -26,16 +26,16 @@ describe('PermissionsGuard', () => {
 
   it('allows when no permissions are required on the handler', () => {
     reflector.getAllAndOverride.mockReturnValue(undefined);
-    expect(guard.canActivate(ctxWithUser({ role: PlatformRole.MERCHANT_STAFF }))).toBe(
-      true,
-    );
+    expect(
+      guard.canActivate(ctxWithUser({ role: PlatformRole.MERCHANT_STAFF })),
+    ).toBe(true);
   });
 
   it('allows staff when they have the required permission', () => {
     reflector.getAllAndOverride.mockReturnValue(['devices.enroll']);
-    expect(guard.canActivate(ctxWithUser({ role: PlatformRole.MERCHANT_STAFF }))).toBe(
-      true,
-    );
+    expect(
+      guard.canActivate(ctxWithUser({ role: PlatformRole.MERCHANT_STAFF })),
+    ).toBe(true);
     expect(reflector.getAllAndOverride).toHaveBeenCalledWith(
       PERMISSIONS_KEY,
       expect.any(Array),
@@ -51,9 +51,9 @@ describe('PermissionsGuard', () => {
 
   it('allows owner for devices.unbind', () => {
     reflector.getAllAndOverride.mockReturnValue(['devices.unbind']);
-    expect(guard.canActivate(ctxWithUser({ role: PlatformRole.MERCHANT_OWNER }))).toBe(
-      true,
-    );
+    expect(
+      guard.canActivate(ctxWithUser({ role: PlatformRole.MERCHANT_OWNER })),
+    ).toBe(true);
   });
 
   it('forbids when user is missing', () => {

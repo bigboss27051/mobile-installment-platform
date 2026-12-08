@@ -43,9 +43,9 @@ describe('DevicePolicySettingsService', () => {
 
   it('getOrCreate returns defaults when missing', async () => {
     const prisma = makePrisma();
-    (prisma.tenantDevicePolicySettings.findUnique as jest.Mock).mockResolvedValue(
-      null,
-    );
+    (
+      prisma.tenantDevicePolicySettings.findUnique as jest.Mock
+    ).mockResolvedValue(null);
     (prisma.tenantDevicePolicySettings.create as jest.Mock).mockResolvedValue({
       tenantId,
       reminderAfterDays: 1,

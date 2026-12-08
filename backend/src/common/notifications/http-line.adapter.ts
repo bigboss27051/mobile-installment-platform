@@ -21,7 +21,9 @@ export class HttpLineAdapter implements NotificationChannelPort {
     return verifyLineWebhookSignature(headers, rawBody, channelSecret);
   }
 
-  async sendTextMessage(input: SendTextInput): Promise<{ providerMessageId: string }> {
+  async sendTextMessage(
+    input: SendTextInput,
+  ): Promise<{ providerMessageId: string }> {
     const text =
       input.text.length > LINE_TEXT_MAX
         ? input.text.slice(0, LINE_TEXT_MAX)

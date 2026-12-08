@@ -59,7 +59,9 @@ describe('FcmPushAdapter', () => {
     delete process.env.FCM_SERVICE_ACCOUNT_PATH;
     const adapter = new FcmPushAdapter();
 
-    await expect(adapter.sendPollNow('device-fcm-token')).resolves.toBeUndefined();
+    await expect(
+      adapter.sendPollNow('device-fcm-token'),
+    ).resolves.toBeUndefined();
 
     expect(readFile).not.toHaveBeenCalled();
     expect(mockSend).not.toHaveBeenCalled();
@@ -95,9 +97,7 @@ describe('FcmPushAdapter', () => {
       token: 'fcm-device-token-xyz',
       data: { type: 'POLL_NOW' },
     });
-    expect(logSpy).toHaveBeenCalledWith(
-      expect.stringContaining('fcm-devi…'),
-    );
+    expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('fcm-devi…'));
     logSpy.mockRestore();
   });
 

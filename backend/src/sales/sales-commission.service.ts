@@ -25,10 +25,7 @@ export class SalesCommissionService {
       const purchase = await tx.mdmCreditPurchase.findUnique({
         where: { id: purchaseId },
       });
-      if (
-        !purchase ||
-        purchase.status !== MdmCreditPurchaseStatus.SUCCEEDED
-      ) {
+      if (!purchase || purchase.status !== MdmCreditPurchaseStatus.SUCCEEDED) {
         return { accrued: false, commissionThb: null };
       }
 
@@ -271,9 +268,11 @@ export class SalesCommissionService {
     actorUserId: string,
     reason?: string,
   ) {
-    const request = await this.prisma.salesCommissionBackfillRequest.findUnique({
-      where: { id: requestId },
-    });
+    const request = await this.prisma.salesCommissionBackfillRequest.findUnique(
+      {
+        where: { id: requestId },
+      },
+    );
     if (!request) {
       throw new NotFoundException('BACKFILL_NOT_FOUND');
     }

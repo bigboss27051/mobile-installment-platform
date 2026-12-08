@@ -1,7 +1,10 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 
 /** LINE Messaging API webhook signature: Base64(HMAC-SHA256(body, channelSecret)). */
-export function signLineWebhook(rawBody: Buffer, channelSecret: string): string {
+export function signLineWebhook(
+  rawBody: Buffer,
+  channelSecret: string,
+): string {
   return createHmac('sha256', channelSecret).update(rawBody).digest('base64');
 }
 

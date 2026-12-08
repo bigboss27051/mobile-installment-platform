@@ -5,7 +5,9 @@ import {
   resolveDpcQrSettings,
 } from './enrollment-qr';
 
-const packageChecksum = createHash('sha256').update('phase2-dpc').digest('base64url');
+const packageChecksum = createHash('sha256')
+  .update('phase2-dpc')
+  .digest('base64url');
 const endpoint = 'https://api.example.test/api/v1/devices/enroll/check-in';
 
 describe('buildAndroidEnrollmentQrPayload', () => {
@@ -24,7 +26,8 @@ describe('buildAndroidEnrollmentQrPayload', () => {
         'com.mip.dpc/com.mip.dpc.MipDeviceAdminReceiver',
       'android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION':
         'https://downloads.example.test/dpc.apk',
-      'android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM': packageChecksum,
+      'android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM':
+        packageChecksum,
       'android.app.extra.PROVISIONING_ADMIN_EXTRAS_BUNDLE': {
         enrollmentToken: 'enc_test_token_value',
         enrollmentEndpoint: endpoint,
@@ -68,12 +71,33 @@ describe('resolveDpcQrSettings', () => {
 
   it.each([
     ['missing component', { DPC_COMPONENT_NAME: '  ' }],
-    ['http download', { DPC_DOWNLOAD_URL: 'http://downloads.example.test/dpc.apk' }],
+    [
+      'http download',
+      { DPC_DOWNLOAD_URL: 'http://downloads.example.test/dpc.apk' },
+    ],
     ['short checksum', { DPC_PACKAGE_CHECKSUM: 'abcd' }],
-    ['http endpoint', { DPC_ENROLLMENT_ENDPOINT: 'http://api.example.test/api/v1/devices/enroll/check-in' }],
+    [
+      'http endpoint',
+      {
+        DPC_ENROLLMENT_ENDPOINT:
+          'http://api.example.test/api/v1/devices/enroll/check-in',
+      },
+    ],
     ['query on endpoint', { DPC_ENROLLMENT_ENDPOINT: `${endpoint}?x=1` }],
-    ['userinfo on endpoint', { DPC_ENROLLMENT_ENDPOINT: 'https://user:pass@api.example.test/api/v1/devices/enroll/check-in' }],
-    ['wrong path', { DPC_ENROLLMENT_ENDPOINT: 'https://api.example.test/api/v1/devices/enroll/check-in/extra' }],
+    [
+      'userinfo on endpoint',
+      {
+        DPC_ENROLLMENT_ENDPOINT:
+          'https://user:pass@api.example.test/api/v1/devices/enroll/check-in',
+      },
+    ],
+    [
+      'wrong path',
+      {
+        DPC_ENROLLMENT_ENDPOINT:
+          'https://api.example.test/api/v1/devices/enroll/check-in/extra',
+      },
+    ],
   ])('rejects %s', (_label, override) => {
     expect(resolveDpcQrSettings({ ...valid, ...override })).toBeNull();
   });

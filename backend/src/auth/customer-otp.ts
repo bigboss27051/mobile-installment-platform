@@ -11,7 +11,10 @@ export function hashCustomerOtp(input: {
     .digest('hex');
 }
 
-export function customerOtpMatches(expectedHex: string, actualHex: string): boolean {
+export function customerOtpMatches(
+  expectedHex: string,
+  actualHex: string,
+): boolean {
   const expected = Buffer.from(expectedHex, 'hex');
   const actual = Buffer.from(actualHex, 'hex');
   if (expected.length !== actual.length) {

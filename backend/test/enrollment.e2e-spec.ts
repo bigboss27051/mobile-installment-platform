@@ -159,7 +159,9 @@ describe('Device enrollment sessions (e2e)', () => {
       await prisma.branch.deleteMany({
         where: { tenantId: { in: createdTenantIds } },
       });
-      await prisma.tenant.deleteMany({ where: { id: { in: createdTenantIds } } });
+      await prisma.tenant.deleteMany({
+        where: { id: { in: createdTenantIds } },
+      });
     }
 
     await app.close();
@@ -397,7 +399,9 @@ describe('Device enrollment sessions (e2e)', () => {
       'android.app.extra.PROVISIONING_ADMIN_EXTRAS_BUNDLE'
     ] as { enrollmentToken: string; enrollmentEndpoint: string };
     expect(bundle.enrollmentToken).toMatch(/^enc_/);
-    expect(bundle.enrollmentToken).not.toBe(createdSession.body.data.enrollmentToken);
+    expect(bundle.enrollmentToken).not.toBe(
+      createdSession.body.data.enrollmentToken,
+    );
     expect(bundle.enrollmentEndpoint).toBe(
       'https://api.example.test/api/v1/devices/enroll/check-in',
     );

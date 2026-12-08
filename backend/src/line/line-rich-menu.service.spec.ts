@@ -45,7 +45,9 @@ describe('LineRichMenuService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.spyOn(service, 'loadDefaultImage').mockReturnValue(Buffer.from('fake-png'));
+    jest
+      .spyOn(service, 'loadDefaultImage')
+      .mockReturnValue(Buffer.from('fake-png'));
     configService.getDecryptedSecrets.mockResolvedValue({
       channelId: 'ch',
       channelSecret: 'sec',

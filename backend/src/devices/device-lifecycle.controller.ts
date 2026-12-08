@@ -220,7 +220,12 @@ export class DeviceLifecycleController {
     if (!idempotencyKey?.trim()) {
       throw new BadRequestException('Idempotency-Key header is required.');
     }
-    const binding = await this.lifecycle.bindContract(user, id, dto, idempotencyKey);
+    const binding = await this.lifecycle.bindContract(
+      user,
+      id,
+      dto,
+      idempotencyKey,
+    );
     return { data: binding };
   }
 
@@ -235,7 +240,12 @@ export class DeviceLifecycleController {
     if (!idempotencyKey?.trim()) {
       throw new BadRequestException('Idempotency-Key header is required.');
     }
-    const binding = await this.lifecycle.unbindContract(user, id, dto, idempotencyKey);
+    const binding = await this.lifecycle.unbindContract(
+      user,
+      id,
+      dto,
+      idempotencyKey,
+    );
     return { data: binding };
   }
 

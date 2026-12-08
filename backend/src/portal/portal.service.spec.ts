@@ -54,9 +54,9 @@ describe('PortalService', () => {
   it('hides another customer contract', async () => {
     prisma.contract.findFirst.mockResolvedValue(null);
 
-    await expect(service.getContract(customerCtx, 'other')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.getContract(customerCtx, 'other'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('returns outstandingBalance on contract detail', async () => {

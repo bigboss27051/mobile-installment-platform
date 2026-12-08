@@ -21,7 +21,9 @@ export class SandboxLineAdapter implements NotificationChannelPort {
     return verifyLineWebhookSignature(headers, rawBody, channelSecret);
   }
 
-  async sendTextMessage(input: SendTextInput): Promise<{ providerMessageId: string }> {
+  async sendTextMessage(
+    input: SendTextInput,
+  ): Promise<{ providerMessageId: string }> {
     void input;
     return { providerMessageId: `sandbox_line_${randomUUID()}` };
   }

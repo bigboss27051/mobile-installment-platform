@@ -33,9 +33,11 @@ function createPrismaHarness() {
   const tx = {
     $queryRaw: jest.fn(async () => [{ '?column?': 1 }]),
     tenantMdmCreditWallet: {
-      findUnique: jest.fn(async ({ where }: { where: { tenantId: string } }) => {
-        return wallets.get(where.tenantId) ?? null;
-      }),
+      findUnique: jest.fn(
+        async ({ where }: { where: { tenantId: string } }) => {
+          return wallets.get(where.tenantId) ?? null;
+        },
+      ),
       upsert: jest.fn(
         async ({
           where,

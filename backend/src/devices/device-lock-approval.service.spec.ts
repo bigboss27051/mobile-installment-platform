@@ -32,10 +32,7 @@ describe('DeviceLockApprovalService', () => {
         ]),
       },
     };
-    const svc = new DeviceLockApprovalService(
-      prisma as never,
-      {} as never,
-    );
+    const svc = new DeviceLockApprovalService(prisma as never, {} as never);
     const rows = await svc.list(staffCtx, 'PENDING');
     expect(rows[0].maskedImei).toBe('••••2345');
     expect(rows[0].overdueDays).toBe(9);
@@ -132,10 +129,7 @@ describe('DeviceLockApprovalService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
-    const svc = new DeviceLockApprovalService(
-      prisma as never,
-      {} as never,
-    );
+    const svc = new DeviceLockApprovalService(prisma as never, {} as never);
     await expect(
       svc.cancelPendingForDevice(tenantId, 'd1', 'cancel:unbind'),
     ).resolves.toBe(1);

@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { OcrAnalyzeInput, OcrProviderPort, OcrSandboxResult } from './ocr-provider.port';
+import {
+  OcrAnalyzeInput,
+  OcrProviderPort,
+  OcrSandboxResult,
+} from './ocr-provider.port';
 
 @Injectable()
 export class SandboxOcrAdapter implements OcrProviderPort {

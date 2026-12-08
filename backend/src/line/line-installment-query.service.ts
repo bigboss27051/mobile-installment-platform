@@ -46,7 +46,10 @@ export class LineInstallmentQueryService {
     tenantId: string,
     customerId: string,
     contractId?: string,
-  ): Promise<{ contracts: LineContractSummary[]; selected: LineContractSummary | null }> {
+  ): Promise<{
+    contracts: LineContractSummary[];
+    selected: LineContractSummary | null;
+  }> {
     const where: Prisma.ContractWhereInput = { tenantId, customerId };
     if (contractId) {
       const isUuid =
@@ -81,7 +84,7 @@ export class LineInstallmentQueryService {
       summaries.length === 1
         ? summaries[0]
         : contractId
-          ? summaries[0] ?? null
+          ? (summaries[0] ?? null)
           : null;
 
     return { contracts: summaries, selected };

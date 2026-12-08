@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../common/authz/permissions.guard';
 import { RequirePermissions } from '../common/authz/require-permissions.decorator';
@@ -14,7 +22,10 @@ export class ApplicationsController {
   constructor(private readonly applications: ApplicationsService) {}
 
   @Post()
-  async create(@Body() input: CreateApplicationDto, @CurrentUser() user: TenantContext) {
+  async create(
+    @Body() input: CreateApplicationDto,
+    @CurrentUser() user: TenantContext,
+  ) {
     const application = await this.applications.create(user, input);
     return { data: application };
   }
@@ -55,7 +66,10 @@ export class ApplicationsController {
   }
 
   @Post(':id/cancel')
-  async cancel(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() user: TenantContext) {
+  async cancel(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: TenantContext,
+  ) {
     const application = await this.applications.cancel(user, id);
     return { data: application };
   }

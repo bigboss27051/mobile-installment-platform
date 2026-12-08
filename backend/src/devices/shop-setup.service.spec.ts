@@ -1,7 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PlatformRole } from '@prisma/client';
 import { ShopSetupService } from './shop-setup.service';
 
@@ -52,9 +49,9 @@ describe('ShopSetupService', () => {
   });
 
   it('marks the shop ready only when every checklist field is true', async () => {
-    prisma.tenantShopSetup.upsert.mockImplementation(async (args: {
-      create: Record<string, unknown>;
-    }) => args.create);
+    prisma.tenantShopSetup.upsert.mockImplementation(
+      async (args: { create: Record<string, unknown> }) => args.create,
+    );
     const saved = await service.put(owner, readyBody);
     expect(saved.ready).toBe(true);
     expect(saved.completedAt).toBeInstanceOf(Date);
@@ -68,9 +65,9 @@ describe('ShopSetupService', () => {
   });
 
   it('clears completion when a later write sets any field false', async () => {
-    prisma.tenantShopSetup.upsert.mockImplementation(async (args: {
-      create: Record<string, unknown>;
-    }) => args.create);
+    prisma.tenantShopSetup.upsert.mockImplementation(
+      async (args: { create: Record<string, unknown> }) => args.create,
+    );
     const saved = await service.put(owner, {
       ...readyBody,
       googleAccountReady: false,

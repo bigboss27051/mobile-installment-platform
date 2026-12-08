@@ -44,10 +44,7 @@ export class SalesAdminController {
 
   @Post('agents')
   @RequirePermissions('sales.admin.manage')
-  create(
-    @Body() dto: CreateSalesAgentDto,
-    @CurrentUser() user: TenantContext,
-  ) {
+  create(@Body() dto: CreateSalesAgentDto, @CurrentUser() user: TenantContext) {
     return this.agents.createApproved(dto, user.userId!);
   }
 

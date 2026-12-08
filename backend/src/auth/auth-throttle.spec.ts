@@ -25,9 +25,7 @@ describe('auth throttle', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
-        ThrottlerModule.forRoot([
-          { name: 'default', ttl: 60_000, limit: 100 },
-        ]),
+        ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
       ],
       controllers: [ProbeAuthController],
       providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

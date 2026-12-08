@@ -25,7 +25,10 @@ export class InventoryController {
   constructor(private readonly inventory: InventoryService) {}
 
   @Post('imeis/receive')
-  async receive(@Body() input: ReceiveImeiDto, @CurrentUser() user: TenantContext) {
+  async receive(
+    @Body() input: ReceiveImeiDto,
+    @CurrentUser() user: TenantContext,
+  ) {
     const unit = await this.inventory.receive(user, input);
     return { data: unit };
   }
@@ -87,7 +90,10 @@ export class InventoryController {
     @Query() query: ListMovementsQueryDto,
     @CurrentUser() user: TenantContext,
   ) {
-    const movements = await this.inventory.listMovements(user, query.imeiUnitId);
+    const movements = await this.inventory.listMovements(
+      user,
+      query.imeiUnitId,
+    );
     return { data: movements };
   }
 

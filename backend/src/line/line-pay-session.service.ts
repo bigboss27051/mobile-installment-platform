@@ -41,7 +41,9 @@ export class LinePaySessionService {
     lineUserId: string;
     preferredContractId?: string | null;
   }): Promise<{ rawToken: string; expiresAt: Date; payUrl: string }> {
-    const base = (process.env.LINE_PAY_LIFF_BASE_URL ?? '').trim().replace(/\/$/, '');
+    const base = (process.env.LINE_PAY_LIFF_BASE_URL ?? '')
+      .trim()
+      .replace(/\/$/, '');
     if (!base) {
       throw new ServiceUnavailableException(
         'LINE_PAY_LIFF_BASE_URL is not configured.',

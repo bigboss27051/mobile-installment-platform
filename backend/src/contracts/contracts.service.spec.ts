@@ -1,4 +1,8 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   ApplicationStatus,
   ContractStatus,
@@ -56,12 +60,17 @@ describe('ContractsService', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    prisma.$transaction.mockImplementation(async (cb: (tx: typeof prisma) => unknown) => cb(prisma));
+    prisma.$transaction.mockImplementation(
+      async (cb: (tx: typeof prisma) => unknown) => cb(prisma),
+    );
   });
 
   it('rejects create without tenant context', async () => {
     await expect(
-      service.createFromApplication(noTenantCtx, '11111111-1111-4111-8111-111111111111'),
+      service.createFromApplication(
+        noTenantCtx,
+        '11111111-1111-4111-8111-111111111111',
+      ),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
@@ -80,7 +89,10 @@ describe('ContractsService', () => {
     });
 
     await expect(
-      service.createFromApplication(tenantCtx, '11111111-1111-4111-8111-111111111111'),
+      service.createFromApplication(
+        tenantCtx,
+        '11111111-1111-4111-8111-111111111111',
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.contract.create).not.toHaveBeenCalled();
   });
@@ -171,7 +183,10 @@ describe('ContractsService', () => {
     ]);
 
     await expect(
-      service.createFromApplication(tenantCtx, '11111111-1111-4111-8111-111111111111'),
+      service.createFromApplication(
+        tenantCtx,
+        '11111111-1111-4111-8111-111111111111',
+      ),
     ).resolves.toEqual(
       expect.objectContaining({
         id: 'contract-1',
@@ -224,7 +239,10 @@ describe('ContractsService', () => {
     });
 
     await expect(
-      service.createFromApplication(tenantCtx, '11111111-1111-4111-8111-111111111111'),
+      service.createFromApplication(
+        tenantCtx,
+        '11111111-1111-4111-8111-111111111111',
+      ),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -347,7 +365,9 @@ describe('ContractsService', () => {
   it('throws NotFound when contract does not exist in tenant', async () => {
     prisma.contract.findFirst.mockResolvedValue(null);
 
-    await expect(service.getById(tenantCtx, 'missing')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.getById(tenantCtx, 'missing')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('activates DRAFT contract and marks IMEI SOLD in one transaction', async () => {
@@ -462,7 +482,9 @@ describe('ContractsService', () => {
     });
     prisma.contract.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(service.activate(tenantCtx, 'contract-1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.activate(tenantCtx, 'contract-1'),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.imeiUnit.updateMany).not.toHaveBeenCalled();
     expect(prisma.stockMovement.create).not.toHaveBeenCalled();
   });
@@ -496,7 +518,9 @@ describe('ContractsService', () => {
     prisma.contract.updateMany.mockResolvedValue({ count: 1 });
     prisma.imeiUnit.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(service.activate(tenantCtx, 'contract-1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.activate(tenantCtx, 'contract-1'),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.stockMovement.create).not.toHaveBeenCalled();
   });
 
@@ -574,7 +598,9 @@ describe('ContractsService', () => {
     });
     prisma.contract.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(service.cancel(tenantCtx, 'contract-1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.cancel(tenantCtx, 'contract-1'),
+    ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.imeiUnit.updateMany).not.toHaveBeenCalled();
     expect(prisma.stockMovement.create).not.toHaveBeenCalled();
   });

@@ -42,7 +42,9 @@ export class SupportController {
     @CurrentUser() user: TenantContext,
     @Body() dto: OpenSupportSessionDto,
   ) {
-    return { data: await this.sessions.openSession(user, dto.tenantId, dto.reason) };
+    return {
+      data: await this.sessions.openSession(user, dto.tenantId, dto.reason),
+    };
   }
 
   @Post('sessions/:id/end')

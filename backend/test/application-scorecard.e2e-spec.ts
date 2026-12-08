@@ -103,7 +103,9 @@ describe('Application + scorecard isolation (e2e)', () => {
       await prisma.branch.deleteMany({
         where: { tenantId: { in: createdTenantIds } },
       });
-      await prisma.tenant.deleteMany({ where: { id: { in: createdTenantIds } } });
+      await prisma.tenant.deleteMany({
+        where: { id: { in: createdTenantIds } },
+      });
     }
 
     await app.close();
@@ -271,7 +273,9 @@ describe('Application + scorecard isolation (e2e)', () => {
       .expect(201);
     expect(submittedApplication.body.data.status).toBe('SUBMITTED');
     expect(submittedApplication.body.data.scorecard).not.toBeNull();
-    expect(submittedApplication.body.data.scorecard.score).toEqual(expect.any(Number));
+    expect(submittedApplication.body.data.scorecard.score).toEqual(
+      expect.any(Number),
+    );
 
     const reservedImei = await request(app.getHttpServer())
       .get(`/api/v1/inventory/imeis/${imeiUnitOneId}`)

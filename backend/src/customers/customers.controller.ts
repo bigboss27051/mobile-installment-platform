@@ -21,7 +21,10 @@ export class CustomersController {
   constructor(private readonly customers: CustomersService) {}
 
   @Post()
-  async create(@Body() input: CreateCustomerDto, @CurrentUser() user: TenantContext) {
+  async create(
+    @Body() input: CreateCustomerDto,
+    @CurrentUser() user: TenantContext,
+  ) {
     const customer = await this.customers.create(user, input);
     return { data: customer };
   }

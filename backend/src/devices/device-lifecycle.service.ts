@@ -279,8 +279,7 @@ export class DeviceLifecycleService {
       throw new NotFoundException('Device not found.');
     }
     const imei = device.imeiUnit?.imei;
-    const maskedImei =
-      imei && imei.length > 4 ? `••••${imei.slice(-4)}` : null;
+    const maskedImei = imei && imei.length > 4 ? `••••${imei.slice(-4)}` : null;
     const last = device.commands[0];
     return {
       id: device.id,
@@ -398,7 +397,10 @@ export class DeviceLifecycleService {
       where: { tenantId, bindIdempotencyKey: key },
     });
     if (existingByKey) {
-      if (existingByKey.deviceId !== deviceId || existingByKey.contractId !== dto.contractId) {
+      if (
+        existingByKey.deviceId !== deviceId ||
+        existingByKey.contractId !== dto.contractId
+      ) {
         throw new ConflictException(
           'Idempotency-Key has already been used with a different bind payload.',
         );

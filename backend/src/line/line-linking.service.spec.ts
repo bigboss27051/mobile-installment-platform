@@ -12,8 +12,16 @@ describe('LineLinkingService', () => {
   );
   const prisma = {
     customer: { findFirst: jest.fn() },
-    lineLinkingToken: { create: jest.fn(), findFirst: jest.fn(), update: jest.fn() },
-    lineCustomerLink: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
+    lineLinkingToken: {
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+    },
+    lineCustomerLink: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
     lineAuditEvent: { create: jest.fn() },
     $transaction: jest.fn(),
   };
@@ -62,12 +70,11 @@ describe('LineLinkingService', () => {
       id: 'tok1',
       customerId: 'c1',
     });
-    prisma.lineCustomerLink.findFirst
-      .mockResolvedValueOnce({
-        customerId: 'c2',
-        lineUserId: 'U1',
-        status: LineLinkStatus.ACTIVE,
-      });
+    prisma.lineCustomerLink.findFirst.mockResolvedValueOnce({
+      customerId: 'c2',
+      lineUserId: 'U1',
+      status: LineLinkStatus.ACTIVE,
+    });
 
     await expect(
       service.consumeLinkToken({

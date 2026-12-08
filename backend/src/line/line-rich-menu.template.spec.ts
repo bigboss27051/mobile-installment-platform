@@ -39,6 +39,8 @@ describe('line-rich-menu.template', () => {
       (sum, a) => sum + a.bounds.width * a.bounds.height,
       0,
     );
-    expect(covered).toBe(LINE_RICH_MENU_SIZE.width * LINE_RICH_MENU_SIZE.height);
+    expect(covered).toBe(
+      LINE_RICH_MENU_SIZE.width * LINE_RICH_MENU_SIZE.height,
+    );
   });
 });

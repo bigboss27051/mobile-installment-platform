@@ -8,7 +8,9 @@ export class LocalObjectStorageAdapter implements ObjectStoragePort {
   private readonly rootDir: string;
 
   constructor(rootDir: string) {
-    this.rootDir = isAbsolute(rootDir) ? rootDir : resolve(process.cwd(), rootDir);
+    this.rootDir = isAbsolute(rootDir)
+      ? rootDir
+      : resolve(process.cwd(), rootDir);
   }
 
   async putObject(key: string, body: Buffer, mimeType: string): Promise<void> {

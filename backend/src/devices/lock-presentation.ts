@@ -20,7 +20,11 @@ export function daysOverdue(dueDate: Date, now: Date): number {
     dueDate.getUTCMonth(),
     dueDate.getUTCDate(),
   );
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const today = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
   return Math.floor((today - due) / 86_400_000);
 }
 

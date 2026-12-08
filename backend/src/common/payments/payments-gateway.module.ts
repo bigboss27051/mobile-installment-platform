@@ -21,7 +21,10 @@ import { StripePaymentAdapter } from './stripe-payment.adapter';
         configService: ConfigService,
         sandboxPaymentAdapter: SandboxPaymentAdapter,
       ) => {
-        const provider = configService.get<string>('PAYMENT_PROVIDER', 'sandbox');
+        const provider = configService.get<string>(
+          'PAYMENT_PROVIDER',
+          'sandbox',
+        );
         if (provider === 'sandbox') {
           return sandboxPaymentAdapter;
         }

@@ -10,7 +10,9 @@ import { SandboxLineRichMenuAdapter } from './sandbox-line-rich-menu.adapter';
 
 export const LINE_CREDENTIALS_CRYPTO = Symbol('LINE_CREDENTIALS_CRYPTO');
 
-function resolveLineMessagingProvider(config: ConfigService): 'sandbox' | 'http' {
+function resolveLineMessagingProvider(
+  config: ConfigService,
+): 'sandbox' | 'http' {
   const provider = (config.get<string>('LINE_MESSAGING_PROVIDER') ?? 'sandbox')
     .trim()
     .toLowerCase();
@@ -41,18 +43,26 @@ function resolveLineMessagingProvider(config: ConfigService): 'sandbox' | 'http'
         sandbox: SandboxLineAdapter,
         http: HttpLineAdapter,
       ) => {
-        return resolveLineMessagingProvider(config) === 'sandbox' ? sandbox : http;
+        return resolveLineMessagingProvider(config) === 'sandbox'
+          ? sandbox
+          : http;
       },
     },
     {
       provide: LINE_RICH_MENU,
-      inject: [ConfigService, SandboxLineRichMenuAdapter, HttpLineRichMenuAdapter],
+      inject: [
+        ConfigService,
+        SandboxLineRichMenuAdapter,
+        HttpLineRichMenuAdapter,
+      ],
       useFactory: (
         config: ConfigService,
         sandbox: SandboxLineRichMenuAdapter,
         http: HttpLineRichMenuAdapter,
       ) => {
-        return resolveLineMessagingProvider(config) === 'sandbox' ? sandbox : http;
+        return resolveLineMessagingProvider(config) === 'sandbox'
+          ? sandbox
+          : http;
       },
     },
     {

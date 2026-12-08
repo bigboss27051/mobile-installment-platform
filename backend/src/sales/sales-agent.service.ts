@@ -252,7 +252,10 @@ export class SalesAgentService {
     return this.approve(registered.userId, input.ratePercent, actorUserId);
   }
 
-  async suspend(agentUserId: string, actorUserId: string): Promise<SalesAgentView> {
+  async suspend(
+    agentUserId: string,
+    actorUserId: string,
+  ): Promise<SalesAgentView> {
     return this.setSuspended(agentUserId, actorUserId, true);
   }
 
@@ -345,7 +348,9 @@ export class SalesAgentService {
     return this.toView(profile);
   }
 
-  async listForAdmin(status?: SalesAgentApplicationStatus): Promise<SalesAgentView[]> {
+  async listForAdmin(
+    status?: SalesAgentApplicationStatus,
+  ): Promise<SalesAgentView[]> {
     const rows = await this.prisma.salesAgentProfile.findMany({
       where: status ? { applicationStatus: status } : undefined,
       orderBy: { createdAt: 'desc' },

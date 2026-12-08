@@ -67,9 +67,9 @@ describe('permissionsForRole', () => {
   });
 
   it('owner can purchase and read mdm credits; staff read-only', () => {
-    expect(hasPermission(PlatformRole.MERCHANT_OWNER, 'mdmCredits.purchase')).toBe(
-      true,
-    );
+    expect(
+      hasPermission(PlatformRole.MERCHANT_OWNER, 'mdmCredits.purchase'),
+    ).toBe(true);
     expect(hasPermission(PlatformRole.MERCHANT_OWNER, 'mdmCredits.read')).toBe(
       true,
     );
@@ -142,9 +142,7 @@ describe('permissionsForRole', () => {
     expect(hasPermission(PlatformRole.MERCHANT_STAFF, 'plans.manage')).toBe(
       false,
     );
-    expect(hasPermission(PlatformRole.SUPER_ADMIN, 'plans.manage')).toBe(
-      false,
-    );
+    expect(hasPermission(PlatformRole.SUPER_ADMIN, 'plans.manage')).toBe(false);
   });
 
   it('sales agent perms are portal-only', () => {
@@ -152,12 +150,12 @@ describe('permissionsForRole', () => {
     expect(hasPermission(PlatformRole.SALES_AGENT, 'sales.me.manage')).toBe(
       true,
     );
-    expect(
-      hasPermission(PlatformRole.SALES_AGENT, 'mdmCredits.purchase'),
-    ).toBe(false);
-    expect(
-      hasPermission(PlatformRole.SALES_AGENT, 'sales.admin.manage'),
-    ).toBe(false);
+    expect(hasPermission(PlatformRole.SALES_AGENT, 'mdmCredits.purchase')).toBe(
+      false,
+    );
+    expect(hasPermission(PlatformRole.SALES_AGENT, 'sales.admin.manage')).toBe(
+      false,
+    );
   });
 
   it('owner can claim attribution; SA admin manages sales', () => {
@@ -167,9 +165,9 @@ describe('permissionsForRole', () => {
     expect(
       hasPermission(PlatformRole.MERCHANT_STAFF, 'sales.attribution.claim'),
     ).toBe(false);
-    expect(
-      hasPermission(PlatformRole.SUPER_ADMIN, 'sales.admin.manage'),
-    ).toBe(true);
+    expect(hasPermission(PlatformRole.SUPER_ADMIN, 'sales.admin.manage')).toBe(
+      true,
+    );
     expect(
       hasPermission(PlatformRole.MERCHANT_OWNER, 'sales.admin.manage'),
     ).toBe(false);

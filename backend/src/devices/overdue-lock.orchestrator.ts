@@ -66,7 +66,8 @@ export class OverdueLockOrchestrator {
     const reason = reasonRaw?.trim();
     if (!reason) throw new BadRequestException('REASON_REQUIRED');
     const key = idempotencyKey?.trim();
-    if (!key) throw new BadRequestException('Idempotency-Key header is required.');
+    if (!key)
+      throw new BadRequestException('Idempotency-Key header is required.');
 
     const existing = await this.prisma.devicePolicyEvaluationRun.findFirst({
       where: { tenantId, idempotencyKey: key },
@@ -160,10 +161,7 @@ export class OverdueLockOrchestrator {
         continue;
       }
 
-      if (
-        target === DesiredPresentation.LOCK &&
-        settings.requireLockApproval
-      ) {
+      if (target === DesiredPresentation.LOCK && settings.requireLockApproval) {
         const openApproval = await this.prisma.deviceLockApproval.findFirst({
           where: {
             tenantId,

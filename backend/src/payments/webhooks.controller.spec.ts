@@ -37,7 +37,10 @@ describe('WebhooksController', () => {
   it('forwards stripe webhooks with raw body to provider handler', async () => {
     const rawBody = Buffer.from('{"id":"evt_1"}');
     const req = { rawBody } as Request & { rawBody: Buffer };
-    payments.handleProviderWebhook.mockResolvedValue({ ignored: true, type: 'x' });
+    payments.handleProviderWebhook.mockResolvedValue({
+      ignored: true,
+      type: 'x',
+    });
 
     await controller.handleStripeWebhook(req, { 'stripe-signature': 'sig' });
 

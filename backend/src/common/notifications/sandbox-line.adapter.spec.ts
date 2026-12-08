@@ -15,7 +15,11 @@ describe('SandboxLineAdapter', () => {
   it('rejects invalid signature', () => {
     const body = Buffer.from('{"events":[]}');
     expect(
-      adapter.verifyWebhookSignature({ 'x-line-signature': 'nope' }, body, secret),
+      adapter.verifyWebhookSignature(
+        { 'x-line-signature': 'nope' },
+        body,
+        secret,
+      ),
     ).toBe(false);
   });
 

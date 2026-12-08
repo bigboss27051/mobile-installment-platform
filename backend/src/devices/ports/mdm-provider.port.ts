@@ -10,7 +10,8 @@ export type MdmCommandType =
 
 export type MdmCommandStatus = 'QUEUED' | 'SENT' | 'ACKNOWLEDGED' | 'FAILED';
 
-export type OsEnforcement = 'NONE' | 'PENDING' | 'SINGLE_APP_MODE' | 'DEVICE_LOCK';
+export type OsEnforcement =
+  'NONE' | 'PENDING' | 'SINGLE_APP_MODE' | 'DEVICE_LOCK';
 
 export type EnqueueMdmCommandInput = {
   tenantId: string;

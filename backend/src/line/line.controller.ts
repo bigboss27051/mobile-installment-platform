@@ -86,7 +86,11 @@ export class LineController {
     @Body() body: { reason?: string },
   ) {
     return {
-      data: await this.linking.unlink(user, customerId, body.reason ?? 'staff_unlink'),
+      data: await this.linking.unlink(
+        user,
+        customerId,
+        body.reason ?? 'staff_unlink',
+      ),
     };
   }
 

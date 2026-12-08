@@ -83,7 +83,9 @@ export const MDM_CREDIT_PACKAGE_SEEDS: Array<{
   },
 ];
 
-export function seedPackageCreateInput(seed: (typeof MDM_CREDIT_PACKAGE_SEEDS)[number]) {
+export function seedPackageCreateInput(
+  seed: (typeof MDM_CREDIT_PACKAGE_SEEDS)[number],
+) {
   return {
     code: seed.code,
     nameTh: seed.nameTh,

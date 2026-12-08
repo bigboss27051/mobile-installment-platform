@@ -31,7 +31,9 @@ export class LineConfigService {
     this.requirePerm(ctx, 'line.config');
     const tenantId = this.requireTenantId(ctx);
 
-    const channelSecretEnc = this.credentialsCrypto.encrypt(input.channelSecret);
+    const channelSecretEnc = this.credentialsCrypto.encrypt(
+      input.channelSecret,
+    );
     const accessTokenEnc = this.credentialsCrypto.encrypt(input.accessToken);
 
     const config = await this.prisma.lineChannelConfig.upsert({
@@ -131,7 +133,10 @@ export class LineConfigService {
   async markError(tenantId: string, message: string) {
     await this.prisma.lineChannelConfig.updateMany({
       where: { tenantId },
-      data: { status: LineChannelStatus.ERROR, lastError: message.slice(0, 500) },
+      data: {
+        status: LineChannelStatus.ERROR,
+        lastError: message.slice(0, 500),
+      },
     });
   }
 

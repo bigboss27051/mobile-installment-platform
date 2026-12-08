@@ -1,4 +1,11 @@
-import { Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { PermissionsGuard } from '../common/authz/permissions.guard';
 import { RequirePermissions } from '../common/authz/require-permissions.decorator';
@@ -30,20 +37,29 @@ export class ContractsController {
 
   @Get('contracts/:id')
   @AllowSupportSession()
-  async getById(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() user: TenantContext) {
+  async getById(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: TenantContext,
+  ) {
     const contract = await this.contracts.getById(user, id);
     return { data: contract };
   }
 
   @Post('contracts/:id/activate')
   @RequirePermissions('contracts.activate')
-  async activate(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() user: TenantContext) {
+  async activate(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: TenantContext,
+  ) {
     const contract = await this.contracts.activate(user, id);
     return { data: contract };
   }
 
   @Post('contracts/:id/cancel')
-  async cancel(@Param('id', new ParseUUIDPipe()) id: string, @CurrentUser() user: TenantContext) {
+  async cancel(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: TenantContext,
+  ) {
     const contract = await this.contracts.cancel(user, id);
     return { data: contract };
   }

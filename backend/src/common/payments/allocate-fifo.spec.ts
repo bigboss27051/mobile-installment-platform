@@ -1,7 +1,8 @@
 import { allocateFifo, type ScheduleOutstanding } from './allocate-fifo';
 
 function item(
-  overrides: Partial<ScheduleOutstanding> & Pick<ScheduleOutstanding, 'id' | 'seq'>,
+  overrides: Partial<ScheduleOutstanding> &
+    Pick<ScheduleOutstanding, 'id' | 'seq'>,
 ): ScheduleOutstanding {
   return {
     totalDue: '1000.00',

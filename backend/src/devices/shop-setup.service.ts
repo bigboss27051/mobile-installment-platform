@@ -26,7 +26,10 @@ export class ShopSetupService {
     return row ? this.toPublic(row) : null;
   }
 
-  async put(ctx: TenantContext, input: ShopSetupInput): Promise<ShopSetupPublic> {
+  async put(
+    ctx: TenantContext,
+    input: ShopSetupInput,
+  ): Promise<ShopSetupPublic> {
     this.requireEnroll(ctx);
     const tenantId = this.requireTenant(ctx);
     const parsed = parseShopSetupInput(input);
@@ -60,7 +63,9 @@ export class ShopSetupService {
     return isShopSetupReady(row);
   }
 
-  private toPublic(row: ShopSetupInput & { completedAt: Date | null }): ShopSetupPublic {
+  private toPublic(
+    row: ShopSetupInput & { completedAt: Date | null },
+  ): ShopSetupPublic {
     return {
       dpcAttested: row.dpcAttested,
       googleAccountReady: row.googleAccountReady,

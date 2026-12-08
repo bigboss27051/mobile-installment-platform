@@ -29,7 +29,10 @@ export class CustomersService {
     private readonly nationalIdCrypto: NationalIdCrypto,
   ) {}
 
-  async create(ctx: TenantContext, input: CreateCustomerDto): Promise<CustomerResponse> {
+  async create(
+    ctx: TenantContext,
+    input: CreateCustomerDto,
+  ): Promise<CustomerResponse> {
     const tenantId = this.requireTenantId(ctx);
     try {
       const customer = await this.prisma.customer.create({
@@ -46,7 +49,9 @@ export class CustomersService {
                   create: input.consents.map((consent) => ({
                     type: consent.type as ConsentType,
                     version: consent.version,
-                    grantedAt: consent.grantedAt ? new Date(consent.grantedAt) : new Date(),
+                    grantedAt: consent.grantedAt
+                      ? new Date(consent.grantedAt)
+                      : new Date(),
                     tenant: { connect: { id: tenantId } },
                   })),
                 }
@@ -69,7 +74,10 @@ export class CustomersService {
     return customers.map((customer) => this.toResponse(customer));
   }
 
-  async getById(ctx: TenantContext, customerId: string): Promise<CustomerResponse> {
+  async getById(
+    ctx: TenantContext,
+    customerId: string,
+  ): Promise<CustomerResponse> {
     const tenantId = this.requireTenantId(ctx);
     const customer = await this.prisma.customer.findFirst({
       where: {
@@ -116,7 +124,9 @@ export class CustomersService {
           nationalIdHash: input.nationalId
             ? this.nationalIdCrypto.hash(input.nationalId)
             : undefined,
-          nationalIdLast4: input.nationalId ? input.nationalId.slice(-4) : undefined,
+          nationalIdLast4: input.nationalId
+            ? input.nationalId.slice(-4)
+            : undefined,
         },
       });
 
@@ -148,7 +158,10 @@ export class CustomersService {
   }
 
   private rethrowConflict(error: unknown): never {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
       throw new ConflictException('Phone already exists for this tenant.');
     }
 

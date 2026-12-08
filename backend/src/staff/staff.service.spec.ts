@@ -67,9 +67,7 @@ describe('StaffService', () => {
         email: 'a@shop.com',
         fullName: 'Alice',
         status: UserStatus.ACTIVE,
-        branchAssignments: [
-          { branch: { id: 'b1', code: 'HQ', name: 'HQ' } },
-        ],
+        branchAssignments: [{ branch: { id: 'b1', code: 'HQ', name: 'HQ' } }],
       },
     ]);
 
@@ -117,9 +115,7 @@ describe('StaffService', () => {
       email: 'b@shop.com',
       fullName: 'Bob',
       status: UserStatus.ACTIVE,
-      branchAssignments: [
-        { branch: { id: 'b1', code: 'HQ', name: 'HQ' } },
-      ],
+      branchAssignments: [{ branch: { id: 'b1', code: 'HQ', name: 'HQ' } }],
     });
 
     await expect(
@@ -191,9 +187,7 @@ describe('StaffService', () => {
         email: 'a@shop.com',
         fullName: 'Alice',
         status: UserStatus.DISABLED,
-        branchAssignments: [
-          { branch: { id: 'b1', code: 'HQ', name: 'HQ' } },
-        ],
+        branchAssignments: [{ branch: { id: 'b1', code: 'HQ', name: 'HQ' } }],
       });
     prisma.user.update.mockResolvedValue({});
     prisma.refreshToken.deleteMany.mockResolvedValue({ count: 2 });

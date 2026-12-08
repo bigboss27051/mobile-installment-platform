@@ -12,6 +12,8 @@ describe('nextContractNumber', () => {
   });
 
   it('does not treat a UUID as a contract number', () => {
-    expect(nextContractNumber('11111111-1111-4111-8111-111111111111')).toBe('C000001');
+    expect(nextContractNumber('11111111-1111-4111-8111-111111111111')).toBe(
+      'C000001',
+    );
   });
 });

@@ -22,7 +22,9 @@ export class PermissionsGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<{ user?: TenantContext }>();
+    const request = context
+      .switchToHttp()
+      .getRequest<{ user?: TenantContext }>();
     const user = request.user;
     if (!user || !hasAllPermissions(user.role, required)) {
       throw new ForbiddenException('FORBIDDEN');

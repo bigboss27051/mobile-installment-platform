@@ -1,4 +1,8 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PlatformRole, Prisma } from '@prisma/client';
 import { NationalIdCrypto } from '../common/crypto/national-id.crypto';
 import { CustomersService } from './customers.service';
@@ -13,7 +17,9 @@ describe('CustomersService', () => {
     },
   };
 
-  const nationalIdCrypto = new NationalIdCrypto(Buffer.alloc(32, 9).toString('base64'));
+  const nationalIdCrypto = new NationalIdCrypto(
+    Buffer.alloc(32, 9).toString('base64'),
+  );
   const service = new CustomersService(prisma as never, nationalIdCrypto);
 
   const ctx = {
@@ -141,7 +147,9 @@ describe('CustomersService', () => {
   it('throws when customer does not exist in tenant', async () => {
     prisma.customer.findFirst.mockResolvedValue(null);
 
-    await expect(service.getById(ctx, 'missing')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.getById(ctx, 'missing')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('updates customer and remasks national ID when nationalId is updated', async () => {

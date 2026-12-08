@@ -10,7 +10,9 @@ import { OBJECT_STORAGE } from './object-storage.port';
       provide: OBJECT_STORAGE,
       inject: [ConfigService],
       useFactory: (configService: ConfigService) =>
-        new LocalObjectStorageAdapter(configService.get<string>('KYC_STORAGE_ROOT', './storage/kyc')),
+        new LocalObjectStorageAdapter(
+          configService.get<string>('KYC_STORAGE_ROOT', './storage/kyc'),
+        ),
     },
   ],
   exports: [OBJECT_STORAGE],

@@ -9,7 +9,9 @@ import {
 
 @Injectable()
 export class SandboxLineRichMenuAdapter implements LineRichMenuPort {
-  async createRichMenu(input: CreateRichMenuInput): Promise<{ richMenuId: string }> {
+  async createRichMenu(
+    input: CreateRichMenuInput,
+  ): Promise<{ richMenuId: string }> {
     void input;
     return { richMenuId: `sandbox_richmenu_${randomUUID()}` };
   }

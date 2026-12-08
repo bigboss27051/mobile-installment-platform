@@ -64,7 +64,9 @@ describe('ApplicationsService', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    prisma.$transaction.mockImplementation(async (cb: (tx: typeof prisma) => unknown) => cb(prisma));
+    prisma.$transaction.mockImplementation(
+      async (cb: (tx: typeof prisma) => unknown) => cb(prisma),
+    );
   });
 
   it('rejects create without tenant context', async () => {
@@ -357,7 +359,9 @@ describe('ApplicationsService', () => {
     });
     prisma.kycCase.findFirst.mockResolvedValue(null);
 
-    await expect(service.submit(tenantCtx, 'app-1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.submit(tenantCtx, 'app-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(inventory.reserve).not.toHaveBeenCalled();
   });
 
@@ -380,7 +384,10 @@ describe('ApplicationsService', () => {
       updatedAt: new Date('2026-01-01T00:00:00.000Z'),
       scorecard: null,
     });
-    prisma.kycCase.findFirst.mockResolvedValue({ id: 'kyc-1', status: KycCaseStatus.APPROVED });
+    prisma.kycCase.findFirst.mockResolvedValue({
+      id: 'kyc-1',
+      status: KycCaseStatus.APPROVED,
+    });
     inventory.reserve.mockResolvedValue({ id: 'imei-1' });
     const submittedAt = new Date('2026-01-02T00:00:00.000Z');
     prisma.application.update.mockResolvedValue({
@@ -406,8 +413,14 @@ describe('ApplicationsService', () => {
         score: 85,
         band: ScorecardBand.HIGH,
         reasonsJson: [
-          { code: 'DP_OK', message: 'Down payment is between 20% and 30% of principal' },
-          { code: 'TERM_SHORT', message: 'Installment term is six months or shorter' },
+          {
+            code: 'DP_OK',
+            message: 'Down payment is between 20% and 30% of principal',
+          },
+          {
+            code: 'TERM_SHORT',
+            message: 'Installment term is six months or shorter',
+          },
         ],
         version: 'r1c-v1',
         createdAt: submittedAt,
@@ -453,10 +466,17 @@ describe('ApplicationsService', () => {
       updatedAt: new Date('2026-01-01T00:00:00.000Z'),
       scorecard: null,
     });
-    prisma.kycCase.findFirst.mockResolvedValue({ id: 'kyc-1', status: KycCaseStatus.APPROVED });
-    inventory.reserve.mockRejectedValue(new ConflictException('IMEI unavailable'));
+    prisma.kycCase.findFirst.mockResolvedValue({
+      id: 'kyc-1',
+      status: KycCaseStatus.APPROVED,
+    });
+    inventory.reserve.mockRejectedValue(
+      new ConflictException('IMEI unavailable'),
+    );
 
-    await expect(service.submit(tenantCtx, 'app-1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.submit(tenantCtx, 'app-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(prisma.application.update).not.toHaveBeenCalled();
   });
 
@@ -479,11 +499,16 @@ describe('ApplicationsService', () => {
       updatedAt: new Date('2026-01-01T00:00:00.000Z'),
       scorecard: null,
     });
-    prisma.kycCase.findFirst.mockResolvedValue({ id: 'kyc-1', status: KycCaseStatus.APPROVED });
+    prisma.kycCase.findFirst.mockResolvedValue({
+      id: 'kyc-1',
+      status: KycCaseStatus.APPROVED,
+    });
     inventory.reserve.mockResolvedValue({ id: 'imei-1' });
     prisma.application.update.mockRejectedValue(new Error('db exploded'));
 
-    await expect(service.submit(tenantCtx, 'app-1')).rejects.toThrow('db exploded');
+    await expect(service.submit(tenantCtx, 'app-1')).rejects.toThrow(
+      'db exploded',
+    );
     expect(inventory.release).toHaveBeenCalledWith(tenantCtx, 'imei-1', {
       reason: 'application:app-1:compensation',
     });
@@ -508,10 +533,15 @@ describe('ApplicationsService', () => {
       updatedAt: new Date('2026-01-01T00:00:00.000Z'),
       scorecard: null,
     });
-    prisma.kycCase.findFirst.mockResolvedValue({ id: 'kyc-1', status: KycCaseStatus.APPROVED });
+    prisma.kycCase.findFirst.mockResolvedValue({
+      id: 'kyc-1',
+      status: KycCaseStatus.APPROVED,
+    });
     inventory.reserve.mockResolvedValue({ id: 'imei-1' });
 
-    await expect(service.submit(tenantCtx, 'app-1')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service.submit(tenantCtx, 'app-1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
     expect(prisma.application.update).not.toHaveBeenCalled();
     expect(inventory.release).toHaveBeenCalledWith(tenantCtx, 'imei-1', {
       reason: 'application:app-1:compensation',
@@ -559,23 +589,23 @@ describe('ApplicationsService', () => {
         scorecard: null,
       })
       .mockResolvedValueOnce({
-      id: 'app-1',
-      tenantId: 'tenant-a',
-      customerId: 'customer-1',
-      imeiUnitId: 'imei-1',
-      planId: 'plan-1',
-      principal: new Prisma.Decimal('12000.00'),
-      downPayment: new Prisma.Decimal('3000.00'),
-      termMonths: 6,
-      interestMethod: InterestMethod.FLAT,
-      annualRate: new Prisma.Decimal('12.00'),
-      status: ApplicationStatus.APPROVED,
-      submittedAt: new Date('2026-01-01T00:00:00.000Z'),
-      decidedAt,
-      createdAt: new Date('2026-01-01T00:00:00.000Z'),
-      updatedAt: decidedAt,
-      scorecard: null,
-    });
+        id: 'app-1',
+        tenantId: 'tenant-a',
+        customerId: 'customer-1',
+        imeiUnitId: 'imei-1',
+        planId: 'plan-1',
+        principal: new Prisma.Decimal('12000.00'),
+        downPayment: new Prisma.Decimal('3000.00'),
+        termMonths: 6,
+        interestMethod: InterestMethod.FLAT,
+        annualRate: new Prisma.Decimal('12.00'),
+        status: ApplicationStatus.APPROVED,
+        submittedAt: new Date('2026-01-01T00:00:00.000Z'),
+        decidedAt,
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        updatedAt: decidedAt,
+        scorecard: null,
+      });
     prisma.approvalAction.create.mockResolvedValue({ id: 'approval-1' });
 
     await expect(
@@ -661,23 +691,23 @@ describe('ApplicationsService', () => {
         scorecard: null,
       })
       .mockResolvedValueOnce({
-      id: 'app-1',
-      tenantId: 'tenant-a',
-      customerId: 'customer-1',
-      imeiUnitId: 'imei-1',
-      planId: 'plan-1',
-      principal: new Prisma.Decimal('12000.00'),
-      downPayment: new Prisma.Decimal('3000.00'),
-      termMonths: 6,
-      interestMethod: InterestMethod.FLAT,
-      annualRate: new Prisma.Decimal('12.00'),
-      status: ApplicationStatus.REJECTED,
-      submittedAt: new Date('2026-01-01T00:00:00.000Z'),
-      decidedAt: new Date('2026-01-05T00:00:00.000Z'),
-      createdAt: new Date('2026-01-01T00:00:00.000Z'),
-      updatedAt: new Date('2026-01-05T00:00:00.000Z'),
-      scorecard: null,
-    });
+        id: 'app-1',
+        tenantId: 'tenant-a',
+        customerId: 'customer-1',
+        imeiUnitId: 'imei-1',
+        planId: 'plan-1',
+        principal: new Prisma.Decimal('12000.00'),
+        downPayment: new Prisma.Decimal('3000.00'),
+        termMonths: 6,
+        interestMethod: InterestMethod.FLAT,
+        annualRate: new Prisma.Decimal('12.00'),
+        status: ApplicationStatus.REJECTED,
+        submittedAt: new Date('2026-01-01T00:00:00.000Z'),
+        decidedAt: new Date('2026-01-05T00:00:00.000Z'),
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        updatedAt: new Date('2026-01-05T00:00:00.000Z'),
+        scorecard: null,
+      });
     prisma.approvalAction.create.mockResolvedValue({ id: 'approval-1' });
 
     await expect(
@@ -771,7 +801,9 @@ describe('ApplicationsService', () => {
     });
     prisma.application.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(service.cancel(tenantCtx, 'app-1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.cancel(tenantCtx, 'app-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(prisma.imeiUnit.updateMany).not.toHaveBeenCalled();
   });
 
@@ -965,7 +997,9 @@ describe('ApplicationsService', () => {
     });
     prisma.application.updateMany.mockResolvedValue({ count: 0 });
 
-    await expect(service.cancel(tenantCtx, 'app-1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.cancel(tenantCtx, 'app-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(prisma.application.updateMany).toHaveBeenCalled();
   });
 });

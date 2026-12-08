@@ -834,7 +834,11 @@ export class PaymentsService {
         });
       }
 
-      const { tenantId: _t, contractId: _c, ...publicData } = summary.data as {
+      const {
+        tenantId: _t,
+        contractId: _c,
+        ...publicData
+      } = summary.data as {
         providerEventId: string;
         transactionId: string;
         amount: string;

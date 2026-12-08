@@ -14,7 +14,9 @@ type FetchLike = typeof fetch;
 export class HttpLineRichMenuAdapter implements LineRichMenuPort {
   constructor(private readonly fetchImpl: FetchLike = fetch) {}
 
-  async createRichMenu(input: CreateRichMenuInput): Promise<{ richMenuId: string }> {
+  async createRichMenu(
+    input: CreateRichMenuInput,
+  ): Promise<{ richMenuId: string }> {
     const response = await this.fetchImpl(`${LINE_API}/v2/bot/richmenu`, {
       method: 'POST',
       headers: {

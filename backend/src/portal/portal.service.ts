@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   DeviceBindingStatus,
   Prisma,
@@ -80,7 +84,9 @@ export class PortalService {
 
     let outstanding = new Prisma.Decimal('0.00');
     for (const item of scheduleItems) {
-      outstanding = outstanding.plus(remainingBalance(item.totalDue, item.amountPaid));
+      outstanding = outstanding.plus(
+        remainingBalance(item.totalDue, item.amountPaid),
+      );
     }
 
     return {
@@ -95,19 +101,17 @@ export class PortalService {
       annualRate: contract.annualRate.toFixed(2),
       currency: contract.currency,
       outstandingBalance: outstanding.toFixed(2),
-      scheduleItems: scheduleItems.map(
-        (item): PortalScheduleItem => ({
-          id: item.id,
-          seq: item.seq,
-          dueDate: item.dueDate.toISOString().slice(0, 10),
-          principalDue: item.principalDue.toFixed(2),
-          interestDue: item.interestDue.toFixed(2),
-          feesDue: item.feesDue.toFixed(2),
-          totalDue: item.totalDue.toFixed(2),
-          amountPaid: item.amountPaid.toFixed(2),
-          status: item.status,
-        }),
-      ),
+      scheduleItems: scheduleItems.map((item): PortalScheduleItem => ({
+        id: item.id,
+        seq: item.seq,
+        dueDate: item.dueDate.toISOString().slice(0, 10),
+        principalDue: item.principalDue.toFixed(2),
+        interestDue: item.interestDue.toFixed(2),
+        feesDue: item.feesDue.toFixed(2),
+        totalDue: item.totalDue.toFixed(2),
+        amountPaid: item.amountPaid.toFixed(2),
+        status: item.status,
+      })),
       paymentIntents: paymentIntents.map((intent) => ({
         id: intent.id,
         amount: intent.amount.toFixed(2),
@@ -148,29 +152,31 @@ export class PortalService {
       return this.emptyLockStatus(merchantName);
     }
 
-    const [scheduleItems, paymentIntents, binding, session] = await Promise.all([
-      this.prisma.paymentScheduleItem.findMany({
-        where: { tenantId, contractId: contract.id },
-        orderBy: { seq: 'asc' },
-      }),
-      this.prisma.paymentIntent.findMany({
-        where: { tenantId, contractId: contract.id },
-        orderBy: { createdAt: 'desc' },
-        take: 1,
-      }),
-      this.prisma.deviceContractBinding.findFirst({
-        where: {
-          tenantId,
-          contractId: contract.id,
-          status: DeviceBindingStatus.ACTIVE,
-        },
-        include: { device: true },
-      }),
-      this.prisma.deviceEnrollmentSession.findFirst({
-        where: { tenantId, contractId: contract.id },
-        orderBy: { createdAt: 'desc' },
-      }),
-    ]);
+    const [scheduleItems, paymentIntents, binding, session] = await Promise.all(
+      [
+        this.prisma.paymentScheduleItem.findMany({
+          where: { tenantId, contractId: contract.id },
+          orderBy: { seq: 'asc' },
+        }),
+        this.prisma.paymentIntent.findMany({
+          where: { tenantId, contractId: contract.id },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        }),
+        this.prisma.deviceContractBinding.findFirst({
+          where: {
+            tenantId,
+            contractId: contract.id,
+            status: DeviceBindingStatus.ACTIVE,
+          },
+          include: { device: true },
+        }),
+        this.prisma.deviceEnrollmentSession.findFirst({
+          where: { tenantId, contractId: contract.id },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ],
+    );
 
     const now = new Date();
     let outstanding = new Prisma.Decimal('0.00');
@@ -180,7 +186,10 @@ export class PortalService {
       outstanding = outstanding.plus(leftover);
       if (leftover.gt(0)) {
         const overdue = daysOverdue(item.dueDate, now);
-        if (overdue > 0 && (maxOverdueDays === null || overdue > maxOverdueDays)) {
+        if (
+          overdue > 0 &&
+          (maxOverdueDays === null || overdue > maxOverdueDays)
+        ) {
           maxOverdueDays = overdue;
         }
       }
@@ -232,7 +241,8 @@ export class PortalService {
       currency: 'THB',
       merchantName,
       latestIntent: null,
-      disclaimer: 'Device OS enforcement is not active. This screen is app UI only.',
+      disclaimer:
+        'Device OS enforcement is not active. This screen is app UI only.',
     };
   }
 

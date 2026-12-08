@@ -72,8 +72,11 @@ export class LineWebhookService {
 
     const body = JSON.parse(rawBody.toString('utf8')) as LineWebhookBody;
     const events = body.events ?? [];
-    const results: Array<{ providerEventId: string; replay?: boolean; reply?: string }> =
-      [];
+    const results: Array<{
+      providerEventId: string;
+      replay?: boolean;
+      reply?: string;
+    }> = [];
 
     for (const event of events) {
       const providerEventId =
@@ -125,17 +128,23 @@ export class LineWebhookService {
             lineUserId,
             rawToken: linkMatch[1],
           });
-          await this.reply(accessToken, lineUserId, 'เชื่อมต่อ LINE กับบัญชีลูกค้าสำเร็จแล้ว');
+          await this.reply(
+            accessToken,
+            lineUserId,
+            'เชื่อมต่อ LINE กับบัญชีลูกค้าสำเร็จแล้ว',
+          );
           return 'linked';
         } catch (error: unknown) {
-          const msg =
-            error instanceof Error ? error.message : 'เชื่อมต่อไม่สำเร็จ';
+          const msg = error instanceof Error ? error.message : 'เชื่อมต่อไม่สำเร็จ';
           await this.reply(accessToken, lineUserId, msg);
           return 'link_failed';
         }
       }
 
-      const link = await this.linking.findActiveByLineUser(tenantId, lineUserId);
+      const link = await this.linking.findActiveByLineUser(
+        tenantId,
+        lineUserId,
+      );
       if (!link) {
         await this.reply(
           accessToken,
@@ -203,7 +212,11 @@ export class LineWebhookService {
           return 'next_pick';
         }
         const s = selected ?? contracts[0];
-        await this.reply(accessToken, lineUserId, this.installmentQuery.formatNextReply(s));
+        await this.reply(
+          accessToken,
+          lineUserId,
+          this.installmentQuery.formatNextReply(s),
+        );
         return 'next';
       }
 
@@ -262,11 +275,7 @@ export class LineWebhookService {
 
     const target = selected ?? contracts[0];
     if (!target) {
-      await this.reply(
-        params.accessToken,
-        params.lineUserId,
-        'ไม่พบสัญญาที่จ่ายได้',
-      );
+      await this.reply(params.accessToken, params.lineUserId, 'ไม่พบสัญญาที่จ่ายได้');
       return 'pay_empty';
     }
 

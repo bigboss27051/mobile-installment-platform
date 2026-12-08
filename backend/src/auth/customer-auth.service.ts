@@ -10,10 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { CustomerStatus, TenantStatus } from '@prisma/client';
 import { randomInt } from 'crypto';
-import {
-  SMS_OTP,
-  SmsOtpPort,
-} from '../common/notifications/sms-otp.port';
+import { SMS_OTP, SmsOtpPort } from '../common/notifications/sms-otp.port';
 import { PrismaService } from '../prisma/prisma.service';
 import { customerOtpMatches, hashCustomerOtp } from './customer-otp';
 

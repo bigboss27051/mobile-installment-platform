@@ -49,7 +49,11 @@ describe('DeviceLifecycleService', () => {
     cancelPendingForDevice: jest.fn().mockResolvedValue(0),
   };
   const mdmCredits = {
-    commit: jest.fn().mockResolvedValue({ tenantId: 'tenant-a', availableCredits: 0, reservedCredits: 0 }),
+    commit: jest.fn().mockResolvedValue({
+      tenantId: 'tenant-a',
+      availableCredits: 0,
+      reservedCredits: 0,
+    }),
   };
   const service = new DeviceLifecycleService(
     prisma as never,
@@ -87,8 +91,8 @@ describe('DeviceLifecycleService', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    prisma.$transaction.mockImplementation(async (fn: (tx: typeof prisma) => unknown) =>
-      fn(prisma),
+    prisma.$transaction.mockImplementation(
+      async (fn: (tx: typeof prisma) => unknown) => fn(prisma),
     );
     prisma.deviceEnrollmentSession.updateMany.mockResolvedValue({ count: 0 });
   });
@@ -134,9 +138,9 @@ describe('DeviceLifecycleService', () => {
     expect(JSON.stringify(view)).not.toContain('hashed');
 
     prisma.device.findFirst.mockResolvedValueOnce(null);
-    await expect(service.getDashboard(tenantCtx, 'other')).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.getDashboard(tenantCtx, 'other'),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('sets agentReady false when UNENROLLED or token missing', async () => {
@@ -464,7 +468,11 @@ describe('DeviceLifecycleService', () => {
 
     const result = await service.activate(
       tenantCtx,
-      { enrollmentSessionId: 'sess-1', contractId: 'c1', reason: 'after check-in' },
+      {
+        enrollmentSessionId: 'sess-1',
+        contractId: 'c1',
+        reason: 'after check-in',
+      },
       'idem-checkin',
     );
 
@@ -693,7 +701,10 @@ describe('DeviceLifecycleService', () => {
     expect(result.status).toBe(DeviceBindingStatus.UNBOUND);
     expect(prisma.deviceAuditEvent.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ action: 'UNBIND', reason: 'customer returned' }),
+        data: expect.objectContaining({
+          action: 'UNBIND',
+          reason: 'customer returned',
+        }),
       }),
     );
   });

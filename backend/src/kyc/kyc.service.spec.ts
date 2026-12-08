@@ -51,11 +51,7 @@ describe('KycService', () => {
     analyzeIdDocuments: jest.fn(),
   };
 
-  const service = new KycService(
-    prisma as never,
-    objectStorage,
-    ocrProvider,
-  );
+  const service = new KycService(prisma as never, objectStorage, ocrProvider);
 
   const ctx = {
     tenantId: 'tenant-a',
@@ -80,15 +76,17 @@ describe('KycService', () => {
   });
 
   it('rejects createCase without tenant context', async () => {
-    await expect(service.createCase(noTenantCtx, 'customer-1')).rejects.toBeInstanceOf(
-      ForbiddenException,
-    );
+    await expect(
+      service.createCase(noTenantCtx, 'customer-1'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('rejects createCase when customer is outside tenant scope', async () => {
     prisma.customer.findFirst.mockResolvedValue(null);
 
-    await expect(service.createCase(ctx, 'customer-1')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.createCase(ctx, 'customer-1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it.each([
@@ -103,7 +101,9 @@ describe('KycService', () => {
       status: openStatus,
     });
 
-    await expect(service.createCase(ctx, 'customer-1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.createCase(ctx, 'customer-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('creates a DRAFT case when no open case exists', async () => {
@@ -235,7 +235,9 @@ describe('KycService', () => {
   });
 
   it('rejects submit without tenant context', async () => {
-    await expect(service.submit(noTenantCtx, 'case-1')).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.submit(noTenantCtx, 'case-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it('transitions submit from NEEDS_RESUBMIT to SUBMITTED', async () => {
@@ -264,11 +266,15 @@ describe('KycService', () => {
       status: KycCaseStatus.APPROVED,
     });
 
-    await expect(service.submit(ctx, 'case-1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.submit(ctx, 'case-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('rejects runOcr without tenant context', async () => {
-    await expect(service.runOcr(noTenantCtx, 'case-1')).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.runOcr(noTenantCtx, 'case-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it('runs OCR on SUBMITTED case and transitions to IN_REVIEW', async () => {
@@ -277,7 +283,10 @@ describe('KycService', () => {
       tenantId: 'tenant-a',
       customerId: 'customer-1',
       status: KycCaseStatus.SUBMITTED,
-      documents: [{ type: KycDocumentType.ID_FRONT }, { type: KycDocumentType.SELFIE }],
+      documents: [
+        { type: KycDocumentType.ID_FRONT },
+        { type: KycDocumentType.SELFIE },
+      ],
     });
     (ocrProvider.analyzeIdDocuments as jest.Mock).mockResolvedValue({
       provider: 'sandbox',
@@ -321,11 +330,15 @@ describe('KycService', () => {
       documents: [],
     });
 
-    await expect(service.runOcr(ctx, 'case-1')).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.runOcr(ctx, 'case-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
   });
 
   it('rejects getCase without tenant context', async () => {
-    await expect(service.getCase(noTenantCtx, 'case-1')).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.getCase(noTenantCtx, 'case-1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it('gets case by id within tenant scope', async () => {
@@ -346,7 +359,9 @@ describe('KycService', () => {
   it('throws on getCase when not found in tenant', async () => {
     prisma.kycCase.findFirst.mockResolvedValue(null);
 
-    await expect(service.getCase(ctx, 'missing')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.getCase(ctx, 'missing')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 
   it('approves case from IN_REVIEW and appends audit action', async () => {
@@ -514,7 +529,9 @@ describe('KycService', () => {
   });
 
   it('rejects listCases without tenant context', async () => {
-    await expect(service.listCases(noTenantCtx)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service.listCases(noTenantCtx)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(prisma.kycCase.findMany).not.toHaveBeenCalled();
   });
 

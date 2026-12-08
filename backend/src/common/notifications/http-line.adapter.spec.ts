@@ -17,7 +17,11 @@ describe('HttpLineAdapter', () => {
     const adapter = new HttpLineAdapter();
     const body = Buffer.from('{"events":[]}');
     expect(
-      adapter.verifyWebhookSignature({ 'x-line-signature': 'nope' }, body, secret),
+      adapter.verifyWebhookSignature(
+        { 'x-line-signature': 'nope' },
+        body,
+        secret,
+      ),
     ).toBe(false);
   });
 

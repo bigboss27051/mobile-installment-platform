@@ -70,9 +70,9 @@ describe('LinePaySessionService', () => {
 
     expect(result.rawToken.length).toBeGreaterThan(20);
     expect(result.payUrl).toContain('session=');
-    expect(result.payUrl.startsWith('https://dev.mb-pay.net/line-pay?session=')).toBe(
-      true,
-    );
+    expect(
+      result.payUrl.startsWith('https://dev.mb-pay.net/line-pay?session='),
+    ).toBe(true);
     const expiresMs = result.expiresAt.getTime() - Date.now();
     expect(expiresMs).toBeGreaterThan(14 * 60 * 1000);
     expect(expiresMs).toBeLessThan(16 * 60 * 1000);
@@ -237,7 +237,9 @@ describe('LinePaySessionService', () => {
   it('rejects NEXT when no unpaid installment', async () => {
     mockOpenSession();
     installmentQuery.summarizeForCustomer.mockResolvedValue({
-      contracts: [{ ...summary, nextDueAmount: null, outstandingBalance: '0.00' }],
+      contracts: [
+        { ...summary, nextDueAmount: null, outstandingBalance: '0.00' },
+      ],
       selected: { ...summary, nextDueAmount: null, outstandingBalance: '0.00' },
     });
 

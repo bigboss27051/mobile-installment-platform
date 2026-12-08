@@ -181,7 +181,9 @@ describe('LineWebhookService', () => {
     );
     expect(channel.sendTextMessage).toHaveBeenCalledWith(
       expect.objectContaining({
-        text: expect.stringContaining('https://dev.mb-pay.net/line-pay?session=raw'),
+        text: expect.stringContaining(
+          'https://dev.mb-pay.net/line-pay?session=raw',
+        ),
       }),
     );
     expect(channel.sendTextMessage.mock.calls[0][0].text).toContain('C000001');
