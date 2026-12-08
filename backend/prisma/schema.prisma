@@ -373,6 +373,7 @@ model Tenant {
   paymentScheduleItems PaymentScheduleItem[]
   paymentIntents      PaymentIntent[]
   paymentTransactions PaymentTransaction[]
+  paymentSlipProofs   PaymentSlipProof[]
   allocations         Allocation[]
   ledgerEntries       LedgerEntry[]
   customerOtpChallenges CustomerOtpChallenge[]
@@ -875,6 +876,7 @@ model PaymentIntent {
   qrPayloadJson        Json?               @map("qr_payload_json")
   createdByUserId      String?             @map("created_by_user_id") @db.Uuid
   createdByCustomerId  String?             @map("created_by_customer_id") @db.Uuid
+  expiresAt            DateTime            @map("expires_at")
   createdAt            DateTime            @default(now()) @map("created_at")
   updatedAt            DateTime            @updatedAt @map("updated_at")
   tenant               Tenant              @relation(fields: [tenantId], references: [id])
@@ -882,10 +884,27 @@ model PaymentIntent {
   createdBy            User?               @relation(fields: [createdByUserId], references: [id])
   createdByCustomer    Customer?           @relation(fields: [createdByCustomerId], references: [id])
   transaction          PaymentTransaction?
+  slipProof            PaymentSlipProof?
 
   @@unique([tenantId, idempotencyKey])
   @@index([tenantId, contractId])
   @@map("payment_intents")
+}
+
+model PaymentSlipProof {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  paymentIntentId String   @unique @map("payment_intent_id") @db.Uuid
+  storageKey      String   @map("storage_key")
+  mimeType        String   @map("mime_type")
+  byteSize        Int      @map("byte_size")
+  lineUserId      String?  @map("line_user_id")
+  uploadedAt      DateTime @default(now()) @map("uploaded_at")
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  paymentIntent   PaymentIntent @relation(fields: [paymentIntentId], references: [id])
+
+  @@index([tenantId, uploadedAt])
+  @@map("payment_slip_proofs")
 }
 
 model PaymentTransaction {
