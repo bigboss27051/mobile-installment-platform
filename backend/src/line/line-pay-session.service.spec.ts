@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   ConflictException,
   GoneException,
   NotFoundException,
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { PaymentIntentStatus, Prisma } from '@prisma/client';
 import { LineCredentialsCrypto } from '../common/notifications/line-credentials-crypto';
 import { LinePaySessionService } from './line-pay-session.service';
 
@@ -31,13 +33,18 @@ describe('LinePaySessionService', () => {
       update: jest.fn(),
     },
     tenant: { findFirst: jest.fn() },
-    paymentIntent: { findFirst: jest.fn() },
+    paymentIntent: { findFirst: jest.fn(), findMany: jest.fn() },
   };
   const installmentQuery = {
     summarizeForCustomer: jest.fn(),
   };
   const payments = {
     createIntent: jest.fn(),
+    settleFromSlip: jest.fn(),
+  };
+  const slipStorage = {
+    putObject: jest.fn(),
+    getObject: jest.fn(),
   };
 
   const service = new LinePaySessionService(
@@ -45,6 +52,7 @@ describe('LinePaySessionService', () => {
     crypto,
     installmentQuery as never,
     payments as never,
+    slipStorage as never,
   );
 
   const prevBase = process.env.LINE_PAY_LIFF_BASE_URL;
@@ -315,5 +323,155 @@ describe('LinePaySessionService', () => {
         idempotencyKey: 'idem-x',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  function mockSessionForSlip(overrides: Record<string, unknown> = {}) {
+    prisma.linePaySession.findUnique.mockResolvedValue({
+      id: 's1',
+      tenantId: 't1',
+      customerId: 'c1',
+      lineUserId: 'U1',
+      preferredContractId: 'contract-1',
+      expiresAt: new Date(Date.now() + 60_000),
+      consumedAt: null,
+      ...overrides,
+    });
+  }
+
+  it('listAwaitingIntents returns only customer AWAITING_PROVIDER non-expired intents with contractNumber', async () => {
+    mockSessionForSlip();
+    prisma.paymentIntent.findMany.mockResolvedValue([
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        amount: new Prisma.Decimal('1500.00'),
+        currency: 'THB',
+        expiresAt: new Date(Date.now() + 60_000),
+        contract: { contractNumber: 'C000001' },
+      },
+    ]);
+
+    const result = await service.listAwaitingIntents('tok');
+    expect(result.data.intents).toEqual([
+      expect.objectContaining({
+        contractNumber: 'C000001',
+        amount: '1500.00',
+        statusLabel: 'รอชำระ',
+      }),
+    ]);
+    expect(prisma.paymentIntent.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenantId: 't1',
+          status: PaymentIntentStatus.AWAITING_PROVIDER,
+          contract: { customerId: 'c1' },
+        }),
+      }),
+    );
+  });
+
+  it('listAwaitingIntents isolates other tenants/customers', async () => {
+    mockSessionForSlip({ tenantId: 't-other', customerId: 'c-other' });
+    prisma.paymentIntent.findMany.mockResolvedValue([]);
+
+    await service.listAwaitingIntents('tok');
+    expect(prisma.paymentIntent.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenantId: 't-other',
+          contract: { customerId: 'c-other' },
+        }),
+      }),
+    );
+  });
+
+  it('uploadSlip stores object and calls payments.settleFromSlip', async () => {
+    mockSessionForSlip();
+    prisma.paymentIntent.findFirst.mockResolvedValue({
+      id: '11111111-1111-4111-8111-111111111111',
+    });
+    slipStorage.putObject.mockResolvedValue(undefined);
+    payments.settleFromSlip.mockResolvedValue({
+      data: { status: 'SUCCEEDED', replay: false },
+    });
+
+    const file = Buffer.from('fake-jpeg');
+    await service.uploadSlip({
+      rawToken: 'tok',
+      intentId: '11111111-1111-4111-8111-111111111111',
+      file,
+      mimeType: 'image/jpeg',
+    });
+
+    expect(slipStorage.putObject).toHaveBeenCalledWith(
+      expect.stringContaining('t1/11111111-1111-4111-8111-111111111111/'),
+      file,
+      'image/jpeg',
+    );
+    expect(payments.settleFromSlip).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 't1',
+        intentId: '11111111-1111-4111-8111-111111111111',
+        mimeType: 'image/jpeg',
+        byteSize: file.length,
+        lineUserId: 'U1',
+      }),
+    );
+  });
+
+  it('uploadSlip rejects wrong customer intent', async () => {
+    mockSessionForSlip();
+    prisma.paymentIntent.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.uploadSlip({
+        rawToken: 'tok',
+        intentId: '11111111-1111-4111-8111-111111111111',
+        file: Buffer.from('x'),
+        mimeType: 'image/jpeg',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(payments.settleFromSlip).not.toHaveBeenCalled();
+  });
+
+  it('uploadSlip rejects non image or >5MB', async () => {
+    mockSessionForSlip();
+
+    await expect(
+      service.uploadSlip({
+        rawToken: 'tok',
+        intentId: '11111111-1111-4111-8111-111111111111',
+        file: Buffer.from('x'),
+        mimeType: 'application/pdf',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    await expect(
+      service.uploadSlip({
+        rawToken: 'tok',
+        intentId: '11111111-1111-4111-8111-111111111111',
+        file: Buffer.alloc(5 * 1024 * 1024 + 1),
+        mimeType: 'image/png',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('uploadSlip allowed when session already consumed', async () => {
+    mockSessionForSlip({ consumedAt: new Date() });
+    prisma.paymentIntent.findFirst.mockResolvedValue({
+      id: '11111111-1111-4111-8111-111111111111',
+    });
+    slipStorage.putObject.mockResolvedValue(undefined);
+    payments.settleFromSlip.mockResolvedValue({
+      data: { status: 'SUCCEEDED', replay: false },
+    });
+
+    await expect(
+      service.uploadSlip({
+        rawToken: 'tok',
+        intentId: '11111111-1111-4111-8111-111111111111',
+        file: Buffer.from('jpeg'),
+        mimeType: 'image/jpeg',
+      }),
+    ).resolves.toBeDefined();
   });
 });

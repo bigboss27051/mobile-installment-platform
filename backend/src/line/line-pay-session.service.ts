@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   GoneException,
   Inject,
@@ -7,16 +8,22 @@ import {
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { randomBytes } from 'crypto';
+import { PaymentIntentStatus, Prisma } from '@prisma/client';
+import { randomBytes, randomUUID } from 'crypto';
 import { LINE_CREDENTIALS_CRYPTO } from '../common/notifications/notifications.module';
 import { LineCredentialsCrypto } from '../common/notifications/line-credentials-crypto';
+import {
+  ObjectStoragePort,
+  PAYMENT_SLIP_STORAGE,
+} from '../common/storage/object-storage.port';
 import { TenantContext } from '../common/tenant/tenant-context';
 import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { LineInstallmentQueryService } from './line-installment-query.service';
 
 const PAY_TTL_MS = 15 * 60 * 1000;
+const SLIP_MAX_BYTES = 5 * 1024 * 1024;
+const SLIP_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 const CONTRACT_STATUS_TH: Record<string, string> = {
   DRAFT: 'ฉบับร่าง',
@@ -33,6 +40,8 @@ export class LinePaySessionService {
     private readonly credentialsCrypto: LineCredentialsCrypto,
     private readonly installmentQuery: LineInstallmentQueryService,
     private readonly payments: PaymentsService,
+    @Inject(PAYMENT_SLIP_STORAGE)
+    private readonly slipStorage: ObjectStoragePort,
   ) {}
 
   async create(params: {
@@ -105,6 +114,88 @@ export class LinePaySessionService {
         })),
       },
     };
+  }
+
+  async listAwaitingIntents(rawToken: string) {
+    const session = await this.findSessionByRawToken(rawToken);
+    this.assertNotExpired(session);
+
+    const intents = await this.prisma.paymentIntent.findMany({
+      where: {
+        tenantId: session.tenantId,
+        status: PaymentIntentStatus.AWAITING_PROVIDER,
+        expiresAt: { gt: new Date() },
+        contract: { customerId: session.customerId },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        amount: true,
+        currency: true,
+        expiresAt: true,
+        contract: { select: { contractNumber: true } },
+      },
+    });
+
+    return {
+      data: {
+        intents: intents.map((intent) => ({
+          intentId: intent.id,
+          contractNumber: intent.contract.contractNumber,
+          amount: intent.amount.toFixed(2),
+          currency: intent.currency,
+          expiresAt: intent.expiresAt,
+          statusLabel: 'รอชำระ',
+        })),
+      },
+    };
+  }
+
+  async uploadSlip(params: {
+    rawToken: string;
+    intentId: string;
+    file: Buffer;
+    mimeType: string;
+  }) {
+    const session = await this.findSessionByRawToken(params.rawToken);
+    this.assertNotExpired(session);
+
+    if (!SLIP_MIME.has(params.mimeType)) {
+      throw new BadRequestException(
+        'Slip must be image/jpeg, image/png, or image/webp.',
+      );
+    }
+    if (params.file.length === 0 || params.file.length > SLIP_MAX_BYTES) {
+      throw new BadRequestException('Slip file size must be 1 byte to 5MB.');
+    }
+
+    const intent = await this.prisma.paymentIntent.findFirst({
+      where: {
+        id: params.intentId,
+        tenantId: session.tenantId,
+        contract: { customerId: session.customerId },
+      },
+      select: { id: true },
+    });
+    if (!intent) {
+      throw new NotFoundException('Payment intent not found.');
+    }
+
+    const storageKey = `${session.tenantId}/${intent.id}/${randomUUID()}`;
+    await this.slipStorage.putObject(
+      storageKey,
+      params.file,
+      params.mimeType,
+    );
+
+    return this.payments.settleFromSlip({
+      tenantId: session.tenantId,
+      intentId: intent.id,
+      storageKey,
+      mimeType: params.mimeType,
+      byteSize: params.file.length,
+      lineUserId: session.lineUserId,
+    });
   }
 
   async createPaymentIntent(params: {

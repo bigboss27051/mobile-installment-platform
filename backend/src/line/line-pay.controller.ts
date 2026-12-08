@@ -5,8 +5,12 @@ import {
   Get,
   Headers,
   Param,
+  ParseUUIDPipe,
   Post,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { CreateLinePayIntentDto } from './dto/create-line-pay-intent.dto';
 import { LinePaySessionService } from './line-pay-session.service';
@@ -19,6 +23,12 @@ export class LinePayController {
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   async get(@Param('token') token: string) {
     return this.paySessions.getSessionView(token);
+  }
+
+  @Get(':token/awaiting-intents')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  async listAwaiting(@Param('token') token: string) {
+    return this.paySessions.listAwaitingIntents(token);
   }
 
   @Post(':token/payment-intents')
@@ -38,5 +48,27 @@ export class LinePayController {
       idempotencyKey,
     });
     return { data: intent };
+  }
+
+  @Post(':token/payment-intents/:intentId/slip')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
+  async uploadSlip(
+    @Param('token') token: string,
+    @Param('intentId', ParseUUIDPipe) intentId: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    if (!file?.buffer?.length) {
+      throw new BadRequestException('file is required');
+    }
+    const result = await this.paySessions.uploadSlip({
+      rawToken: token,
+      intentId,
+      file: file.buffer,
+      mimeType: file.mimetype,
+    });
+    return { data: result };
   }
 }

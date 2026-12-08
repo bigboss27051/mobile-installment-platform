@@ -1,4 +1,5 @@
 import { Module, forwardRef } from '@nestjs/common';
+import { StorageModule } from '../common/storage/storage.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { LineConfigService } from './line-config.service';
 import { LineController } from './line.controller';
@@ -12,7 +13,7 @@ import { LineWebhookController } from './line-webhook.controller';
 import { LineWebhookService } from './line-webhook.service';
 
 @Module({
-  imports: [forwardRef(() => PaymentsModule)],
+  imports: [forwardRef(() => PaymentsModule), StorageModule],
   controllers: [LineController, LineWebhookController, LinePayController],
   providers: [
     LineConfigService,
