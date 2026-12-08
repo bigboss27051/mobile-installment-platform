@@ -38,6 +38,7 @@ import { LineNotifyService } from '../line/line-notify.service';
 import { MdmCreditPurchaseService } from '../mdm-credits/mdm-credit-purchase.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentAccountService } from './payment-account.service';
+import { INSTALLMENT_INTENT_TTL_MS } from './payment-intent-ttl';
 import { buildPromptPayEmvPayload } from './promptpay-qr';
 
 type PaymentIntentRecord = Prisma.PaymentIntentGetPayload<
@@ -76,6 +77,7 @@ export type PaymentIntentResponse = {
   qrPayload: unknown;
   createdByUserId: string | null;
   createdByCustomerId: string | null;
+  expiresAt: Date;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -196,6 +198,7 @@ export class PaymentsService {
           qrPayloadJson: Prisma.JsonNull,
           createdByUserId: this.isCustomer(ctx) ? null : ctx.userId,
           createdByCustomerId: this.isCustomer(ctx) ? ctx.customerId : null,
+          expiresAt: new Date(Date.now() + INSTALLMENT_INTENT_TTL_MS),
         },
       });
     } catch (error: unknown) {
@@ -312,6 +315,7 @@ export class PaymentsService {
           qrPayloadJson: Prisma.JsonNull,
           createdByUserId: ctx.userId,
           createdByCustomerId: null,
+          expiresAt: new Date(Date.now() + INSTALLMENT_INTENT_TTL_MS),
         },
       });
     } catch (error: unknown) {
@@ -509,6 +513,7 @@ export class PaymentsService {
             qrPayloadJson: Prisma.JsonNull,
             createdByUserId: ctx.userId,
             createdByCustomerId: null,
+            expiresAt: new Date(Date.now() + INSTALLMENT_INTENT_TTL_MS),
           },
         });
 
@@ -1260,6 +1265,7 @@ export class PaymentsService {
       qrPayload: intent.qrPayloadJson,
       createdByUserId: intent.createdByUserId,
       createdByCustomerId: intent.createdByCustomerId,
+      expiresAt: intent.expiresAt,
       createdAt: intent.createdAt,
       updatedAt: intent.updatedAt,
     };

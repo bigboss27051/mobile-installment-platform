@@ -107,6 +107,7 @@ describe('PaymentsService', () => {
     qrPayloadJson: { type: 'promptpay' },
     createdByUserId: 'user-1',
     createdByCustomerId: null,
+    expiresAt: new Date(createdAt.getTime() + 30 * 60 * 1000),
     createdAt,
     updatedAt: createdAt,
   };
@@ -406,6 +407,20 @@ describe('PaymentsService', () => {
     expect(prisma.paymentIntent.update).not.toHaveBeenCalled();
   });
 
+  it('sets expiresAt ~30m ahead on createIntent', async () => {
+    const before = Date.now();
+    await service.createIntent(tenantCtx, 'contract-1', '1000.00', 'idem-1');
+    const after = Date.now();
+    const createData = prisma.paymentIntent.create.mock.calls[0][0]
+      .data as { expiresAt: Date };
+    expect(createData.expiresAt.getTime()).toBeGreaterThanOrEqual(
+      before + 29 * 60 * 1000,
+    );
+    expect(createData.expiresAt.getTime()).toBeLessThanOrEqual(
+      after + 31 * 60 * 1000,
+    );
+  });
+
   it('creates intent before calling gateway, then updates provider fields', async () => {
     await expect(
       service.createIntent(tenantCtx, 'contract-1', '1000.00', 'idem-1'),
@@ -432,6 +447,7 @@ describe('PaymentsService', () => {
         qrPayloadJson: Prisma.JsonNull,
         createdByUserId: 'user-1',
         createdByCustomerId: null,
+        expiresAt: expect.any(Date),
       }),
     });
     expect(gateway.createPromptPayIntent).toHaveBeenCalledWith({
