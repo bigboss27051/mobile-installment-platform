@@ -264,17 +264,23 @@ export function App() {
   const grouped = prefersGroupedNav(navPages);
   const groups = grouped ? visibleNavGroups(navPages) : [];
 
+  // Expand the group that owns the current page only when the page changes —
+  // not when the user collapses that group (avoids flicker / fight with toggle).
   useEffect(() => {
     if (!prefersGroupedNav(navPages)) return;
     const activeGroup = visibleNavGroups(navPages).find((g) =>
       (g.pages as readonly string[]).includes(page),
     );
     if (!activeGroup) return;
-    if (isGroupExpanded(groupExpanded, activeGroup.id)) return;
-    const next = { ...groupExpanded, [activeGroup.id]: true };
-    setGroupExpanded(next);
-    writeNavGroupExpanded(next);
-  }, [page, navPages, groupExpanded]);
+    setGroupExpanded((prev) => {
+      if (isGroupExpanded(prev, activeGroup.id)) return prev;
+      const next = { ...prev, [activeGroup.id]: true };
+      writeNavGroupExpanded(next);
+      return next;
+    });
+    // Intentionally depend on `page` only (plus role-derived navPages identity via staffRole).
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- collapse must not re-open until navigation
+  }, [page, staffRole, isSalesAgent, isSuperAdmin]);
 
   useEffect(() => {
     if (!isSuperAdmin) return;

@@ -332,4 +332,42 @@ describe('merchant sidebar nav groups', () => {
     expect(buttonByText(container, 'สัญญา')).toBeTruthy();
     expect(buttonByText(container, 'ตั้งค่าร้าน')).toBeTruthy();
   });
+
+  it('keeps the active page group collapsed when the user collapses it', async () => {
+    localStorage.setItem('mip.staff.accessToken', 'token');
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ data: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <I18nProvider>
+          <App />
+        </I18nProvider>,
+      );
+    });
+
+    const contractsGroup = Array.from(container.querySelectorAll('button')).find(
+      (b) =>
+        b.getAttribute('aria-expanded') != null &&
+        b.textContent?.includes('ลูกค้า / สัญญา'),
+    );
+    expect(contractsGroup?.getAttribute('aria-expanded')).toBe('true');
+
+    await act(async () => {
+      contractsGroup?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+
+    expect(contractsGroup?.getAttribute('aria-expanded')).toBe('false');
+    expect(buttonByText(container, 'สัญญา')).toBeUndefined();
+  });
 });
