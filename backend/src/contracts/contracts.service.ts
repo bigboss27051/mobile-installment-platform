@@ -65,6 +65,9 @@ export type ContractListResponse = {
   currency: string;
   activatedAt: Date | null;
   cancelledAt: Date | null;
+  closedAt: Date | null;
+  closeReasonKind: ContractRecord['closeReasonKind'];
+  closeReason: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -484,6 +487,9 @@ export class ContractsService {
       currency: contract.currency,
       activatedAt: contract.activatedAt,
       cancelledAt: contract.cancelledAt,
+      closedAt: contract.closedAt,
+      closeReasonKind: contract.closeReasonKind,
+      closeReason: contract.closeReason,
       createdAt: contract.createdAt,
       updatedAt: contract.updatedAt,
     };
