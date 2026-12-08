@@ -192,6 +192,58 @@ describe('LineWebhookService', () => {
     );
   });
 
+  it('สลิป creates pay session URL with mode=slip', async () => {
+    linking.findActiveByLineUser.mockResolvedValue({
+      customerId: 'c1',
+      lineUserId: 'U1',
+    });
+    installmentQuery.summarizeForCustomer.mockResolvedValue({
+      contracts: [
+        {
+          contractId: 'contract-1',
+          contractNumber: 'C000001',
+          status: 'ACTIVE',
+          outstandingBalance: '1500.00',
+          nextDueAmount: '1500.00',
+          nextDueDate: '2026-12-15',
+          paidCount: 0,
+          remainingCount: 1,
+          history: [],
+        },
+      ],
+      selected: {
+        contractId: 'contract-1',
+        contractNumber: 'C000001',
+        status: 'ACTIVE',
+        outstandingBalance: '1500.00',
+        nextDueAmount: '1500.00',
+        nextDueDate: '2026-12-15',
+        paidCount: 0,
+        remainingCount: 1,
+        history: [],
+      },
+    });
+    paySessions.create.mockResolvedValue({
+      rawToken: 'raw',
+      expiresAt: new Date(),
+      payUrl: 'https://dev.mb-pay.net/line-pay?session=raw',
+    });
+
+    await handleText('สลิป');
+
+    expect(paySessions.create).toHaveBeenCalled();
+    expect(channel.sendTextMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: expect.stringContaining(
+          'https://dev.mb-pay.net/line-pay?session=raw&mode=slip',
+        ),
+      }),
+    );
+    expect(channel.sendTextMessage.mock.calls[0][0].text).toContain(
+      'อัปโหลดสลิป',
+    );
+  });
+
   it('PAY with multiple contracts asks for PAY C000001', async () => {
     linking.findActiveByLineUser.mockResolvedValue({
       customerId: 'c1',

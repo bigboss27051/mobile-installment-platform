@@ -159,7 +159,7 @@ export class LineWebhookService {
         await this.reply(
           accessToken,
           lineUserId,
-          'คำสั่ง: BALANCE / ยอด, NEXT / งวดถัดไป, HISTORY / ประวัติ, PAY / จ่าย, HELP',
+          'คำสั่ง: BALANCE / ยอด, NEXT / งวดถัดไป, HISTORY / ประวัติ, PAY / จ่าย, สลิป, HELP',
         );
         return 'help';
       }
@@ -172,6 +172,19 @@ export class LineWebhookService {
           lineUserId,
           accessToken,
           contractRef: payMatch[1],
+          mode: 'pay',
+        });
+      }
+
+      const slipMatch = /^(?:SLIP|สลิป)(?:\s+(\S+))?$/i.exec(text);
+      if (slipMatch) {
+        return this.handlePayCommand({
+          tenantId,
+          customerId: link.customerId,
+          lineUserId,
+          accessToken,
+          contractRef: slipMatch[1],
+          mode: 'slip',
         });
       }
 
@@ -255,6 +268,7 @@ export class LineWebhookService {
     lineUserId: string;
     accessToken: string;
     contractRef?: string;
+    mode: 'pay' | 'slip';
   }): Promise<string> {
     const { contracts, selected } =
       await this.installmentQuery.summarizeForCustomer(
@@ -263,20 +277,31 @@ export class LineWebhookService {
         params.contractRef,
       );
 
+    const commandHint =
+      params.mode === 'slip'
+        ? 'ส่ง สลิป ตามด้วยเลขที่สัญญา เช่น สลิป C000001'
+        : 'ส่ง PAY ตามด้วยเลขที่สัญญา เช่น PAY C000001';
+
     if (!selected && contracts.length !== 1) {
       const list = this.installmentQuery.formatBalanceReply(contracts);
       await this.reply(
         params.accessToken,
         params.lineUserId,
-        `${list}\nส่ง PAY ตามด้วยเลขที่สัญญา เช่น PAY C000001`,
+        `${list}\n${commandHint}`,
       );
-      return 'pay_pick';
+      return params.mode === 'slip' ? 'slip_pick' : 'pay_pick';
     }
 
     const target = selected ?? contracts[0];
     if (!target) {
-      await this.reply(params.accessToken, params.lineUserId, 'ไม่พบสัญญาที่จ่ายได้');
-      return 'pay_empty';
+      await this.reply(
+        params.accessToken,
+        params.lineUserId,
+        params.mode === 'slip'
+          ? 'ไม่พบสัญญาที่อัปโหลดสลิปได้'
+          : 'ไม่พบสัญญาที่จ่ายได้',
+      );
+      return params.mode === 'slip' ? 'slip_empty' : 'pay_empty';
     }
 
     try {
@@ -286,12 +311,16 @@ export class LineWebhookService {
         lineUserId: params.lineUserId,
         preferredContractId: target.contractId,
       });
-      await this.reply(
-        params.accessToken,
-        params.lineUserId,
-        `เปิดหน้าจ่ายสัญญา ${target.contractNumber}:\n${session.payUrl}`,
-      );
-      return 'pay';
+      const payUrl =
+        params.mode === 'slip'
+          ? `${session.payUrl}&mode=slip`
+          : session.payUrl;
+      const label =
+        params.mode === 'slip'
+          ? `เปิดหน้าอัปโหลดสลิปสัญญา ${target.contractNumber}:\n${payUrl}`
+          : `เปิดหน้าจ่ายสัญญา ${target.contractNumber}:\n${payUrl}`;
+      await this.reply(params.accessToken, params.lineUserId, label);
+      return params.mode === 'slip' ? 'slip' : 'pay';
     } catch (error: unknown) {
       if (error instanceof ServiceUnavailableException) {
         await this.reply(
@@ -299,7 +328,7 @@ export class LineWebhookService {
           params.lineUserId,
           'ระบบจ่ายผ่าน LINE ยังไม่พร้อม กรุณาติดต่อร้าน',
         );
-        return 'pay_unconfigured';
+        return params.mode === 'slip' ? 'slip_unconfigured' : 'pay_unconfigured';
       }
       throw error;
     }

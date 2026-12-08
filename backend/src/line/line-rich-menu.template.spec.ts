@@ -9,12 +9,13 @@ describe('line-rich-menu.template', () => {
     expect(LINE_RICH_MENU_SIZE).toEqual({ width: 2500, height: 1686 });
   });
 
-  it('maps five buttons to webhook command texts', () => {
+  it('maps six buttons to webhook command texts', () => {
     expect(FIXED_RICH_MENU_MESSAGES).toEqual([
       'ยอด',
       'งวดถัดไป',
       'ประวัติ',
       'จ่าย',
+      'สลิป',
       'ช่วยเหลือ',
     ]);
   });
@@ -25,7 +26,7 @@ describe('line-rich-menu.template', () => {
     expect(body.selected).toBe(true);
     expect(body.name).toBe('mip-fixed-installment');
     expect(body.chatBarText).toBe('เมนู');
-    expect(body.areas).toHaveLength(5);
+    expect(body.areas).toHaveLength(6);
 
     const texts = body.areas.map((a) => a.action.text);
     expect(texts).toEqual(FIXED_RICH_MENU_MESSAGES);

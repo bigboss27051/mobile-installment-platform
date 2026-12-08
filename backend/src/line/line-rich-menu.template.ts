@@ -6,6 +6,7 @@ export const FIXED_RICH_MENU_MESSAGES = [
   'งวดถัดไป',
   'ประวัติ',
   'จ่าย',
+  'สลิป',
   'ช่วยเหลือ',
 ] as const;
 
@@ -30,7 +31,7 @@ export type LineRichMenuCreateBody = {
 };
 
 /**
- * Full-size layout: top row 3 equal cells, bottom row 2 equal cells.
+ * Full-size layout: two rows of three equal cells (2×3).
  * Areas tile the entire 2500×1686 canvas with no gaps/overlap.
  */
 export function buildFixedRichMenuBody(): LineRichMenuCreateBody {
@@ -38,32 +39,30 @@ export function buildFixedRichMenuBody(): LineRichMenuCreateBody {
   const halfH = Math.floor(H / 2);
   const topH = halfH;
   const bottomH = H - halfH;
-  const topW = Math.floor(W / 3);
-  const topLastW = W - topW * 2;
-  const bottomW = Math.floor(W / 2);
-  const bottomLastW = W - bottomW;
+  const colW = Math.floor(W / 3);
+  const lastW = W - colW * 2;
 
-  const cells: Array<{ bounds: LineRichMenuBounds; text: string }> = [
-    {
-      bounds: { x: 0, y: 0, width: topW, height: topH },
-      text: FIXED_RICH_MENU_MESSAGES[0],
+  const cell = (
+    col: 0 | 1 | 2,
+    row: 0 | 1,
+    text: string,
+  ): { bounds: LineRichMenuBounds; text: string } => ({
+    bounds: {
+      x: col === 2 ? colW * 2 : col * colW,
+      y: row === 0 ? 0 : topH,
+      width: col === 2 ? lastW : colW,
+      height: row === 0 ? topH : bottomH,
     },
-    {
-      bounds: { x: topW, y: 0, width: topW, height: topH },
-      text: FIXED_RICH_MENU_MESSAGES[1],
-    },
-    {
-      bounds: { x: topW * 2, y: 0, width: topLastW, height: topH },
-      text: FIXED_RICH_MENU_MESSAGES[2],
-    },
-    {
-      bounds: { x: 0, y: topH, width: bottomW, height: bottomH },
-      text: FIXED_RICH_MENU_MESSAGES[3],
-    },
-    {
-      bounds: { x: bottomW, y: topH, width: bottomLastW, height: bottomH },
-      text: FIXED_RICH_MENU_MESSAGES[4],
-    },
+    text,
+  });
+
+  const cells = [
+    cell(0, 0, FIXED_RICH_MENU_MESSAGES[0]),
+    cell(1, 0, FIXED_RICH_MENU_MESSAGES[1]),
+    cell(2, 0, FIXED_RICH_MENU_MESSAGES[2]),
+    cell(0, 1, FIXED_RICH_MENU_MESSAGES[3]),
+    cell(1, 1, FIXED_RICH_MENU_MESSAGES[4]),
+    cell(2, 1, FIXED_RICH_MENU_MESSAGES[5]),
   ];
 
   return {
