@@ -283,3 +283,53 @@ describe('session expired redirect', () => {
     expect(container.textContent).not.toContain('ยังไม่มีสัญญา');
   });
 });
+
+describe('merchant sidebar nav groups', () => {
+  let root: Root;
+  const fetchMock = vi.fn();
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    document.body.innerHTML = '';
+    localStorage.clear();
+    fetchMock.mockClear();
+    vi.unstubAllGlobals();
+  });
+
+  it('renders collapsible domain group headers for merchant staff', async () => {
+    localStorage.setItem('mip.staff.accessToken', 'token');
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ data: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <I18nProvider>
+          <App />
+        </I18nProvider>,
+      );
+    });
+
+    const catalog = Array.from(container.querySelectorAll('button')).find(
+      (b) =>
+        b.getAttribute('aria-expanded') != null &&
+        b.textContent?.includes('สินค้า / สต็อก'),
+    );
+    expect(catalog).toBeTruthy();
+    expect(catalog?.getAttribute('aria-expanded')).toBe('true');
+    expect(buttonByText(container, 'สินค้า')).toBeTruthy();
+    expect(buttonByText(container, 'สัญญา')).toBeTruthy();
+    expect(buttonByText(container, 'ตั้งค่าร้าน')).toBeTruthy();
+  });
+});

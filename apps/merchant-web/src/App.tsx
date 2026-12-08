@@ -44,6 +44,14 @@ import {
 import { SupportContractsPage } from './support-contracts-page';
 import { displayStatus } from './i18n';
 import { LanguageSwitch, useI18n } from './i18n-context';
+import {
+  isGroupExpanded,
+  prefersGroupedNav,
+  readNavGroupExpanded,
+  type NavGroupId,
+  visibleNavGroups,
+  writeNavGroupExpanded,
+} from './nav-groups';
 import { ReturnToStockPanel } from './return-to-stock-panel';
 import {
   Alert,
@@ -212,6 +220,21 @@ export function App() {
     }
     return pages;
   })();
+  const [groupExpanded, setGroupExpanded] = useState(() => readNavGroupExpanded());
+  const grouped = prefersGroupedNav(navPages);
+  const groups = grouped ? visibleNavGroups(navPages) : [];
+
+  useEffect(() => {
+    if (!prefersGroupedNav(navPages)) return;
+    const activeGroup = visibleNavGroups(navPages).find((g) =>
+      (g.pages as readonly string[]).includes(page),
+    );
+    if (!activeGroup) return;
+    if (isGroupExpanded(groupExpanded, activeGroup.id)) return;
+    const next = { ...groupExpanded, [activeGroup.id]: true };
+    setGroupExpanded(next);
+    writeNavGroupExpanded(next);
+  }, [page, navPages, groupExpanded]);
 
   useEffect(() => {
     if (!isSuperAdmin) return;
@@ -302,21 +325,97 @@ export function App() {
         {t('nav.brand')}
       </Box>
       <LanguageSwitch />
-      {navPages.map((item) => (
-        <Box
-          component="button"
-          key={item}
-          type="button"
-          onClick={() => {
-            setPage(item);
-            setError(null);
-            setNavOpen(false);
-          }}
-          sx={navButtonSx(page === item)}
-        >
-          {t(`nav.${item}`)}
-        </Box>
-      ))}
+      {grouped
+        ? groups.map((group) => {
+            const open = isGroupExpanded(groupExpanded, group.id);
+            const panelId = `nav-group-${group.id}`;
+            return (
+              <Box
+                key={group.id}
+                sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
+              >
+                <Box
+                  component="button"
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={panelId}
+                  onClick={() => {
+                    const id: NavGroupId = group.id;
+                    setGroupExpanded((prev) => {
+                      const next = {
+                        ...prev,
+                        [id]: !isGroupExpanded(prev, id),
+                      };
+                      writeNavGroupExpanded(next);
+                      return next;
+                    });
+                  }}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    width: '100%',
+                    m: 0,
+                    px: 1.5,
+                    py: 0.75,
+                    border: 0,
+                    borderRadius: 1,
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    fontFamily: 'inherit',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    letterSpacing: '0.04em',
+                    textTransform: 'uppercase',
+                    color: 'rgba(255,255,255,0.65)',
+                    bgcolor: 'transparent',
+                  }}
+                >
+                  <span>{t(group.labelKey)}</span>
+                  <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+                </Box>
+                {open ? (
+                  <Box
+                    id={panelId}
+                    role="group"
+                    aria-label={t(group.labelKey)}
+                    sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}
+                  >
+                    {group.pages.map((item) => (
+                      <Box
+                        component="button"
+                        key={item}
+                        type="button"
+                        onClick={() => {
+                          setPage(item as AppPage);
+                          setError(null);
+                          setNavOpen(false);
+                        }}
+                        sx={navButtonSx(page === item)}
+                      >
+                        {t(`nav.${item}`)}
+                      </Box>
+                    ))}
+                  </Box>
+                ) : null}
+              </Box>
+            );
+          })
+        : navPages.map((item) => (
+            <Box
+              component="button"
+              key={item}
+              type="button"
+              onClick={() => {
+                setPage(item);
+                setError(null);
+                setNavOpen(false);
+              }}
+              sx={navButtonSx(page === item)}
+            >
+              {t(`nav.${item}`)}
+            </Box>
+          ))}
       <Box component="button" type="button" onClick={() => setLogoutOpen(true)} sx={navButtonSx(false)}>
         {t('nav.logout')}
       </Box>
