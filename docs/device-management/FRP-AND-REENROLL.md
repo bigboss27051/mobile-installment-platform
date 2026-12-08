@@ -54,6 +54,8 @@ Normal customer re-enroll after wipe must **not** depend on USB debugging, `dpm 
 
 Lab-only shortcuts (`adb`, sideload + `dpm`) are for engineering evidence — **not** shop SOP.
 
+**HyperOS Pad 6 note:** Recovery Main Menu may omit Wipe data (Reboot / MIAssistant / Safe mode only). Mi PC Suite is not a Mac app. Lab Mac path: reboot to Android while DO remains, then `LabWipeActivity` with approved `confirm=true` — see [lab-evidence/2026-12-08-pad6-hyperos-mac-wipe.md](./lab-evidence/2026-12-08-pad6-hyperos-mac-wipe.md). Bootloader-locked `fastboot -w` fails.
+
 ## Zero-touch / FRP exemption
 
 Optional later for reseller-pre-registered units (D-049). Mark **BLOCKED** until lab proof exists. Not required for the default QR shop path.
