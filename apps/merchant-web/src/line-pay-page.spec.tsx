@@ -138,5 +138,86 @@ describe('LinePayPage', () => {
       contractId: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
       amountChoice: 'NEXT',
     });
+    expect(container.textContent).toContain('อัปโหลดสลิปหากยังไม่ยืนยัน');
+  });
+
+  it('in mode=slip loads awaiting intents and uploads file to slip endpoint', async () => {
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/awaiting-intents')) {
+        return jsonResponse(200, {
+          data: {
+            intents: [
+              {
+                intentId: '11111111-1111-4111-8111-111111111111',
+                contractNumber: 'C000001',
+                amount: '1500.00',
+                currency: 'THB',
+                expiresAt: new Date(Date.now() + 60_000).toISOString(),
+                statusLabel: 'รอชำระ',
+              },
+            ],
+          },
+        });
+      }
+      if (url.includes('/slip') && init?.method === 'POST') {
+        return jsonResponse(200, {
+          data: { amount: '1500.00', status: 'SUCCEEDED', replay: false },
+        });
+      }
+      return jsonResponse(500, { error: { message: 'unexpected' } });
+    });
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<LinePayPage sessionToken="tok-1" mode="slip" />);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain('อัปโหลดสลิป');
+    expect(container.textContent).toContain('C000001');
+    expect(container.textContent).toContain('฿1500.00');
+    expect(container.textContent).not.toContain(
+      '11111111-1111-4111-8111-111111111111',
+    );
+
+    const fileInput = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const file = new File([new Uint8Array([1, 2, 3])], 'slip.jpg', {
+      type: 'image/jpeg',
+    });
+    await act(async () => {
+      Object.defineProperty(fileInput, 'files', {
+        value: [file],
+        configurable: true,
+      });
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    const submit = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('ส่งสลิป'),
+    );
+    expect(submit).toBeTruthy();
+    await act(async () => {
+      submit!.click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const slipCall = fetchMock.mock.calls.find(
+      (call) =>
+        String(call[0]).includes('/slip') &&
+        (call[1] as RequestInit | undefined)?.method === 'POST',
+    );
+    expect(slipCall).toBeTruthy();
+    expect(container.textContent).toContain('รับชำระแล้ว');
   });
 });

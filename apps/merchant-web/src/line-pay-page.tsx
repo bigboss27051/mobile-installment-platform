@@ -30,6 +30,15 @@ type IntentView = {
   qrPayload: unknown;
 };
 
+type AwaitingIntent = {
+  intentId: string;
+  contractNumber: string;
+  amount: string;
+  currency: string;
+  expiresAt: string;
+  statusLabel: string;
+};
+
 type AmountChoice = 'NEXT' | 'OUTSTANDING';
 
 function apiUrl(path: string): string {
@@ -44,7 +53,9 @@ async function publicJson<T>(
   init: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(init.headers);
-  headers.set('Content-Type', 'application/json');
+  if (!(init.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json');
+  }
   const response = await fetch(apiUrl(path), { ...init, headers });
   const body = (await response.json().catch(() => ({}))) as {
     data?: T;
@@ -87,12 +98,31 @@ function qrInstructionsUrl(payload: unknown): string | null {
   return null;
 }
 
-export function LinePayPage({ sessionToken }: { sessionToken: string | null }) {
+function slipErrorMessage(err: unknown): string {
+  const msg = err instanceof Error ? err.message : 'อัปโหลดสลิปไม่สำเร็จ';
+  if (msg.includes('INTENT_EXPIRED')) return 'รายการหมดอายุแล้ว สร้าง QR ใหม่';
+  if (msg.includes('INTENT_NOT_AWAITING')) return 'รายการนี้รับชำระแล้วหรือยังไม่พร้อม';
+  return msg;
+}
+
+export function LinePayPage({
+  sessionToken,
+  mode = 'pay',
+}: {
+  sessionToken: string | null;
+  mode?: 'pay' | 'slip';
+}) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<SessionView | null>(null);
   const [intent, setIntent] = useState<IntentView | null>(null);
+  const [awaiting, setAwaiting] = useState<AwaitingIntent[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [slipSuccess, setSlipSuccess] = useState<string | null>(null);
+  const [selectedAwaitingId, setSelectedAwaitingId] = useState<string | null>(
+    null,
+  );
+  const [slipFile, setSlipFile] = useState<File | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,19 +133,30 @@ export function LinePayPage({ sessionToken }: { sessionToken: string | null }) {
         return;
       }
       try {
-        const data = await publicJson<SessionView>(
-          `/api/v1/line/pay-sessions/${encodeURIComponent(sessionToken)}`,
-        );
-        if (!cancelled) {
-          setSession(data);
-          setError(null);
+        if (mode === 'slip') {
+          const data = await publicJson<{ intents: AwaitingIntent[] }>(
+            `/api/v1/line/pay-sessions/${encodeURIComponent(sessionToken)}/awaiting-intents`,
+          );
+          if (!cancelled) {
+            setAwaiting(data.intents);
+            setSelectedAwaitingId(data.intents[0]?.intentId ?? null);
+            setError(null);
+          }
+        } else {
+          const data = await publicJson<SessionView>(
+            `/api/v1/line/pay-sessions/${encodeURIComponent(sessionToken)}`,
+          );
+          if (!cancelled) {
+            setSession(data);
+            setError(null);
+          }
         }
       } catch (err) {
         if (!cancelled) {
           const status = err instanceof ApiError ? err.status : 0;
           setError(
             status === 410
-              ? 'ลิงก์หมดอายุแล้ว ขอใหม่ด้วยคำสั่ง PAY ใน LINE'
+              ? 'ลิงก์หมดอายุแล้ว ขอใหม่ด้วยคำสั่ง PAY หรือ สลิป ใน LINE'
               : err instanceof Error
                 ? err.message
                 : 'โหลดไม่สำเร็จ',
@@ -129,13 +170,14 @@ export function LinePayPage({ sessionToken }: { sessionToken: string | null }) {
     return () => {
       cancelled = true;
     };
-  }, [sessionToken]);
+  }, [sessionToken, mode]);
 
   async function pay(choice: AmountChoice) {
     if (!sessionToken || !session?.contracts[0]) return;
     const contract = session.contracts[0];
     setSubmitting(true);
     setError(null);
+    setSlipSuccess(null);
     try {
       const created = await publicJson<IntentView>(
         `/api/v1/line/pay-sessions/${encodeURIComponent(sessionToken)}/payment-intents`,
@@ -153,6 +195,37 @@ export function LinePayPage({ sessionToken }: { sessionToken: string | null }) {
       setIntent(created);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'สร้างรายการจ่ายไม่สำเร็จ');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function uploadSlip(intentId: string, file: File) {
+    if (!sessionToken) return;
+    setSubmitting(true);
+    setError(null);
+    setSlipSuccess(null);
+    try {
+      const body = new FormData();
+      body.append('file', file);
+      const result = await publicJson<{ amount?: string }>(
+        `/api/v1/line/pay-sessions/${encodeURIComponent(sessionToken)}/payment-intents/${encodeURIComponent(intentId)}/slip`,
+        { method: 'POST', body },
+      );
+      setSlipSuccess(
+        result.amount ? `รับชำระแล้ว ฿${result.amount}` : 'รับชำระแล้ว',
+      );
+      setSlipFile(null);
+      if (mode === 'slip') {
+        setAwaiting((prev) => prev.filter((row) => row.intentId !== intentId));
+        setSelectedAwaitingId(null);
+      } else {
+        setIntent((prev) =>
+          prev ? { ...prev, status: 'SUCCEEDED' } : prev,
+        );
+      }
+    } catch (err) {
+      setError(slipErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -176,7 +249,7 @@ export function LinePayPage({ sessionToken }: { sessionToken: string | null }) {
       <Box sx={{ maxWidth: MIP_TOKENS.formMax, mx: 'auto' }}>
         <Stack spacing={MIP_STACK.section}>
           <Typography variant="h5" component="h1">
-            จ่ายค่างวด
+            {mode === 'slip' ? 'อัปโหลดสลิป' : 'จ่ายค่างวด'}
           </Typography>
           {session?.merchantName ? (
             <Typography color="text.secondary">{session.merchantName}</Typography>
@@ -184,11 +257,59 @@ export function LinePayPage({ sessionToken }: { sessionToken: string | null }) {
 
           {loading ? <Typography>กำลังโหลด…</Typography> : null}
           {error ? <Alert severity="error">{error}</Alert> : null}
+          {slipSuccess ? <Alert severity="success">{slipSuccess}</Alert> : null}
 
-          {!loading && !error && contract && !intent ? (
+          {mode === 'slip' && !loading && !error ? (
+            <Stack spacing={MIP_STACK.form}>
+              {awaiting.length === 0 ? (
+                <Alert severity="info">ไม่มีรายการรอชำระในขณะนี้</Alert>
+              ) : (
+                awaiting.map((row) => (
+                  <Button
+                    key={row.intentId}
+                    variant={
+                      selectedAwaitingId === row.intentId
+                        ? 'contained'
+                        : 'outlined'
+                    }
+                    onClick={() => setSelectedAwaitingId(row.intentId)}
+                  >
+                    สัญญา {row.contractNumber} · ฿{row.amount} ·{' '}
+                    {row.statusLabel}
+                  </Button>
+                ))
+              )}
+              {selectedAwaitingId ? (
+                <Stack spacing={MIP_STACK.actions}>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-label="เลือกไฟล์สลิป"
+                    onChange={(e) =>
+                      setSlipFile(e.target.files?.[0] ?? null)
+                    }
+                  />
+                  <Button
+                    variant="contained"
+                    disabled={submitting || !slipFile}
+                    onClick={() => {
+                      if (slipFile && selectedAwaitingId) {
+                        void uploadSlip(selectedAwaitingId, slipFile);
+                      }
+                    }}
+                  >
+                    ส่งสลิป
+                  </Button>
+                </Stack>
+              ) : null}
+            </Stack>
+          ) : null}
+
+          {mode === 'pay' && !loading && !error && contract && !intent ? (
             <Stack spacing={MIP_STACK.form}>
               <Typography>
-                สัญญา <strong>{contract.contractNumber}</strong> · {contract.statusLabel}
+                สัญญา <strong>{contract.contractNumber}</strong> ·{' '}
+                {contract.statusLabel}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 เลือกยอดชำระ
@@ -216,11 +337,12 @@ export function LinePayPage({ sessionToken }: { sessionToken: string | null }) {
             </Stack>
           ) : null}
 
-          {intent ? (
+          {mode === 'pay' && intent ? (
             <Stack spacing={MIP_STACK.form} sx={{ alignItems: 'center' }}>
               <Typography>
                 รอชำระ
-                {intent.amount ? ` ฿${intent.amount}` : ''} · สถานะ {intent.status}
+                {intent.amount ? ` ฿${intent.amount}` : ''} · สถานะ{' '}
+                {intent.status}
               </Typography>
               {image ? (
                 <Box
@@ -250,6 +372,32 @@ export function LinePayPage({ sessionToken }: { sessionToken: string | null }) {
               <Alert severity="info">
                 ยังไม่ถือว่าจ่ายจนกว่าผู้ให้บริการยืนยัน
               </Alert>
+              {intent.status === 'AWAITING_PROVIDER' ? (
+                <Stack spacing={MIP_STACK.actions} sx={{ width: '100%' }}>
+                  <Typography variant="body2">
+                    อัปโหลดสลิปหากยังไม่ยืนยัน
+                  </Typography>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-label="เลือกไฟล์สลิปหลังสร้าง QR"
+                    onChange={(e) =>
+                      setSlipFile(e.target.files?.[0] ?? null)
+                    }
+                  />
+                  <Button
+                    variant="outlined"
+                    disabled={submitting || !slipFile}
+                    onClick={() => {
+                      if (slipFile && intent.id) {
+                        void uploadSlip(intent.id, slipFile);
+                      }
+                    }}
+                  >
+                    ส่งสลิป
+                  </Button>
+                </Stack>
+              ) : null}
             </Stack>
           ) : null}
         </Stack>

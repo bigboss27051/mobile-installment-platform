@@ -63,12 +63,11 @@ export class LinePayController {
     if (!file?.buffer?.length) {
       throw new BadRequestException('file is required');
     }
-    const result = await this.paySessions.uploadSlip({
+    return this.paySessions.uploadSlip({
       rawToken: token,
       intentId,
       file: file.buffer,
       mimeType: file.mimetype,
     });
-    return { data: result };
   }
 }
