@@ -191,9 +191,21 @@ Ack/result. Replay-safe.
 | `REPLACE` | `UNENROLLED` | `ACTIVE` → `REPLACED` | Retire hardware; contract may bind a new device later |
 | `UNENROLL` | `UNENROLLED` | `ACTIVE` → `UNBOUND` | End management; no remote wipe |
 | `RELEASE` | `UNENROLLED` | `ACTIVE` → `UNBOUND` | Same DB effect as `UNENROLL`; distinct audit prefix |
-| `CONTRACT_CLOSE` | `UNENROLLED` | `ACTIVE` → `UNBOUND` | Same DB effect; audit prefix for payoff/close |
+| `CONTRACT_CLOSE` | `UNENROLLED` | `ACTIVE` → `UNBOUND` | Same DB effect; audit prefix for payoff/close — **does not** close the contract row or free IMEI stock |
 
 No DPC wipe from this API. If already unbound / `UNENROLLED`, cleanup is a no-op on bindings and a new APPROVED recovery row is still created.
+
+**Restock / resale:** use `POST /api/v1/contracts/:id/return-to-stock` (D-101). Device recovery `RELEASE` / `CONTRACT_CLOSE` leave IMEI `SOLD`.
+
+### POST `/contracts/:id/return-to-stock`
+
+**Auth:** Staff JWT with `contracts.activate` **and** `devices.enroll`. Branch-scoped like other contract mutations (D-096).
+
+**Headers:** `Idempotency-Key` required.
+
+**Body:** `{ "reasonKind": "PAYOFF" | "REPOSSESS", "reason": "<non-empty>" }`
+
+**Effect (one transaction):** contract `ACTIVE` → `CLOSED` (+ `closedAt` / close reason fields); device shared cleanup + `UNENROLLED` when a device exists; IMEI `SOLD` → `AVAILABLE` + `StockMovement` `RETURN`. No remote wipe. Outstanding balance is **not** required to be zero; no write-off ledger in this phase.
 
 ---
 

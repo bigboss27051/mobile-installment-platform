@@ -1,7 +1,7 @@
 # Return-to-Stock (รับคืนเข้าสต็อก) Design
 
 **Date:** 2026-12-08  
-**Status:** Draft — awaiting user review  
+**Status:** Accepted — implemented (D-101)  
 **Scope choice:** User approved **ทั้งปิดสัญญา + ยึดคืน** in one phase  
 **Approach:** **B** — dedicated use-case «รับคืนเข้าสต็อก» (not overload `RELEASE` / `CONTRACT_CLOSE`)  
 **Debt accounting:** Deferred — no ledger write-off in this phase; staff reason text is the audit trail for outstanding balance at close
