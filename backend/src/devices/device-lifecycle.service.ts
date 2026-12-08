@@ -301,6 +301,10 @@ export class DeviceLifecycleService {
       maskedImei,
       lastKnownLocation: this.locations.mapLastKnown(device),
       locationUpdatedAt: device.lastLocationAt?.toISOString() ?? null,
+      agentReady:
+        Boolean(device.agentTokenHash?.trim()) &&
+        (device.status === DeviceLifecycleStatus.ENROLLED ||
+          device.status === DeviceLifecycleStatus.ACTIVE),
     };
   }
 

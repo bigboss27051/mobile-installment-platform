@@ -11,6 +11,7 @@ import {
   DeviceAuditAction,
   DeviceCommandStatus,
   DeviceCommandType,
+  DeviceLifecycleStatus,
   DeviceLocationSource,
   PlatformEnforcementState,
 } from '@prisma/client';
@@ -72,6 +73,13 @@ export class DeviceCommandsService {
     }
     if (device.platform !== 'ANDROID') {
       throw new ConflictException('COMMAND_PLATFORM_UNSUPPORTED');
+    }
+    const agentHash = device.agentTokenHash?.trim();
+    const statusReady =
+      device.status === DeviceLifecycleStatus.ENROLLED ||
+      device.status === DeviceLifecycleStatus.ACTIVE;
+    if (!agentHash || !statusReady) {
+      throw new ConflictException('DEVICE_AGENT_NOT_READY');
     }
 
     const desired = desiredPresentationForCommand(input.type);

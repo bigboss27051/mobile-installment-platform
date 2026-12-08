@@ -7,6 +7,7 @@ import {
 import {
   DeviceCommandStatus,
   DeviceCommandType,
+  DeviceLifecycleStatus,
   DeviceLocationSource,
   PlatformEnforcementState,
 } from '@prisma/client';
@@ -93,11 +94,77 @@ describe('DeviceCommandsService', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it('rejects enqueue when device is UNENROLLED', async () => {
+    prisma.device.findFirst.mockResolvedValue({
+      id: 'dev-1',
+      tenantId: 'tenant-a',
+      platform: 'ANDROID',
+      status: DeviceLifecycleStatus.UNENROLLED,
+      agentTokenHash: 'hash-stale',
+      fcmToken: null,
+    });
+    await expect(
+      service.enqueue(user, 'dev-1', {
+        type: DeviceCommandType.START_LOCK_TASK,
+        reason: 'lab',
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ message: 'DEVICE_AGENT_NOT_READY' }),
+    });
+    expect(prisma.deviceCommand.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects enqueue when agentTokenHash is missing', async () => {
+    prisma.device.findFirst.mockResolvedValue({
+      id: 'dev-1',
+      tenantId: 'tenant-a',
+      platform: 'ANDROID',
+      status: DeviceLifecycleStatus.ACTIVE,
+      agentTokenHash: null,
+      fcmToken: null,
+    });
+    await expect(
+      service.enqueue(user, 'dev-1', {
+        type: DeviceCommandType.STOP_PACKAGE_SUSPEND,
+        reason: 'test',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    await expect(
+      service.enqueue(user, 'dev-1', {
+        type: DeviceCommandType.STOP_PACKAGE_SUSPEND,
+        reason: 'test',
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ message: 'DEVICE_AGENT_NOT_READY' }),
+    });
+  });
+
+  it('rejects enqueue when status is PENDING_ENROLL', async () => {
+    prisma.device.findFirst.mockResolvedValue({
+      id: 'dev-1',
+      tenantId: 'tenant-a',
+      platform: 'ANDROID',
+      status: DeviceLifecycleStatus.PENDING_ENROLL,
+      agentTokenHash: null,
+      fcmToken: null,
+    });
+    await expect(
+      service.enqueue(user, 'dev-1', {
+        type: DeviceCommandType.START_PACKAGE_SUSPEND,
+        reason: 'lab',
+      }),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({ message: 'DEVICE_AGENT_NOT_READY' }),
+    });
+  });
+
   it('enqueues START_LOCK_TASK for a tenant device', async () => {
     prisma.device.findFirst.mockResolvedValue({
       id: 'dev-1',
       tenantId: 'tenant-a',
       platform: 'ANDROID',
+      status: DeviceLifecycleStatus.ACTIVE,
+      agentTokenHash: 'hash-ok',
       fcmToken: 'fcm-lock-token',
     });
     prisma.deviceCommand.create.mockResolvedValue({
@@ -134,6 +201,8 @@ describe('DeviceCommandsService', () => {
       id: 'dev-1',
       tenantId: 'tenant-a',
       platform: 'ANDROID',
+      status: DeviceLifecycleStatus.ACTIVE,
+      agentTokenHash: 'hash-ok',
       fcmToken: 'fcm-unlock-token',
     });
     prisma.deviceCommand.create.mockResolvedValue({ id: 'cmd-stop' });
@@ -155,6 +224,8 @@ describe('DeviceCommandsService', () => {
       id: 'dev-1',
       tenantId: 'tenant-a',
       platform: 'ANDROID',
+      status: DeviceLifecycleStatus.ACTIVE,
+      agentTokenHash: 'hash-ok',
       fcmToken: 'fcm-err',
     });
     prisma.deviceCommand.create.mockResolvedValue({
@@ -255,6 +326,8 @@ describe('DeviceCommandsService', () => {
       id: 'dev-1',
       tenantId: 'tenant-a',
       platform: 'ANDROID',
+      status: DeviceLifecycleStatus.ACTIVE,
+      agentTokenHash: 'hash-ok',
       fcmToken: 'fcm-restrict',
     });
     prisma.deviceCommand.create.mockResolvedValue({
@@ -376,6 +449,8 @@ describe('DeviceCommandsService', () => {
       id: 'dev-1',
       tenantId: 'tenant-a',
       platform: 'ANDROID',
+      status: DeviceLifecycleStatus.ACTIVE,
+      agentTokenHash: 'hash-ok',
     });
     prisma.deviceCommand.create.mockResolvedValue({ id: 'cmd-1' });
     prisma.devicePolicyState.upsert.mockResolvedValue({});

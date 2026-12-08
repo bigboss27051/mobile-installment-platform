@@ -28,7 +28,10 @@ describe('DeviceCommandPanel', () => {
     await act(async () => {
       root.render(
         <I18nProvider>
-          <DeviceCommandPanel deviceId="705f8cff-0000-4000-8000-000000000001" />
+          <DeviceCommandPanel
+            deviceId="705f8cff-0000-4000-8000-000000000001"
+            agentReady={true}
+          />
         </I18nProvider>,
       );
     });
@@ -40,6 +43,31 @@ describe('DeviceCommandPanel', () => {
     });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(container.textContent).toMatch(/reason|เหตุผล/i);
+  });
+
+  it('disables enqueue form when agentReady is false', async () => {
+    vi.stubGlobal('fetch', fetchMock);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <I18nProvider>
+          <DeviceCommandPanel
+            deviceId="705f8cff-0000-4000-8000-000000000001"
+            agentReady={false}
+          />
+        </I18nProvider>,
+      );
+    });
+
+    expect(container.textContent).toMatch(/not ready|ยังไม่พร้อม/i);
+    const submit = container.querySelector(
+      'button[type="submit"]',
+    ) as HTMLButtonElement | null;
+    expect(submit?.disabled).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('posts command with reason and shows queued id', async () => {
@@ -57,7 +85,10 @@ describe('DeviceCommandPanel', () => {
     await act(async () => {
       root.render(
         <I18nProvider>
-          <DeviceCommandPanel deviceId="705f8cff-0000-4000-8000-000000000001" />
+          <DeviceCommandPanel
+            deviceId="705f8cff-0000-4000-8000-000000000001"
+            agentReady={true}
+          />
         </I18nProvider>,
       );
     });
@@ -124,7 +155,10 @@ describe('DeviceCommandPanel', () => {
     await act(async () => {
       root.render(
         <I18nProvider>
-          <DeviceCommandPanel deviceId="705f8cff-0000-4000-8000-000000000001" />
+          <DeviceCommandPanel
+            deviceId="705f8cff-0000-4000-8000-000000000001"
+            agentReady={true}
+          />
         </I18nProvider>,
       );
     });

@@ -98,6 +98,7 @@ describe('DeviceLifecycleService', () => {
       id: 'd1',
       platform: 'ANDROID',
       status: DeviceLifecycleStatus.ACTIVE,
+      agentTokenHash: 'hashed',
       lastHeartbeatAt: new Date('2026-11-21T12:00:00.000Z'),
       lastLocationLat: null,
       lastLocationLng: null,
@@ -126,14 +127,37 @@ describe('DeviceLifecycleService', () => {
         lastCommand: null,
         enrollmentStatus: 'QR_GENERATED',
         outstandingBalance: null,
+        agentReady: true,
       }),
     );
     expect(JSON.stringify(view)).not.toContain('359999999999999');
+    expect(JSON.stringify(view)).not.toContain('hashed');
 
     prisma.device.findFirst.mockResolvedValueOnce(null);
     await expect(service.getDashboard(tenantCtx, 'other')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('sets agentReady false when UNENROLLED or token missing', async () => {
+    prisma.device.findFirst.mockResolvedValueOnce({
+      id: 'd1',
+      platform: 'ANDROID',
+      status: DeviceLifecycleStatus.UNENROLLED,
+      agentTokenHash: null,
+      lastHeartbeatAt: null,
+      lastLocationLat: null,
+      lastLocationLng: null,
+      lastLocationAccuracyM: null,
+      lastLocationSource: null,
+      lastLocationAt: null,
+      enrollmentSession: null,
+      imeiUnit: { imei: null },
+      policyState: null,
+      commands: [],
+    });
+    const view = await service.getDashboard(tenantCtx, 'd1');
+    expect(view.agentReady).toBe(false);
   });
 
   it('lists only tenant devices with masked IMEI', async () => {

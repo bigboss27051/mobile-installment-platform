@@ -633,6 +633,8 @@ const th: Record<string, string> = {
   'deviceCommand.submitting': 'กำลังส่ง…',
   'deviceCommand.needReason': 'ต้องระบุเหตุผลก่อนสั่งการ',
   'deviceCommand.failed': 'ส่งคำสั่งไม่สำเร็จ',
+  'deviceCommand.agentNotReady':
+    'เครื่องยังไม่พร้อมรับคำสั่ง — ต้อง enroll / check-in ใหม่ก่อน',
   'deviceCommand.queued': 'ส่งคำสั่งแล้ว รอเครื่องยืนยัน',
   'deviceRecovery.title': 'กู้คืน / ถอนการลงทะเบียน (ต้องมีเหตุผล)',
   'deviceRecovery.hint':
@@ -1356,6 +1358,8 @@ const en: Record<string, string> = {
   'deviceCommand.submitting': 'Submitting…',
   'deviceCommand.needReason': 'A reason is required before enqueueing.',
   'deviceCommand.failed': 'Failed to enqueue command',
+  'deviceCommand.agentNotReady':
+    'Device is not ready for commands — re-enroll / check-in first',
   'deviceCommand.queued': 'Command sent. Waiting for the device to confirm.',
   'deviceRecovery.title': 'Recovery / unenroll (reason required)',
   'deviceRecovery.hint':

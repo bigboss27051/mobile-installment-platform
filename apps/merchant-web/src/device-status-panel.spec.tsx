@@ -33,6 +33,7 @@ describe('DeviceStatusPanel', () => {
             platformState: 'LOCK_TASK',
             policyVersion: 4,
             lastHeartbeatAt: '2026-11-21T12:00:00.000Z',
+            agentReady: true,
             lastKnownLocation: {
               lat: 13.7563,
               lng: 100.5018,

@@ -26,6 +26,7 @@ export type DeviceDashboard = {
   platformState: string;
   policyVersion: number;
   lastHeartbeatAt: string | null;
+  agentReady: boolean;
   lastKnownLocation?: LastKnownLocation | null;
   locationUpdatedAt?: string | null;
   lastCommand?: {
@@ -149,7 +150,11 @@ export function DeviceStatusPanel({ deviceId }: { deviceId: string }) {
           </ul>
         </Section>
       ) : null}
-      <DeviceCommandPanel deviceId={deviceId} onEnqueued={() => void refresh()} />
+      <DeviceCommandPanel
+        deviceId={deviceId}
+        agentReady={dash?.agentReady ?? false}
+        onEnqueued={() => void refresh()}
+      />
       <DeviceRecoveryPanel deviceId={deviceId} onSubmitted={() => void refresh()} />
     </>
   );
