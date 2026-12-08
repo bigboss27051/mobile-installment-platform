@@ -42,7 +42,7 @@ R1 installment core (R1a–R1f) delivered. **R2 Device** is a **Device Provision
 - **Legal:** [LEGAL-COUNSEL-PACKET.md](../device-management/LEGAL-COUNSEL-PACKET.md) — financing lock still **Unverified**.
 - **RBAC / ops hardening (D-071):** STAFF branch assignments + inventory scope; Nest throttler on login/OTP; `GET /api/v1/health/ready`; [OPS-HARDENING-CHECKLIST.md](../security/OPS-HARDENING-CHECKLIST.md) + [PDPA-OFFBOARDING-CHECKLIST.md](../security/PDPA-OFFBOARDING-CHECKLIST.md). **Not** full R3 SaaS / counsel PDPA clearance.
 - **Staff / branch management (D-092):** OWNER Merchant Web Staff + Branches pages; `staff.manage` APIs; STAFF-scoped `tenants/me` branches + inventory branch picker. **Not** the full USER-ROLES matrix.
-- **Installment collect (D-095):** OWNER configures the shop PromptPay mobile under Merchant Web **การชำระเงิน**; staff generate a fixed-amount direct QR and confirm `PROMPTPAY_QR` collection. Collection uses FIFO/ledger/unlock; installment collect UI no longer offers Stripe PromptPay or card rails. Migration: `20261202150000_tenant_promptpay_config`. This is staff-confirmed, not automatic payment verification.
+- **Installment collect (D-095 + D-102):** OWNER configures shop PromptPay mobile; staff choose **Stripe PromptPay** (webhook auto-receive + LINE slip fallback, no OCR) or **Direct shop QR** (staff `PROMPTPAY_QR` confirm). Migration: `20261202150000_tenant_promptpay_config` + `20261208180000_payment_intent_expires_slip_proof`. Set `PAYMENT_SLIP_STORAGE_ROOT`; OWNER must re-publish LINE Rich Menu after deploy (six cells incl. สลิป).
 - **Branch scope (D-096):** STAFF application/contract visibility and mutations, including staff contract payment APIs, follow the linked IMEI unit’s branch assignment. OWNER/SUPER_ADMIN remain tenant-wide. No schema migration; the branch assignment is derived from existing inventory ownership.
 - **Installment plans CRUD (D-097):** OWNER Merchant Web **แผนผ่อน** + `plans.manage` create/patch (FLAT|REDUCING, annual rate, term months 1–36); financial fields lock after any application uses the plan; staff still pick active plans only.
 - **Sales agent commission (D-099):** `SALES_AGENT` role + Merchant Web portal/admin; invite attribution on register/claim; accrue `% × priceThb` on MDM pack SUCCEEDED; manual withdraw + SA-approved backfill. Spec/plan under `docs/superpowers/*sales-agent-commission*`.
@@ -52,8 +52,8 @@ R1 installment core (R1a–R1f) delivered. **R2 Device** is a **Device Provision
 ## Next
 
 - Human: host shop APK + set `DPC_*`; Stripe webhook → public HTTPS (MDM packs); multi-SKU lab (DM0-001); counsel; real SMS vendor.
-- Deployment: apply migration `20261202150000_tenant_promptpay_config` and configure each shop's PromptPay account before enabling direct installment collection.
-- Follow-up: full USER-ROLES matrix remains deferred (D-092); LINE/Flutter direct QR; Omise / auto-verify later.
+- Deployment: apply migrations `20261202150000_tenant_promptpay_config` and `20261208180000_payment_intent_expires_slip_proof`; configure each shop's PromptPay account; republish LINE Rich Menu; set `PAYMENT_SLIP_STORAGE_ROOT`.
+- Follow-up: full USER-ROLES matrix remains deferred (D-092); Flutter slip upload; slip OCR vendor; Omise.
 - **R3** SaaS operations may proceed in parallel. **Prepaid MDM credits (D-089)** still use platform Stripe.
 - **Phase 5–6 iOS:** **BLOCKED** on Apple ABM / MDM vendor (D-043).
 - **Phase 7:** production validation — not claimed.

@@ -1,7 +1,7 @@
 # Auto-Receive Payment (Stripe + Slip Fallback) Design
 
 **Date:** 2026-12-08  
-**Status:** Approved — awaiting implementation plan  
+**Status:** Implemented (D-102)  
 **Approach:** **1** — extend existing `PaymentIntent` + Stripe webhook settle; slip upload as alternate settle for `AWAITING_PROVIDER`  
 **Related:** D-069 (Stripe PromptPay), D-088 (LINE pay-session), D-095 (Direct shop QR staff confirm)
 
