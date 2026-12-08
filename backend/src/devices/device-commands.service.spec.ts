@@ -436,4 +436,59 @@ describe('DeviceCommandsService', () => {
       }),
     );
   });
+
+  it('lists commands for tenant device with cursor pagination', async () => {
+    prisma.device.findFirst.mockResolvedValueOnce({
+      id: 'd1',
+      tenantId: 'tenant-a',
+    });
+    const t1 = new Date('2026-11-21T14:00:00.000Z');
+    const t2 = new Date('2026-11-21T13:00:00.000Z');
+    const t3 = new Date('2026-11-21T12:00:00.000Z');
+    prisma.deviceCommand.findMany.mockResolvedValueOnce([
+      {
+        id: 'c1',
+        type: DeviceCommandType.START_PACKAGE_SUSPEND,
+        status: DeviceCommandStatus.ACKED_SUCCESS,
+        resultCode: 'OK',
+        reason: 'overdue',
+        createdAt: t1,
+        ackedAt: t1,
+      },
+      {
+        id: 'c2',
+        type: DeviceCommandType.START_LOCK_TASK,
+        status: DeviceCommandStatus.ACKED_FAILED,
+        resultCode: 'POLICY_DENIED',
+        reason: 'test',
+        createdAt: t2,
+        ackedAt: t2,
+      },
+      {
+        id: 'c3',
+        type: DeviceCommandType.STOP_PACKAGE_SUSPEND,
+        status: DeviceCommandStatus.QUEUED,
+        resultCode: null,
+        reason: 'extra',
+        createdAt: t3,
+        ackedAt: null,
+      },
+    ]);
+    const page = await service.listForStaff(user, 'd1', { limit: 2 });
+    expect(page.items).toHaveLength(2);
+    expect(page.items[0]).toMatchObject({
+      type: DeviceCommandType.START_PACKAGE_SUSPEND,
+      status: DeviceCommandStatus.ACKED_SUCCESS,
+      reason: 'overdue',
+    });
+    expect(page.items[0].createdAt).toBe(t1.toISOString());
+    expect(page.nextCursor).toBeTruthy();
+  });
+
+  it('404s command list for missing tenant device', async () => {
+    prisma.device.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.listForStaff(user, 'missing', { limit: 20 }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
 });

@@ -26,6 +26,7 @@ import { BindContractDto, UnbindContractDto } from './dto/bind-contract.dto';
 import { CreateRecoveryRequestDto } from './dto/create-recovery-request.dto';
 import { EnqueueDeviceCommandDto } from './dto/enqueue-device-command.dto';
 import { EvaluateOverdueDto } from './dto/evaluate-overdue.dto';
+import { ListDeviceCommandsQueryDto } from './dto/list-device-commands-query.dto';
 import { ResolveLockApprovalDto } from './dto/resolve-lock-approval.dto';
 import { UpdateDevicePolicySettingsDto } from './dto/update-device-policy-settings.dto';
 import { OverdueLockOrchestrator } from './overdue-lock.orchestrator';
@@ -185,6 +186,17 @@ export class DeviceLifecycleController {
   ) {
     const history = await this.lifecycle.getLocationHistory(user, id);
     return { data: history };
+  }
+
+  @Get(':id/commands')
+  @RequirePermissions('devices.command')
+  async listCommands(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Query() query: ListDeviceCommandsQueryDto,
+    @CurrentUser() user: TenantContext,
+  ) {
+    const data = await this.commands.listForStaff(user, id, query);
+    return { data };
   }
 
   @Get(':id/activation')

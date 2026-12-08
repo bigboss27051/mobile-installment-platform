@@ -163,6 +163,65 @@ describe('DeviceLifecycleService', () => {
     );
   });
 
+  it('includes lastKnownLocation on list when OWNER has location.read and coords exist', async () => {
+    prisma.device.findMany.mockResolvedValueOnce([
+      {
+        id: 'd1',
+        platform: 'ANDROID',
+        status: DeviceLifecycleStatus.ACTIVE,
+        lastHeartbeatAt: new Date('2026-11-21T13:00:00.000Z'),
+        lastLocationLat: { toString: () => '13.7563' },
+        lastLocationLng: { toString: () => '100.5018' },
+        lastLocationAccuracyM: 120,
+        lastLocationSource: 'NETWORK',
+        lastLocationAt: new Date('2026-11-21T12:00:00.000Z'),
+        imeiUnit: { imei: '359999999999999' },
+        policyState: {
+          desiredPresentation: 'LOCK',
+          platformState: 'LOCK_TASK',
+          policyVersion: 1,
+        },
+        enrollmentSession: { status: EnrollmentSessionStatus.COMPLETED },
+      },
+    ]);
+    const rows = await service.listDevices(tenantCtx, {});
+    expect(rows[0].lastKnownLocation).toEqual({
+      lat: 13.7563,
+      lng: 100.5018,
+      accuracyMeters: 120,
+      source: 'NETWORK',
+      capturedAt: '2026-11-21T12:00:00.000Z',
+    });
+  });
+
+  it('omits lastKnownLocation on list for SUPER_ADMIN even when coords exist', async () => {
+    prisma.device.findMany.mockResolvedValueOnce([
+      {
+        id: 'd1',
+        platform: 'ANDROID',
+        status: DeviceLifecycleStatus.ACTIVE,
+        lastHeartbeatAt: null,
+        lastLocationLat: { toString: () => '13.7563' },
+        lastLocationLng: { toString: () => '100.5018' },
+        lastLocationAccuracyM: 50,
+        lastLocationSource: 'GPS',
+        lastLocationAt: new Date('2026-11-21T12:00:00.000Z'),
+        imeiUnit: { imei: '359999999999999' },
+        policyState: {
+          desiredPresentation: 'NONE',
+          platformState: 'NONE',
+          policyVersion: 1,
+        },
+        enrollmentSession: { status: EnrollmentSessionStatus.COMPLETED },
+      },
+    ]);
+    const rows = await service.listDevices(
+      { tenantId: 'tenant-a', userId: 'sa', role: PlatformRole.SUPER_ADMIN },
+      {},
+    );
+    expect(rows[0].lastKnownLocation).toBeNull();
+  });
+
   it('includes last command summary on the dashboard', async () => {
     prisma.device.findFirst.mockResolvedValueOnce({
       id: 'd1',

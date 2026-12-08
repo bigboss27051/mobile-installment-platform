@@ -144,7 +144,7 @@ describe('DeviceCommandPanel', () => {
       await Promise.resolve();
     });
 
-    expect(container.textContent).toContain('เครื่องยืนยันแล้ว');
+    expect(container.textContent).toContain('สำเร็จ');
     expect(container.textContent).not.toContain('ส่งคำสั่งแล้ว รอเครื่องยืนยัน');
     expect(container.textContent).not.toContain('cmd-lab-1');
   });

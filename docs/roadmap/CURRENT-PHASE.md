@@ -46,6 +46,7 @@ R1 installment core (R1a–R1f) delivered. **R2 Device** is a **Device Provision
 - **Branch scope (D-096):** STAFF application/contract visibility and mutations, including staff contract payment APIs, follow the linked IMEI unit’s branch assignment. OWNER/SUPER_ADMIN remain tenant-wide. No schema migration; the branch assignment is derived from existing inventory ownership.
 - **Installment plans CRUD (D-097):** OWNER Merchant Web **แผนผ่อน** + `plans.manage` create/patch (FLAT|REDUCING, annual rate, term months 1–36); financial fields lock after any application uses the plan; staff still pick active plans only.
 - **Sales agent commission (D-099):** `SALES_AGENT` role + Merchant Web portal/admin; invite attribution on register/claim; accrue `% × priceThb` on MDM pack SUCCEEDED; manual withdraw + SA-approved backfill. Spec/plan under `docs/superpowers/*sales-agent-commission*`.
+- **Device HB map + command history:** Merchant Web devices list + status open free Google Maps for last-known soft location (`devices.location.read`); paginated `GET /devices/:id/commands` history with สำเร็จ/ไม่สำเร็จ/รอ under status. Spec/plan under `docs/superpowers/*device-hb-map-command-history*`. Lab/read-only UX — **not** a production Device Owner claim.
 
 ## Next
 
