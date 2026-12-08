@@ -48,4 +48,15 @@ describe('merchant i18n', () => {
     expect(translateApiError('Contract not found.')).toBe('ไม่พบสัญญา');
     expect(translateApiError('Contract not found.', 'en')).toBe('Contract not found.');
   });
+
+  it('translates sidebar group labels', () => {
+    expect(t('nav.group.catalog')).toBe('สินค้า / สต็อก');
+    expect(t('nav.group.contracts')).toBe('ลูกค้า / สัญญา');
+    expect(t('nav.group.devices')).toBe('เครื่อง');
+    expect(t('nav.group.settings')).toBe('ตั้งค่าร้าน');
+    expect(t('nav.group.catalog', 'en')).toBe('Catalog');
+    expect(t('nav.group.contracts', 'en')).toBe('Customers / Contracts');
+    expect(t('nav.group.devices', 'en')).toBe('Devices');
+    expect(t('nav.group.settings', 'en')).toBe('Shop settings');
+  });
 });
