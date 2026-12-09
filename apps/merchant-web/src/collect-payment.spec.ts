@@ -14,9 +14,11 @@ describe('schedule collect row actions', () => {
   it('marks PAID as received and PARTIAL with paid amount as collectMore', () => {
     expect(isScheduleItemReceived('PAID')).toBe(true);
     expect(isScheduleItemReceived('PARTIAL')).toBe(false);
+    expect(isScheduleItemReceived('PENDING', '618.33', '618.33')).toBe(true);
     expect(scheduleCollectAction('PAID', '618.33')).toBe('received');
     expect(scheduleCollectAction('PARTIAL', '100.00')).toBe('collectMore');
     expect(scheduleCollectAction('PENDING', '0.00')).toBe('collect');
+    expect(scheduleCollectAction('PENDING', '618.33', '618.33')).toBe('received');
   });
 });
 

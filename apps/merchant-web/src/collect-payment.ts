@@ -39,8 +39,23 @@ export function remainingDue(totalDue: string, amountPaid: string): string {
 }
 
 /** Fully settled installment — hide manual collect CTA. */
-export function isScheduleItemReceived(status: string): boolean {
-  return status === 'PAID';
+export function isScheduleItemReceived(
+  status: string,
+  amountPaid?: string,
+  totalDue?: string,
+): boolean {
+  if (status === 'PAID') {
+    return true;
+  }
+  // Defensive: if ledger paid in full but status lag, still treat as received.
+  if (amountPaid != null && totalDue != null) {
+    const paid = parseCents(amountPaid);
+    const due = parseCents(totalDue);
+    if (paid !== null && due !== null && due > 0n && paid >= due) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -50,8 +65,9 @@ export function isScheduleItemReceived(status: string): boolean {
 export function scheduleCollectAction(
   status: string,
   amountPaid: string,
+  totalDue?: string,
 ): 'received' | 'collectMore' | 'collect' {
-  if (isScheduleItemReceived(status)) {
+  if (isScheduleItemReceived(status, amountPaid, totalDue)) {
     return 'received';
   }
   const paid = parseCents(amountPaid);

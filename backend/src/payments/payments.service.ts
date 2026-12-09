@@ -655,12 +655,13 @@ export class PaymentsService {
         provider: { in: ['sandbox', 'stripe'] },
         providerRef: { not: null },
       },
-      orderBy: { createdAt: 'asc' },
+      // Newest first so a just-paid LINE QR is settled before stale shop QRs.
+      orderBy: { createdAt: 'desc' },
       take: 5,
     });
-    for (const intent of open) {
-      await this.reconcileAwaitingFromProvider(intent);
-    }
+    await Promise.all(
+      open.map((intent) => this.reconcileAwaitingFromProvider(intent)),
+    );
   }
 
   /** Settle/fail open Stripe intents for a customer (LINE pay/slip without merchant QR). */
@@ -676,12 +677,12 @@ export class PaymentsService {
         providerRef: { not: null },
         contract: { customerId },
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: 'desc' },
       take: 5,
     });
-    for (const intent of open) {
-      await this.reconcileAwaitingFromProvider(intent);
-    }
+    await Promise.all(
+      open.map((intent) => this.reconcileAwaitingFromProvider(intent)),
+    );
   }
 
   /**
@@ -701,7 +702,24 @@ export class PaymentsService {
 
     let live;
     try {
-      live = await this.gateway.getPromptPayIntentStatus(intent.providerRef);
+      live = await new Promise<
+        Awaited<ReturnType<PaymentGatewayPort['getPromptPayIntentStatus']>>
+      >((resolve, reject) => {
+        const timer = setTimeout(() => {
+          reject(new Error('provider status reconcile timeout'));
+        }, 8_000);
+        timer.unref?.();
+        void this.gateway
+          .getPromptPayIntentStatus(intent.providerRef!)
+          .then((status) => {
+            clearTimeout(timer);
+            resolve(status);
+          })
+          .catch((error: unknown) => {
+            clearTimeout(timer);
+            reject(error);
+          });
+      });
     } catch (error: unknown) {
       this.logger.warn(
         `provider status reconcile failed intent=${intent.id}`,

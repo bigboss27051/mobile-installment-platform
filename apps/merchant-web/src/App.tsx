@@ -1745,7 +1745,16 @@ function ContractsPage({
   });
 
   async function reloadSelected(contractId: string) {
-    setSelected(await apiRequest(`/api/v1/contracts/${contractId}`));
+    const detail = await apiRequest<{
+      id: string;
+      contractNumber: string;
+      status: string;
+      scheduleItems: ScheduleItem[];
+    }>(`/api/v1/contracts/${contractId}`, {
+      cache: 'no-store',
+    });
+    setSelected(detail);
+    return detail;
   }
 
   // Poll Stripe intent while awaiting webhook / LINE slip settle; refresh schedule on SUCCEEDED.
@@ -1948,7 +1957,33 @@ function ContractsPage({
               type="button"
               variant="secondary"
               onClick={() => {
-                void reloadSelected(selected.id);
+                void (async () => {
+                  try {
+                    const beforePaid = selected.scheduleItems.filter((i) =>
+                      isScheduleItemReceived(i.status, i.amountPaid, i.totalDue),
+                    ).length;
+                    const detail = await reloadSelected(selected.id);
+                    const afterPaid = detail.scheduleItems.filter((i) =>
+                      isScheduleItemReceived(i.status, i.amountPaid, i.totalDue),
+                    ).length;
+                    if (afterPaid > beforePaid) {
+                      setCollectNotice(t('contracts.autoCollected'));
+                    } else {
+                      setCollectNotice(
+                        t('contracts.scheduleRefreshed', {
+                          paid: String(afterPaid),
+                          total: String(detail.scheduleItems.length),
+                        }),
+                      );
+                    }
+                  } catch (err) {
+                    onError(
+                      err instanceof Error
+                        ? apiError(err.message)
+                        : 'รีเฟรชงวดไม่สำเร็จ',
+                    );
+                  }
+                })();
               }}
             >
               {t('contracts.refreshSchedule')}
@@ -1966,8 +2001,16 @@ function ContractsPage({
             </thead>
             <tbody>
               {selected.scheduleItems.map((item) => {
-                const received = isScheduleItemReceived(item.status);
-                const action = scheduleCollectAction(item.status, item.amountPaid);
+                const received = isScheduleItemReceived(
+                  item.status,
+                  item.amountPaid,
+                  item.totalDue,
+                );
+                const action = scheduleCollectAction(
+                  item.status,
+                  item.amountPaid,
+                  item.totalDue,
+                );
                 const actionLabel =
                   action === 'received'
                     ? t('contracts.received')

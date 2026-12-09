@@ -296,11 +296,15 @@ export class ContractsService {
       throw new NotFoundException('Contract version not found.');
     }
 
-    // Settle Stripe/sandbox pays that succeeded at the provider but missed webhook.
-    await this.payments.reconcileOpenProviderIntentsForContract(
-      tenantId,
-      contract.id,
-    );
+    // Best-effort only: never block schedule read if Stripe reconcile is slow/down.
+    try {
+      await this.payments.reconcileOpenProviderIntentsForContract(
+        tenantId,
+        contract.id,
+      );
+    } catch {
+      // Schedule below still reflects committed ledger state (webhook/slip).
+    }
 
     const scheduleItems = await this.prisma.paymentScheduleItem.findMany({
       where: {
