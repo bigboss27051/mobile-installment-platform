@@ -895,6 +895,36 @@ describe('PaymentsService', () => {
     expect(prisma.allocation.createMany).toHaveBeenCalled();
   });
 
+  it('marks intent FAILED on getById when Stripe reports expired PromptPay', async () => {
+    const stripeAwaiting = {
+      ...intentRecord,
+      provider: 'stripe',
+      providerRef: 'pi_expired_attempt',
+      status: PaymentIntentStatus.AWAITING_PROVIDER,
+    };
+    prisma.paymentIntent.findFirst
+      .mockResolvedValueOnce(stripeAwaiting)
+      .mockResolvedValueOnce({
+        ...stripeAwaiting,
+        status: PaymentIntentStatus.FAILED,
+      });
+    gateway.getPromptPayIntentStatus.mockResolvedValue({
+      status: 'FAILED',
+      amount: '1000.00',
+    });
+    prisma.paymentIntent.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await service.getById(tenantCtx, stripeAwaiting.id);
+
+    expect(prisma.paymentIntent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { status: PaymentIntentStatus.FAILED },
+      }),
+    );
+    expect(prisma.allocation.createMany).not.toHaveBeenCalled();
+    expect(result.status).toBe(PaymentIntentStatus.FAILED);
+  });
+
   it('reconciles Stripe SUCCEEDED on getById when webhook was missed', async () => {
     const stripeAwaiting = {
       ...intentRecord,

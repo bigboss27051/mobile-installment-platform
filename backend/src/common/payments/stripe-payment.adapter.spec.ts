@@ -59,6 +59,25 @@ describe('StripePaymentAdapter', () => {
     });
   });
 
+  it('getPromptPayIntentStatus maps PromptPay attempt expired as FAILED', async () => {
+    retrieve.mockResolvedValue({
+      id: 'pi_expired',
+      status: 'requires_payment_method',
+      amount: 61833,
+      amount_received: 0,
+      last_payment_error: {
+        code: 'payment_intent_payment_attempt_expired',
+        message: 'The PromptPay payment attempt of this PaymentIntent has expired.',
+      },
+    });
+    await expect(
+      adapter.getPromptPayIntentStatus('pi_expired'),
+    ).resolves.toEqual({
+      status: 'FAILED',
+      amount: '618.33',
+    });
+  });
+
   it('getPromptPayIntentStatus maps paid Checkout Session as SUCCEEDED', async () => {
     sessionsRetrieve.mockResolvedValue({
       id: 'cs_test_paid',

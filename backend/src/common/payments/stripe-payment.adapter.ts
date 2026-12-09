@@ -144,6 +144,12 @@ export class StripePaymentAdapter implements PaymentGatewayPort {
     if (pi.status === 'canceled') {
       return { status: 'FAILED', amount };
     }
+    // PromptPay QR timed out: Stripe leaves PI as requires_payment_method.
+    if (
+      pi.last_payment_error?.code === 'payment_intent_payment_attempt_expired'
+    ) {
+      return { status: 'FAILED', amount };
+    }
     return { status: 'AWAITING_PROVIDER', amount };
   }
 

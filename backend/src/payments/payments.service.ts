@@ -689,6 +689,21 @@ export class PaymentsService {
       return intent;
     }
 
+    if (live.status === 'FAILED') {
+      await this.prisma.paymentIntent.updateMany({
+        where: {
+          id: intent.id,
+          tenantId: intent.tenantId,
+          status: PaymentIntentStatus.AWAITING_PROVIDER,
+        },
+        data: { status: PaymentIntentStatus.FAILED },
+      });
+      const failed = await this.prisma.paymentIntent.findFirst({
+        where: { id: intent.id, tenantId: intent.tenantId },
+      });
+      return failed ?? intent;
+    }
+
     if (live.status !== 'SUCCEEDED') {
       return intent;
     }
