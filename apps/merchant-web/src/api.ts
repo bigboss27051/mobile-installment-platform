@@ -119,7 +119,8 @@ async function refreshSession(): Promise<boolean> {
     return false;
   }
 
-  const pending = (async () => {
+  let pending!: Promise<boolean>;
+  pending = (async () => {
     try {
       const response = await fetch(apiUrl('/api/v1/auth/refresh'), {
         method: 'POST',
