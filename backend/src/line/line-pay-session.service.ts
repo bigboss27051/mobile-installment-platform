@@ -120,22 +120,19 @@ export class LinePaySessionService {
     const session = await this.findSessionByRawToken(rawToken);
     this.assertNotExpired(session);
 
-    const intents = await this.prisma.paymentIntent.findMany({
-      where: {
-        tenantId: session.tenantId,
-        status: PaymentIntentStatus.AWAITING_PROVIDER,
-        expiresAt: { gt: new Date() },
-        contract: { customerId: session.customerId },
-      },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        amount: true,
-        currency: true,
-        expiresAt: true,
-        contract: { select: { contractNumber: true } },
-      },
-    });
+    // Settle Stripe succeeds / expire dead QRs before listing (LINE-only, no merchant QR).
+    await this.payments.reconcileOpenProviderIntentsForCustomer(
+      session.tenantId,
+      session.customerId,
+    );
+
+    let intents = await this.findAwaitingIntentRows(session);
+
+    // Slip menu with no open QR: open NEXT due so customer can pay/upload without merchant.
+    if (intents.length === 0) {
+      await this.ensureNextDueIntent(rawToken, session);
+      intents = await this.findAwaitingIntentRows(session);
+    }
 
     return {
       data: {
@@ -149,6 +146,20 @@ export class LinePaySessionService {
         })),
       },
     };
+  }
+
+  async getPaymentIntent(rawToken: string, intentId: string) {
+    const session = await this.findSessionByRawToken(rawToken);
+    this.assertNotExpired(session);
+
+    const ctx: TenantContext = {
+      tenantId: session.tenantId,
+      userId: `line-pay:${session.id}`,
+      role: null,
+      audience: 'customer',
+      customerId: session.customerId,
+    };
+    return this.payments.getById(ctx, intentId);
   }
 
   async uploadSlip(params: {
@@ -263,6 +274,63 @@ export class LinePaySessionService {
     }
 
     return intent;
+  }
+
+  private async findAwaitingIntentRows(session: {
+    tenantId: string;
+    customerId: string;
+  }) {
+    return this.prisma.paymentIntent.findMany({
+      where: {
+        tenantId: session.tenantId,
+        status: PaymentIntentStatus.AWAITING_PROVIDER,
+        expiresAt: { gt: new Date() },
+        contract: { customerId: session.customerId },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        amount: true,
+        currency: true,
+        expiresAt: true,
+        contract: { select: { contractNumber: true } },
+      },
+    });
+  }
+
+  private async ensureNextDueIntent(
+    rawToken: string,
+    session: {
+      id: string;
+      tenantId: string;
+      customerId: string;
+      preferredContractId: string | null;
+    },
+  ) {
+    const { selected, contracts } =
+      await this.installmentQuery.summarizeForCustomer(
+        session.tenantId,
+        session.customerId,
+        session.preferredContractId ?? undefined,
+      );
+    const summary = selected ?? contracts[0];
+    if (
+      !summary?.nextDueAmount ||
+      new Prisma.Decimal(summary.nextDueAmount).lte(0)
+    ) {
+      return;
+    }
+
+    try {
+      await this.createPaymentIntent({
+        rawToken,
+        contractId: summary.contractId,
+        amountChoice: 'NEXT',
+        idempotencyKey: `line-slip-ensure:${session.id}:${summary.contractId}:NEXT`,
+      });
+    } catch {
+      // Nothing payable / gateway error — slip list stays empty; UI shows info.
+    }
   }
 
   private async findSessionByRawToken(rawToken: string) {

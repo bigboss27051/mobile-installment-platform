@@ -40,7 +40,11 @@ describe('LinePaySessionService', () => {
   };
   const payments = {
     createIntent: jest.fn(),
+    getById: jest.fn(),
     settleFromSlip: jest.fn(),
+    reconcileOpenProviderIntentsForCustomer: jest
+      .fn()
+      .mockResolvedValue(undefined),
   };
   const slipStorage = {
     putObject: jest.fn(),
@@ -351,6 +355,9 @@ describe('LinePaySessionService', () => {
     ]);
 
     const result = await service.listAwaitingIntents('tok');
+    expect(
+      payments.reconcileOpenProviderIntentsForCustomer,
+    ).toHaveBeenCalledWith('t1', 'c1');
     expect(result.data.intents).toEqual([
       expect.objectContaining({
         contractNumber: 'C000001',
@@ -369,9 +376,49 @@ describe('LinePaySessionService', () => {
     );
   });
 
+  it('listAwaitingIntents auto-creates NEXT intent when none awaiting', async () => {
+    mockSessionForSlip();
+    installmentQuery.summarizeForCustomer.mockResolvedValue({
+      contracts: [summary],
+      selected: summary,
+    });
+    prisma.paymentIntent.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          id: '22222222-2222-4222-8222-222222222222',
+          amount: new Prisma.Decimal('1500.00'),
+          currency: 'THB',
+          expiresAt: new Date(Date.now() + 60_000),
+          contract: { contractNumber: 'C000001' },
+        },
+      ]);
+    payments.createIntent.mockResolvedValue({
+      id: '22222222-2222-4222-8222-222222222222',
+      amount: '1500.00',
+    });
+    prisma.linePaySession.update.mockResolvedValue({});
+
+    const result = await service.listAwaitingIntents('tok');
+
+    expect(payments.createIntent).toHaveBeenCalledWith(
+      expect.objectContaining({ customerId: 'c1' }),
+      'contract-1',
+      '1500.00',
+      expect.stringContaining('line-slip-ensure:'),
+    );
+    expect(result.data.intents).toHaveLength(1);
+    expect(result.data.intents[0].amount).toBe('1500.00');
+  });
+
   it('listAwaitingIntents isolates other tenants/customers', async () => {
     mockSessionForSlip({ tenantId: 't-other', customerId: 'c-other' });
+    // empty then ensure fails/no due — still empty
     prisma.paymentIntent.findMany.mockResolvedValue([]);
+    installmentQuery.summarizeForCustomer.mockResolvedValue({
+      contracts: [],
+      selected: null,
+    });
 
     await service.listAwaitingIntents('tok');
     expect(prisma.paymentIntent.findMany).toHaveBeenCalledWith(

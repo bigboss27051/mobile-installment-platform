@@ -663,6 +663,27 @@ export class PaymentsService {
     }
   }
 
+  /** Settle/fail open Stripe intents for a customer (LINE pay/slip without merchant QR). */
+  async reconcileOpenProviderIntentsForCustomer(
+    tenantId: string,
+    customerId: string,
+  ): Promise<void> {
+    const open = await this.prisma.paymentIntent.findMany({
+      where: {
+        tenantId,
+        status: PaymentIntentStatus.AWAITING_PROVIDER,
+        provider: { in: ['sandbox', 'stripe'] },
+        providerRef: { not: null },
+        contract: { customerId },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: 5,
+    });
+    for (const intent of open) {
+      await this.reconcileAwaitingFromProvider(intent);
+    }
+  }
+
   /**
    * If Stripe already succeeded but webhook missed (or filtered wrong provider),
    * settle on read so Merchant/LINE poll updates the schedule.

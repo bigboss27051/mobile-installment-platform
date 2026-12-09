@@ -172,6 +172,58 @@ export function LinePayPage({
     };
   }, [sessionToken, mode]);
 
+  // Poll Stripe status after LINE creates a QR — settles without merchant opening PromptPay.
+  useEffect(() => {
+    if (
+      !sessionToken ||
+      !intent?.id ||
+      intent.status !== 'AWAITING_PROVIDER'
+    ) {
+      return;
+    }
+    const intentId = intent.id;
+    let cancelled = false;
+
+    async function tick() {
+      try {
+        const latest = await publicJson<{
+          id: string;
+          status: string;
+          amount?: string;
+        }>(
+          `/api/v1/line/pay-sessions/${encodeURIComponent(sessionToken!)}/payment-intents/${encodeURIComponent(intentId)}`,
+        );
+        if (cancelled) return;
+        if (latest.status === 'SUCCEEDED') {
+          setIntent((prev) =>
+            prev ? { ...prev, status: 'SUCCEEDED', amount: latest.amount } : prev,
+          );
+          setSlipSuccess(
+            latest.amount ? `รับชำระแล้ว ฿${latest.amount}` : 'รับชำระแล้ว',
+          );
+          return;
+        }
+        if (latest.status === 'FAILED') {
+          setIntent((prev) =>
+            prev ? { ...prev, status: 'FAILED' } : prev,
+          );
+          setError('รายการชำระหมดอายุหรือไม่สำเร็จ สร้างใหม่จากเมนูจ่าย');
+        }
+      } catch {
+        // keep polling
+      }
+    }
+
+    void tick();
+    const timer = window.setInterval(() => {
+      void tick();
+    }, 3000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [sessionToken, intent?.id, intent?.status]);
+
   async function pay(choice: AmountChoice) {
     if (!sessionToken || !session?.contracts[0]) return;
     const contract = session.contracts[0];

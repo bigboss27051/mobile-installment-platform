@@ -31,6 +31,16 @@ export class LinePayController {
     return this.paySessions.listAwaitingIntents(token);
   }
 
+  @Get(':token/payment-intents/:intentId')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  async getIntent(
+    @Param('token') token: string,
+    @Param('intentId', ParseUUIDPipe) intentId: string,
+  ) {
+    const intent = await this.paySessions.getPaymentIntent(token, intentId);
+    return { data: intent };
+  }
+
   @Post(':token/payment-intents')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async createIntent(
