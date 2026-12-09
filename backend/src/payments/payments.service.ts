@@ -635,7 +635,144 @@ export class PaymentsService {
     if (!intent) {
       throw new NotFoundException('Payment intent not found.');
     }
-    return this.toResponse(intent);
+    const reconciled = await this.reconcileAwaitingFromProvider(intent);
+    return this.toResponse(reconciled);
+  }
+
+  /**
+   * Best-effort settle for open Stripe/sandbox intents on a contract.
+   * Used when Merchant refreshes schedule after a pay that missed webhook.
+   */
+  async reconcileOpenProviderIntentsForContract(
+    tenantId: string,
+    contractId: string,
+  ): Promise<void> {
+    const open = await this.prisma.paymentIntent.findMany({
+      where: {
+        tenantId,
+        contractId,
+        status: PaymentIntentStatus.AWAITING_PROVIDER,
+        provider: { in: ['sandbox', 'stripe'] },
+        providerRef: { not: null },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: 5,
+    });
+    for (const intent of open) {
+      await this.reconcileAwaitingFromProvider(intent);
+    }
+  }
+
+  /**
+   * If Stripe already succeeded but webhook missed (or filtered wrong provider),
+   * settle on read so Merchant/LINE poll updates the schedule.
+   */
+  private async reconcileAwaitingFromProvider(
+    intent: PaymentIntentRecord,
+  ): Promise<PaymentIntentRecord> {
+    if (
+      intent.status !== PaymentIntentStatus.AWAITING_PROVIDER ||
+      !intent.providerRef ||
+      (intent.provider !== 'stripe' && intent.provider !== 'sandbox')
+    ) {
+      return intent;
+    }
+
+    let live;
+    try {
+      live = await this.gateway.getPromptPayIntentStatus(intent.providerRef);
+    } catch (error: unknown) {
+      this.logger.warn(
+        `provider status reconcile failed intent=${intent.id}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      return intent;
+    }
+
+    if (live.status !== 'SUCCEEDED') {
+      return intent;
+    }
+
+    const providerEventId = `reconcile:${intent.providerRef}`;
+    const existing = await this.findTransactionByProviderEventId(
+      providerEventId,
+    );
+    if (existing) {
+      const refreshed = await this.prisma.paymentIntent.findFirst({
+        where: { id: intent.id, tenantId: intent.tenantId },
+      });
+      return refreshed ?? intent;
+    }
+
+    try {
+      const summary = await this.prisma.$transaction(async (tx) => {
+        const locked = await this.lockIntentById(
+          tx,
+          intent.tenantId,
+          intent.id,
+        );
+        if (!locked) {
+          return null;
+        }
+        const replay = await tx.paymentTransaction.findFirst({
+          where: { providerEventId },
+        });
+        if (replay) {
+          return this.toTransactionSummary(replay, true);
+        }
+        if (locked.status !== PaymentIntentStatus.AWAITING_PROVIDER) {
+          const succeeded = await tx.paymentTransaction.findFirst({
+            where: {
+              paymentIntentId: locked.id,
+              status: PaymentTransactionStatus.SUCCEEDED,
+            },
+          });
+          if (succeeded) {
+            return this.toTransactionSummary(succeeded, true);
+          }
+          return null;
+        }
+        return this.applySucceededSettlement(
+          tx,
+          locked,
+          locked.amount,
+          providerEventId,
+          {
+            source: 'provider_reconcile',
+            providerRef: intent.providerRef,
+            liveAmount: live.amount,
+          } as Prisma.InputJsonValue,
+        );
+      });
+
+      if (
+        summary &&
+        'data' in summary &&
+        summary.data.status === PaymentTransactionStatus.SUCCEEDED &&
+        !summary.data.replay &&
+        'tenantId' in summary.data &&
+        'contractId' in summary.data
+      ) {
+        await this.notifyVerifiedPayment({
+          tenantId: summary.data.tenantId as string,
+          contractId: summary.data.contractId as string,
+          paymentTransactionId: summary.data.transactionId,
+          amount: summary.data.amount,
+        });
+      }
+    } catch (error: unknown) {
+      if (!this.isUniqueConstraintViolation(error)) {
+        this.logger.warn(
+          `provider reconcile settle failed intent=${intent.id}`,
+          error instanceof Error ? error.stack : undefined,
+        );
+      }
+    }
+
+    const refreshed = await this.prisma.paymentIntent.findFirst({
+      where: { id: intent.id, tenantId: intent.tenantId },
+    });
+    return refreshed ?? intent;
   }
 
   async settleFromSlip(input: {
@@ -987,6 +1124,8 @@ export class PaymentsService {
     tx: Prisma.TransactionClient,
     providerRef: string,
   ): Promise<WebhookIntentLock | null> {
+    // Include sandbox + stripe (LINE/Merchant PromptPay). Hard-coding sandbox-only
+    // left live Stripe webhooks unable to settle schedule rows (D-102).
     const rows = await tx.$queryRaw<WebhookIntentLock[]>`
       SELECT
         id,
@@ -997,8 +1136,8 @@ export class PaymentsService {
         provider,
         provider_ref AS "providerRef"
       FROM payment_intents
-      WHERE provider = 'sandbox'
-        AND provider_ref = ${providerRef}
+      WHERE provider_ref = ${providerRef}
+        AND provider IN ('sandbox', 'stripe')
       ORDER BY id
       FOR UPDATE
     `;

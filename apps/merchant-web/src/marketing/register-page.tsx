@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { ApiError, registerOwner, setAccessToken } from '../api';
+import { ApiError, registerOwner, setSessionTokens } from '../api';
 import { buildBranchCode } from './branch-code';
 import { INITIAL_PAGE_KEY } from './initial-page';
 import './marketing.css';
@@ -43,7 +43,10 @@ export function RegisterPage({ onRegistered }: { onRegistered: (token: string) =
         ownerPassword,
         inviteCode: inviteCode || undefined,
       });
-      setAccessToken(result.accessToken);
+      setSessionTokens({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+      });
       if (result.salesAttributionWarning) {
         setWarning('รหัสแนะนำใช้ไม่ได้ — สมัครร้านสำเร็จแล้วแต่ยังไม่ผูกตัวแทนขาย');
       }

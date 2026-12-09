@@ -38,7 +38,11 @@ describe('ContractsService', () => {
     },
   };
 
-  const service = new ContractsService(prisma as never);
+  const payments = {
+    reconcileOpenProviderIntentsForContract: jest.fn().mockResolvedValue(undefined),
+  };
+
+  const service = new ContractsService(prisma as never, payments as never);
 
   const tenantCtx = {
     tenantId: 'tenant-a',
@@ -359,6 +363,10 @@ describe('ContractsService', () => {
           id: 'version-1',
         }),
       }),
+    );
+    expect(payments.reconcileOpenProviderIntentsForContract).toHaveBeenCalledWith(
+      'tenant-a',
+      'contract-1',
     );
   });
 

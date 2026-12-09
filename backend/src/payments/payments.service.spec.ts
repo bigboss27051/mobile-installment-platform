@@ -25,6 +25,7 @@ describe('PaymentsService', () => {
     paymentScheduleItem: { findMany: jest.fn(), update: jest.fn() },
     paymentIntent: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
@@ -48,6 +49,7 @@ describe('PaymentsService', () => {
 
   const gateway = {
     createPromptPayIntent: jest.fn(),
+    getPromptPayIntentStatus: jest.fn(),
     verifyWebhookSignature: jest.fn(),
     parseWebhookEvent: jest.fn(),
   };
@@ -155,6 +157,10 @@ describe('PaymentsService', () => {
       provider: 'sandbox',
       providerRef: 'sandbox_ref',
       qrPayload: { type: 'promptpay' },
+    });
+    gateway.getPromptPayIntentStatus.mockResolvedValue({
+      status: 'AWAITING_PROVIDER',
+      amount: '0.00',
     });
     prisma.paymentIntent.create.mockImplementation(({ data }) =>
       Promise.resolve({
@@ -827,10 +833,11 @@ describe('PaymentsService', () => {
     );
 
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
-    expect(String(prisma.$queryRaw.mock.calls[0][0])).toContain(
-      'FROM payment_intents',
-    );
-    expect(String(prisma.$queryRaw.mock.calls[0][0])).toContain('FOR UPDATE');
+    const lockSql = String(prisma.$queryRaw.mock.calls[0][0]);
+    expect(lockSql).toContain('FROM payment_intents');
+    expect(lockSql).toContain('FOR UPDATE');
+    expect(lockSql).toContain("provider IN ('sandbox', 'stripe')");
+    expect(lockSql).not.toContain("provider = 'sandbox'");
     expect(String(prisma.$queryRaw.mock.calls[1][0])).toContain(
       'FROM payment_schedule_items',
     );
@@ -838,6 +845,140 @@ describe('PaymentsService', () => {
     expect(prisma.$queryRaw.mock.invocationCallOrder[1]).toBeLessThan(
       prisma.paymentTransaction.create.mock.invocationCallOrder[0],
     );
+  });
+
+  it('reconcileOpenProviderIntentsForContract settles awaiting stripe intents', async () => {
+    const stripeAwaiting = {
+      ...intentRecord,
+      provider: 'stripe',
+      providerRef: 'cs_open_for_contract',
+      status: PaymentIntentStatus.AWAITING_PROVIDER,
+    };
+    prisma.paymentIntent.findMany.mockResolvedValueOnce([stripeAwaiting]);
+    gateway.getPromptPayIntentStatus.mockResolvedValue({
+      status: 'SUCCEEDED',
+      amount: '1000.00',
+    });
+    prisma.$queryRaw
+      .mockResolvedValueOnce([
+        {
+          ...stripeAwaiting,
+          expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: 'item-1',
+          seq: 1,
+          totalDue: new Prisma.Decimal('1000.00'),
+          amountPaid: new Prisma.Decimal('0.00'),
+          status: ScheduleItemStatus.PENDING,
+        },
+      ]);
+
+    await service.reconcileOpenProviderIntentsForContract(
+      tenantCtx.tenantId!,
+      stripeAwaiting.contractId,
+    );
+
+    expect(prisma.paymentIntent.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          contractId: stripeAwaiting.contractId,
+          status: PaymentIntentStatus.AWAITING_PROVIDER,
+        }),
+      }),
+    );
+    expect(gateway.getPromptPayIntentStatus).toHaveBeenCalledWith(
+      'cs_open_for_contract',
+    );
+    expect(prisma.allocation.createMany).toHaveBeenCalled();
+  });
+
+  it('reconciles Stripe SUCCEEDED on getById when webhook was missed', async () => {
+    const stripeAwaiting = {
+      ...intentRecord,
+      provider: 'stripe',
+      providerRef: 'pi_missed_webhook',
+      status: PaymentIntentStatus.AWAITING_PROVIDER,
+    };
+    prisma.paymentIntent.findFirst
+      .mockResolvedValueOnce(stripeAwaiting)
+      .mockResolvedValueOnce({
+        ...stripeAwaiting,
+        status: PaymentIntentStatus.SUCCEEDED,
+      });
+    gateway.getPromptPayIntentStatus.mockResolvedValue({
+      status: 'SUCCEEDED',
+      amount: '1000.00',
+    });
+    prisma.$queryRaw
+      .mockResolvedValueOnce([
+        {
+          ...stripeAwaiting,
+          expiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: 'item-1',
+          seq: 1,
+          totalDue: new Prisma.Decimal('1000.00'),
+          amountPaid: new Prisma.Decimal('0.00'),
+          status: ScheduleItemStatus.PENDING,
+        },
+      ]);
+
+    const result = await service.getById(tenantCtx, stripeAwaiting.id);
+
+    expect(gateway.getPromptPayIntentStatus).toHaveBeenCalledWith(
+      'pi_missed_webhook',
+    );
+    expect(prisma.allocation.createMany).toHaveBeenCalled();
+    expect(result.status).toBe(PaymentIntentStatus.SUCCEEDED);
+  });
+
+  it('allocates a successful Stripe webhook for provider=stripe intents', async () => {
+    const stripeIntent = {
+      ...intentRecord,
+      provider: 'stripe',
+      providerRef: 'pi_stripe_live_1',
+    };
+    gateway.parseWebhookEvent.mockReturnValue({
+      providerEventId: 'evt_stripe_1',
+      providerRef: 'pi_stripe_live_1',
+      amount: '1000.00',
+      status: 'SUCCEEDED',
+    });
+    prisma.$queryRaw
+      .mockResolvedValueOnce([stripeIntent])
+      .mockResolvedValueOnce([
+        {
+          id: 'item-1',
+          seq: 1,
+          totalDue: new Prisma.Decimal('1000.00'),
+          amountPaid: new Prisma.Decimal('0.00'),
+          status: ScheduleItemStatus.PENDING,
+        },
+      ]);
+
+    await expect(
+      service.handleProviderWebhook(Buffer.from('{}'), {
+        'stripe-signature': 'good',
+      }),
+    ).resolves.toEqual({
+      data: expect.objectContaining({
+        providerEventId: 'evt_stripe_1',
+        status: PaymentTransactionStatus.SUCCEEDED,
+        replay: false,
+      }),
+    });
+
+    expect(prisma.paymentIntent.update).toHaveBeenCalledWith({
+      where: { id: stripeIntent.id },
+      data: { status: PaymentIntentStatus.SUCCEEDED },
+    });
+    expect(prisma.allocation.createMany).toHaveBeenCalled();
   });
 
   it('persists FAILED sandbox webhooks and returns the stored replay summary', async () => {
@@ -1281,6 +1422,7 @@ describe('PaymentsService', () => {
         paymentScheduleItem: { findMany: jest.fn(), update: jest.fn() },
         paymentIntent: {
           findFirst: jest.fn(),
+          findMany: jest.fn(),
           create: jest.fn(),
           update: jest.fn(),
           updateMany: jest.fn(),

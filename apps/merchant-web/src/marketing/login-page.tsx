@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { ApiError, login, setAccessToken } from '../api';
+import { ApiError, login, setSessionTokens } from '../api';
 import { useI18n } from '../i18n-context';
 import './marketing.css';
 
@@ -22,7 +22,10 @@ export function LoginPage({
     setError(null);
     try {
       const result = await login(email, password);
-      setAccessToken(result.accessToken);
+      setSessionTokens({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+      });
       onLoggedIn(result.accessToken);
     } catch (err) {
       setError(err instanceof ApiError ? apiError(err.message) : t('login.failed'));

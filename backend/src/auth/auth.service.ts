@@ -149,7 +149,7 @@ export class AuthService {
 
     const refreshToken = randomUUID() + randomUUID();
     const tokenHash = createHash('sha256').update(refreshToken).digest('hex');
-    const refreshTtl = this.config.get<string>('JWT_REFRESH_TTL', '3h');
+    const refreshTtl = this.config.get<string>('JWT_REFRESH_TTL', '7d');
     const expiresAt = new Date(Date.now() + parseTtlMs(refreshTtl));
 
     const refreshTokenRepo = tx?.refreshToken ?? this.prisma.refreshToken;

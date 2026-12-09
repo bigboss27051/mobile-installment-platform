@@ -121,6 +121,20 @@ export class StripePaymentAdapter implements PaymentGatewayPort {
   async getPromptPayIntentStatus(
     providerRef: string,
   ): Promise<PromptPayIntentLiveStatus> {
+    // Checkout Sessions store cs_*; PromptPay PIs store pi_*.
+    if (providerRef.startsWith('cs_')) {
+      const session = await this.stripe.checkout.sessions.retrieve(providerRef);
+      const satang = session.amount_total ?? 0;
+      const amount = (satang / 100).toFixed(2);
+      if (session.payment_status === 'paid') {
+        return { status: 'SUCCEEDED', amount };
+      }
+      if (session.status === 'expired') {
+        return { status: 'FAILED', amount };
+      }
+      return { status: 'AWAITING_PROVIDER', amount };
+    }
+
     const pi = await this.stripe.paymentIntents.retrieve(providerRef);
     const satang = pi.amount_received || pi.amount;
     const amount = (satang / 100).toFixed(2);

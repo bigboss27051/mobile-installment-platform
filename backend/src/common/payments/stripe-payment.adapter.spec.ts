@@ -13,13 +13,17 @@ describe('StripePaymentAdapter', () => {
   let constructEvent: jest.Mock;
   let adapter: StripePaymentAdapter;
 
+  let sessionsRetrieve: jest.Mock;
+
   beforeEach(() => {
     create = jest.fn();
     confirm = jest.fn();
     retrieve = jest.fn();
+    sessionsRetrieve = jest.fn();
     constructEvent = jest.fn();
     const stripe = {
       paymentIntents: { create, confirm, retrieve },
+      checkout: { sessions: { retrieve: sessionsRetrieve } },
       webhooks: { constructEvent },
     };
     adapter = new StripePaymentAdapter({
@@ -52,6 +56,37 @@ describe('StripePaymentAdapter', () => {
     await expect(adapter.getPromptPayIntentStatus('pi_123')).resolves.toEqual({
       status: 'AWAITING_PROVIDER',
       amount: '8100.00',
+    });
+  });
+
+  it('getPromptPayIntentStatus maps paid Checkout Session as SUCCEEDED', async () => {
+    sessionsRetrieve.mockResolvedValue({
+      id: 'cs_test_paid',
+      amount_total: 10000,
+      payment_status: 'paid',
+      status: 'complete',
+    });
+    await expect(
+      adapter.getPromptPayIntentStatus('cs_test_paid'),
+    ).resolves.toEqual({
+      status: 'SUCCEEDED',
+      amount: '100.00',
+    });
+    expect(retrieve).not.toHaveBeenCalled();
+  });
+
+  it('getPromptPayIntentStatus maps open Checkout Session as awaiting', async () => {
+    sessionsRetrieve.mockResolvedValue({
+      id: 'cs_test_open',
+      amount_total: 10000,
+      payment_status: 'unpaid',
+      status: 'open',
+    });
+    await expect(
+      adapter.getPromptPayIntentStatus('cs_test_open'),
+    ).resolves.toEqual({
+      status: 'AWAITING_PROVIDER',
+      amount: '100.00',
     });
   });
 
@@ -211,8 +246,10 @@ describe('StripePaymentAdapter', () => {
     beforeEach(() => {
       sessionsCreate = jest.fn();
       const stripe = {
-        paymentIntents: { create, confirm },
-        checkout: { sessions: { create: sessionsCreate } },
+        paymentIntents: { create, confirm, retrieve },
+        checkout: {
+          sessions: { create: sessionsCreate, retrieve: sessionsRetrieve },
+        },
         webhooks: { constructEvent },
       };
       adapter = new StripePaymentAdapter({

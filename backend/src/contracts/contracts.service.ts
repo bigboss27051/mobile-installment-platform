@@ -17,6 +17,7 @@ import {
 import { imeiUnitBranchFilter } from '../common/authz/branch-scope';
 import { generateSchedule } from '../common/schedule/schedule';
 import { TenantContext } from '../common/tenant/tenant-context';
+import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { nextContractNumber } from './contract-number';
 
@@ -82,7 +83,10 @@ export class ContractsService {
   private static readonly OPEN_CONTRACT_CONFLICT_MESSAGE =
     'Another open contract already exists for this application.';
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly payments: PaymentsService,
+  ) {}
 
   async createFromApplication(
     ctx: TenantContext,
@@ -291,6 +295,12 @@ export class ContractsService {
     if (!version) {
       throw new NotFoundException('Contract version not found.');
     }
+
+    // Settle Stripe/sandbox pays that succeeded at the provider but missed webhook.
+    await this.payments.reconcileOpenProviderIntentsForContract(
+      tenantId,
+      contract.id,
+    );
 
     const scheduleItems = await this.prisma.paymentScheduleItem.findMany({
       where: {

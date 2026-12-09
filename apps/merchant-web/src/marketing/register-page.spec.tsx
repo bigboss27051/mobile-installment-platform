@@ -51,7 +51,9 @@ describe('RegisterPage', () => {
   it('registers, stores token, and sets shopSetup initial page', async () => {
     vi.stubGlobal('fetch', fetchMock);
     fetchMock.mockImplementation(() =>
-      jsonResponse(201, { data: { accessToken: 'new-owner-token' } }),
+      jsonResponse(201, {
+        data: { accessToken: 'new-owner-token', refreshToken: 'new-owner-refresh' },
+      }),
     );
     const onRegistered = vi.fn();
     const container = document.createElement('div');
@@ -90,6 +92,7 @@ describe('RegisterPage', () => {
     expect(body.branchCode).toMatch(/^main-branch-/);
     expect(body.ownerEmail).toBe('owner@shop.test');
     expect(localStorage.getItem('mip.staff.accessToken')).toBe('new-owner-token');
+    expect(localStorage.getItem('mip.staff.refreshToken')).toBe('new-owner-refresh');
     expect(sessionStorage.getItem(INITIAL_PAGE_KEY)).toBe('shopSetup');
     expect(onRegistered).toHaveBeenCalledWith('new-owner-token');
   });

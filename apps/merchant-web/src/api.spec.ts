@@ -4,15 +4,19 @@ import {
   apiUpload,
   login,
   registerOwner,
+  resetAuthClientForTests,
   resolveApiRequestUrl,
   setAccessToken,
+  setRefreshToken,
   subscribeAuthExpired,
 } from './api';
 
 describe('merchant api client', () => {
   afterEach(() => {
     localStorage.clear();
+    resetAuthClientForTests();
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('prefixes relative paths with api origin when configured', () => {
@@ -73,7 +77,7 @@ describe('merchant api client', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api-dev.mb-pay.net/api/v1/health');
   });
 
-  it('clears the session on 401', async () => {
+  it('clears the session on 401 when no refresh token is stored', async () => {
     setAccessToken('expired');
     vi.stubGlobal(
       'fetch',
@@ -88,6 +92,106 @@ describe('merchant api client', () => {
       status: 401,
     });
     expect(localStorage.getItem('mip.staff.accessToken')).toBeNull();
+  });
+
+  it('refreshes once then retries the original request on 401', async () => {
+    setAccessToken('expired');
+    setRefreshToken('refresh-1');
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: { message: 'Unauthorized' } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: { accessToken: 'access-2', refreshToken: 'refresh-2' },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { id: 'c1' } }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(apiRequest('/api/v1/contracts')).resolves.toEqual({ id: 'c1' });
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(String(fetchMock.mock.calls[1]?.[0])).toContain('/api/v1/auth/refresh');
+    expect(JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string)).toEqual({
+      refreshToken: 'refresh-1',
+    });
+    const retryHeaders = fetchMock.mock.calls[2]?.[1]?.headers as Headers;
+    expect(retryHeaders.get('Authorization')).toBe('Bearer access-2');
+    expect(localStorage.getItem('mip.staff.accessToken')).toBe('access-2');
+    expect(localStorage.getItem('mip.staff.refreshToken')).toBe('refresh-2');
+  });
+
+  it('notifies auth-expired when refresh fails after a 401', async () => {
+    setAccessToken('expired');
+    setRefreshToken('refresh-stale');
+    const listener = vi.fn();
+    const unsubscribe = subscribeAuthExpired(listener);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: { message: 'Unauthorized' } }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: { message: 'Invalid refresh token.' } }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(apiRequest('/api/v1/contracts')).rejects.toMatchObject({ status: 401 });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('mip.staff.accessToken')).toBeNull();
+    expect(localStorage.getItem('mip.staff.refreshToken')).toBeNull();
+    unsubscribe();
+  });
+
+  it('shares one in-flight refresh across concurrent 401s', async () => {
+    setAccessToken('expired');
+    setRefreshToken('refresh-1');
+    let refreshCalls = 0;
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (String(url).includes('/auth/refresh')) {
+        refreshCalls += 1;
+        await new Promise((r) => setTimeout(r, 20));
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: { accessToken: 'access-2', refreshToken: 'refresh-2' },
+          }),
+        };
+      }
+      if (refreshCalls === 0) {
+        return {
+          ok: false,
+          status: 401,
+          json: async () => ({ error: { message: 'Unauthorized' } }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { ok: true } }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      Promise.all([apiRequest('/api/v1/contracts'), apiRequest('/api/v1/inventory')]),
+    ).resolves.toEqual([{ ok: true }, { ok: true }]);
+    expect(refreshCalls).toBe(1);
   });
 
   it('notifies auth-expired listeners on 401 for authenticated requests', async () => {
@@ -107,6 +211,14 @@ describe('merchant api client', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('mip.staff.accessToken')).toBeNull();
     unsubscribe();
+  });
+
+  it('clears refresh token when access token is cleared', () => {
+    setAccessToken('access');
+    setRefreshToken('refresh');
+    setAccessToken(null);
+    expect(localStorage.getItem('mip.staff.accessToken')).toBeNull();
+    expect(localStorage.getItem('mip.staff.refreshToken')).toBeNull();
   });
 
   it('posts register-owner without requiring a prior session', async () => {
