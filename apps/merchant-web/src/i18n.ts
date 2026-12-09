@@ -478,6 +478,10 @@ const th: Record<string, string> = {
   'contracts.amount': 'จำนวนเงิน',
   'contracts.collect': 'รับชำระ',
   'contracts.received': 'รับแล้ว',
+  'contracts.collectMore': 'รับเพิ่ม',
+  'contracts.refreshSchedule': 'รีเฟรชงวด',
+  'contracts.autoCollected': 'รับชำระอัตโนมัติแล้ว — ตารางงวดอัปเดตแล้ว',
+  'contracts.stripeSucceeded': 'Stripe ยืนยันแล้ว — ไม่ต้องกดรับชำระ',
   'contracts.collectTitle': 'รับชำระ',
   'contracts.collectInstallment': 'งวด {seq} · คงเหลือ {remaining}',
   'contracts.methodCash': 'เงินสด',
@@ -501,7 +505,7 @@ const th: Record<string, string> = {
   'contracts.railDirectQr': 'QR ตรงร้าน (ยืนยันมือ)',
   'contracts.stripeAutoHint':
     'ลูกค้าสแกน QR แล้วระบบรับอัตโนมัติเมื่อ Stripe ยืนยัน หรือลูกค้าอัปโหลดสลิปใน LINE',
-  'contracts.stripeAwaiting': 'รอ Stripe / สลิปจาก LINE — ไม่ต้องกดยืนยัน',
+  'contracts.stripeAwaiting': 'รอ Stripe / สลิปจาก LINE — ไม่ต้องกดยืนยัน (หน้ารีเฟรชอัตโนมัติ)',
   'contracts.directPromptPayHint':
     'ลูกค้าสแกน QR โอนเข้าบัญชีร้าน แล้วกดยืนยันเมื่อเห็นเงินเข้า',
   'contracts.directPromptPayFor': 'พร้อมเพย์ · {name} · {mobile}',
@@ -1233,6 +1237,10 @@ const en: Record<string, string> = {
   'contracts.amount': 'Amount',
   'contracts.collect': 'Collect',
   'contracts.received': 'Received',
+  'contracts.collectMore': 'Collect more',
+  'contracts.refreshSchedule': 'Refresh schedule',
+  'contracts.autoCollected': 'Auto-received — schedule updated',
+  'contracts.stripeSucceeded': 'Stripe confirmed — no staff confirm needed',
   'contracts.collectTitle': 'Collect payment',
   'contracts.collectInstallment': 'Installment {seq} · remaining {remaining}',
   'contracts.methodCash': 'Cash',
@@ -1256,7 +1264,8 @@ const en: Record<string, string> = {
   'contracts.railDirectQr': 'Shop QR (manual confirm)',
   'contracts.stripeAutoHint':
     'Customer scans the QR; payment posts when Stripe confirms or the customer uploads a slip in LINE.',
-  'contracts.stripeAwaiting': 'Waiting for Stripe / LINE slip — no staff confirm needed',
+  'contracts.stripeAwaiting':
+    'Waiting for Stripe / LINE slip — no staff confirm (this page auto-refreshes)',
   'contracts.directPromptPayHint':
     'Customer scans the QR to pay the shop account. Confirm only after funds arrive.',
   'contracts.directPromptPayFor': 'PromptPay · {name} · {mobile}',

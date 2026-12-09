@@ -18,8 +18,10 @@ import {
   collectionAmountIssue,
   collectionIdempotencyKey,
   contractOutstanding,
+  isScheduleItemReceived,
   markCollectionSettled,
   remainingDue,
+  scheduleCollectAction,
   type CollectionMethod,
 } from './collect-payment';
 import { BranchesPage } from './branches-page';
@@ -1746,6 +1748,73 @@ function ContractsPage({
     setSelected(await apiRequest(`/api/v1/contracts/${contractId}`));
   }
 
+  // Poll Stripe intent while awaiting webhook / LINE slip settle; refresh schedule on SUCCEEDED.
+  useEffect(() => {
+    if (!selected || !stripeIntent || stripeIntent.status !== 'AWAITING_PROVIDER') {
+      return;
+    }
+    const contractId = selected.id;
+    const intentId = stripeIntent.id;
+    let cancelled = false;
+
+    async function tick() {
+      try {
+        const latest = await apiRequest<{
+          id: string;
+          status: string;
+          amount: string;
+        }>(`/api/v1/payment-intents/${intentId}`, {
+          signal: AbortSignal.timeout(15000),
+        });
+        if (cancelled) {
+          return;
+        }
+        if (latest.status === 'SUCCEEDED') {
+          setStripeIntent((prev) =>
+            prev ? { ...prev, status: 'SUCCEEDED' } : prev,
+          );
+          await reloadSelected(contractId);
+          if (!cancelled) {
+            setCollectNotice(t('contracts.autoCollected'));
+            setStripeIntent(null);
+          }
+          return;
+        }
+        if (latest.status === 'FAILED') {
+          setStripeIntent((prev) =>
+            prev ? { ...prev, status: 'FAILED' } : prev,
+          );
+          setStripeError(t('contracts.promptPayFailed'));
+        }
+      } catch {
+        // Transient network errors — keep polling.
+      }
+    }
+
+    void tick();
+    const timer = window.setInterval(() => {
+      void tick();
+    }, 3000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [selected?.id, stripeIntent?.id, stripeIntent?.status, t]);
+
+  // Soft-refresh schedule so LINE auto-receive updates rows without a full page reload.
+  useEffect(() => {
+    if (!selected || selected.status !== 'ACTIVE') {
+      return;
+    }
+    const contractId = selected.id;
+    const timer = window.setInterval(() => {
+      void reloadSelected(contractId);
+    }, 8000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [selected?.id, selected?.status]);
+
   return (
     <Page title={t('contracts.title')}>
       <Section title={t('contracts.new')}>
@@ -1865,7 +1934,26 @@ function ContractsPage({
       </Section>
       {selected ? (
         <Section title={t('contracts.detailTitle', { id: selected.contractNumber })}>
-          <p>{t('contracts.status', { status: displayStatus(t, 'contract', selected.status) })}</p>
+          <Stack
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={1}
+            sx={{ alignItems: { md: 'center' }, mb: 1 }}
+          >
+            <p style={{ margin: 0 }}>
+              {t('contracts.status', {
+                status: displayStatus(t, 'contract', selected.status),
+              })}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                void reloadSelected(selected.id);
+              }}
+            >
+              {t('contracts.refreshSchedule')}
+            </Button>
+          </Stack>
           <Table>
             <thead>
               <tr>
@@ -1878,7 +1966,14 @@ function ContractsPage({
             </thead>
             <tbody>
               {selected.scheduleItems.map((item) => {
-                const received = item.status === 'PAID';
+                const received = isScheduleItemReceived(item.status);
+                const action = scheduleCollectAction(item.status, item.amountPaid);
+                const actionLabel =
+                  action === 'received'
+                    ? t('contracts.received')
+                    : action === 'collectMore'
+                      ? t('contracts.collectMore')
+                      : t('contracts.collect');
                 return (
                   <tr key={item.id}>
                     <td>{item.seq}</td>
@@ -1898,7 +1993,7 @@ function ContractsPage({
                           setCollectNotice(null);
                         }}
                       >
-                        {received ? t('contracts.received') : t('contracts.collect')}
+                        {actionLabel}
                       </Button>
                     </td>
                   </tr>
@@ -2139,7 +2234,21 @@ function ContractsPage({
             {directQrError ? <Alert tone="error">{directQrError}</Alert> : null}
             {stripeIntent ? (
               <Stack spacing={1}>
-                <Alert tone="info">{t('contracts.stripeAwaiting')}</Alert>
+                <Alert
+                  tone={
+                    stripeIntent.status === 'SUCCEEDED'
+                      ? 'success'
+                      : stripeIntent.status === 'FAILED'
+                        ? 'error'
+                        : 'info'
+                  }
+                >
+                  {stripeIntent.status === 'SUCCEEDED'
+                    ? t('contracts.stripeSucceeded')
+                    : stripeIntent.status === 'FAILED'
+                      ? t('contracts.promptPayFailed')
+                      : t('contracts.stripeAwaiting')}
+                </Alert>
                 {stripeIntent.imageUrl ? (
                   <Box
                     component="img"

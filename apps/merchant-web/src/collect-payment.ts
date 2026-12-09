@@ -38,6 +38,29 @@ export function remainingDue(totalDue: string, amountPaid: string): string {
   return formatCents(left > 0n ? left : 0n);
 }
 
+/** Fully settled installment — hide manual collect CTA. */
+export function isScheduleItemReceived(status: string): boolean {
+  return status === 'PAID';
+}
+
+/**
+ * Label key for the per-row collect button.
+ * PARTIAL (e.g. after auto Stripe/LINE allocate) still allows desk top-up.
+ */
+export function scheduleCollectAction(
+  status: string,
+  amountPaid: string,
+): 'received' | 'collectMore' | 'collect' {
+  if (isScheduleItemReceived(status)) {
+    return 'received';
+  }
+  const paid = parseCents(amountPaid);
+  if (paid !== null && paid > 0n) {
+    return 'collectMore';
+  }
+  return 'collect';
+}
+
 export function contractOutstanding(
   items: { totalDue: string; amountPaid: string; status: string }[],
 ): string {

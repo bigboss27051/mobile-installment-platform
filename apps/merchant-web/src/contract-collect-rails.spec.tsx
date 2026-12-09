@@ -11,5 +11,8 @@ describe('contract collect rails copy', () => {
     expect(t('contracts.railStripe', 'en')).toContain('Stripe');
     expect(t('contracts.railDirectQr', 'en')).toContain('Shop QR');
     expect(t('contracts.stripeAwaiting', 'en')).toContain('Waiting');
+    expect(t('contracts.refreshSchedule', 'th')).toContain('รีเฟรช');
+    expect(t('contracts.autoCollected', 'th')).toContain('อัตโนมัติ');
+    expect(t('contracts.collectMore', 'th')).toBe('รับเพิ่ม');
   });
 });

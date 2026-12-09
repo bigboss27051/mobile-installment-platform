@@ -4,9 +4,21 @@ import {
   collectionAmountIssue,
   collectionIdempotencyKey,
   contractOutstanding,
+  isScheduleItemReceived,
   markCollectionSettled,
   remainingDue,
+  scheduleCollectAction,
 } from './collect-payment';
+
+describe('schedule collect row actions', () => {
+  it('marks PAID as received and PARTIAL with paid amount as collectMore', () => {
+    expect(isScheduleItemReceived('PAID')).toBe(true);
+    expect(isScheduleItemReceived('PARTIAL')).toBe(false);
+    expect(scheduleCollectAction('PAID', '618.33')).toBe('received');
+    expect(scheduleCollectAction('PARTIAL', '100.00')).toBe('collectMore');
+    expect(scheduleCollectAction('PENDING', '0.00')).toBe('collect');
+  });
+});
 
 describe('collection amount rules', () => {
   it('defaults a row to the unpaid remainder and ignores paid rows in the contract cap', () => {
