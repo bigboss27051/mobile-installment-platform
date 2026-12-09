@@ -5,7 +5,12 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { LineLinkStatus, PlatformRole, Prisma } from '@prisma/client';
+import {
+  ConsentType,
+  LineLinkStatus,
+  PlatformRole,
+  Prisma,
+} from '@prisma/client';
 import { randomBytes } from 'crypto';
 import { Inject } from '@nestjs/common';
 import { hasPermission } from '../common/authz/permissions';
@@ -15,6 +20,8 @@ import { TenantContext } from '../common/tenant/tenant-context';
 import { PrismaService } from '../prisma/prisma.service';
 
 const LINK_TTL_MS = 24 * 60 * 60 * 1000;
+/** Consent version recorded when customer completes LINK in OA chat (D-104). */
+export const LINE_MESSAGING_CONSENT_VERSION = 'line-link-v1';
 
 @Injectable()
 export class LineLinkingService {
@@ -79,12 +86,83 @@ export class LineLinkingService {
     const link = await this.prisma.lineCustomerLink.findFirst({
       where: { tenantId, customerId, status: LineLinkStatus.ACTIVE },
     });
+    const messagingConsent = await this.prisma.consent.findFirst({
+      where: {
+        tenantId,
+        customerId,
+        type: ConsentType.LINE_MESSAGING,
+        revokedAt: null,
+      },
+    });
     return {
       customerId,
       linked: Boolean(link),
       lineUserIdMasked: link ? this.maskLineUserId(link.lineUserId) : null,
       displayName: link?.displayName ?? null,
       linkedAt: link?.linkedAt ?? null,
+      messagingConsent: Boolean(messagingConsent),
+    };
+  }
+
+  /**
+   * Staff records LINE_MESSAGING consent for an already-linked customer
+   * (backfill for links completed before D-104).
+   */
+  async grantMessagingConsent(ctx: TenantContext, customerId: string) {
+    this.requirePerm(ctx, 'line.link');
+    const tenantId = this.requireTenantId(ctx);
+    const customer = await this.prisma.customer.findFirst({
+      where: { id: customerId, tenantId },
+    });
+    if (!customer) {
+      throw new NotFoundException('Customer not found.');
+    }
+    const link = await this.prisma.lineCustomerLink.findFirst({
+      where: { tenantId, customerId, status: LineLinkStatus.ACTIVE },
+    });
+    if (!link) {
+      throw new UnprocessableEntityException(
+        'Customer must have an active LINE link before granting messaging consent.',
+      );
+    }
+
+    const existing = await this.prisma.consent.findFirst({
+      where: {
+        tenantId,
+        customerId,
+        type: ConsentType.LINE_MESSAGING,
+        revokedAt: null,
+      },
+    });
+    if (existing) {
+      return {
+        customerId,
+        messagingConsent: true,
+        alreadyGranted: true,
+      };
+    }
+
+    await this.prisma.consent.create({
+      data: {
+        tenantId,
+        customerId,
+        type: ConsentType.LINE_MESSAGING,
+        version: LINE_MESSAGING_CONSENT_VERSION,
+        grantedAt: new Date(),
+      },
+    });
+    await this.audit(
+      tenantId,
+      customerId,
+      ctx.userId,
+      'LINE_MESSAGING_CONSENT_GRANTED',
+      'staff_backfill_after_link',
+      { version: LINE_MESSAGING_CONSENT_VERSION },
+    );
+    return {
+      customerId,
+      messagingConsent: true,
+      alreadyGranted: false,
     };
   }
 
@@ -180,6 +258,11 @@ export class LineLinkingService {
             },
           });
         }
+        await this.ensureMessagingConsentTx(
+          tx,
+          params.tenantId,
+          token.customerId,
+        );
       });
     } catch (error: unknown) {
       if (
@@ -201,6 +284,31 @@ export class LineLinkingService {
     );
 
     return { customerId: token.customerId, linked: true };
+  }
+
+  private async ensureMessagingConsentTx(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    customerId: string,
+  ) {
+    const existing = await tx.consent.findFirst({
+      where: {
+        tenantId,
+        customerId,
+        type: ConsentType.LINE_MESSAGING,
+        revokedAt: null,
+      },
+    });
+    if (existing) return;
+    await tx.consent.create({
+      data: {
+        tenantId,
+        customerId,
+        type: ConsentType.LINE_MESSAGING,
+        version: LINE_MESSAGING_CONSENT_VERSION,
+        grantedAt: new Date(),
+      },
+    });
   }
 
   async findActiveByLineUser(tenantId: string, lineUserId: string) {

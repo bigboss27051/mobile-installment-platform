@@ -199,7 +199,7 @@ export function LineSettingsPage({
     setReminderResult(null);
     try {
       const result = await apiRequest<{
-        data?: { status?: string };
+        data?: { status?: string; errorMessage?: string | null };
         replay?: boolean;
       }>(
         '/api/v1/line/notifications/reminder',
@@ -209,9 +209,26 @@ export function LineSettingsPage({
         }),
       );
       // Controller wraps deliver() → apiRequest unwraps once → { data: deliveryRow, replay }
-      const status = result.data?.status ?? 'SENT';
-      setReminderResult(status);
-      onError(null);
+      const delivery = result.data;
+      const status = delivery?.status ?? 'SENT';
+      if (status === 'SENT') {
+        setReminderResult(status);
+        onError(null);
+        return;
+      }
+      setReminderResult(null);
+      const reason = delivery?.errorMessage;
+      if (reason === 'no_line_messaging_consent') {
+        onError(t('line.reminderNeedConsent'));
+      } else if (reason === 'no_active_line_link') {
+        onError(t('line.reminderNeedLink'));
+      } else {
+        onError(
+          reason
+            ? `${t('line.reminderFailed')}: ${reason}`
+            : t('line.reminderFailed'),
+        );
+      }
     } catch (err) {
       onError(err instanceof ApiError ? apiError(err.message) : t('line.reminderFailed'));
     } finally {

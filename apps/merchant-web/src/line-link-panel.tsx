@@ -11,6 +11,7 @@ type LinkStatus = {
   lineUserIdMasked: string | null;
   displayName: string | null;
   linkedAt: string | null;
+  messagingConsent?: boolean;
 };
 
 type Invite = {
@@ -96,6 +97,24 @@ export function LineLinkPanel({
     }
   }
 
+  async function grantMessagingConsent() {
+    setBusy(true);
+    try {
+      await apiRequest(`/api/v1/line/customers/${customerId}/messaging-consent`, {
+        method: 'POST',
+        body: '{}',
+      });
+      await refresh();
+      onError(null);
+    } catch (err) {
+      onError(
+        err instanceof ApiError ? apiError(err.message) : t('line.consentGrantFailed'),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function copyInviteMessage() {
     if (!invite) return;
     const message = `LINK ${invite.token}`;
@@ -125,10 +144,32 @@ export function LineLinkPanel({
               {status.displayName ? ` (${status.displayName})` : ''}
             </p>
           ) : null}
+          {status.linked ? (
+            <p>
+              {t('line.messagingConsent')}:{' '}
+              <strong>
+                {status.messagingConsent
+                  ? t('line.messagingConsentYes')
+                  : t('line.messagingConsentNo')}
+              </strong>
+            </p>
+          ) : null}
+          {status.linked && !status.messagingConsent ? (
+            <Alert tone="info">{t('line.messagingConsentHelp')}</Alert>
+          ) : null}
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mt: 2 }}>
             <Button type="button" disabled={busy} onClick={() => void createInvite()}>
               {t('line.createInvite')}
             </Button>
+            {status.linked && !status.messagingConsent ? (
+              <Button
+                type="button"
+                disabled={busy}
+                onClick={() => void grantMessagingConsent()}
+              >
+                {t('line.grantMessagingConsent')}
+              </Button>
+            ) : null}
             {status.linked ? (
               <Button
                 type="button"

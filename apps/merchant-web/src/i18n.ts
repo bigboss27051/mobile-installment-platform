@@ -311,6 +311,16 @@ const th: Record<string, string> = {
   'line.reminderNeedConnect': 'ต้องเชื่อมต่อ LINE (CONNECTED) ก่อนส่ง reminder',
   'line.reminderSent': 'ผลส่ง',
   'line.reminderFailed': 'ส่ง reminder ไม่สำเร็จ',
+  'line.reminderNeedConsent':
+    'ยังไม่มี consent LINE_MESSAGING — ไปที่ลูกค้า → เชื่อม LINE แล้วกดบันทึกความยินยอม',
+  'line.reminderNeedLink': 'ลูกค้ายังไม่ได้เชื่อม LINE — สร้างรหัสเชื่อมที่เมนูลูกค้าก่อน',
+  'line.messagingConsent': 'ยินยอมรับข้อความ LINE',
+  'line.messagingConsentYes': 'มีแล้ว',
+  'line.messagingConsentNo': 'ยังไม่มี',
+  'line.messagingConsentHelp':
+    'ต้องมี consent นี้ก่อนส่ง reminder / ยืนยันชำระ — กดบันทึกเมื่อลูกค้ายินยอมรับข้อความบน LINE',
+  'line.grantMessagingConsent': 'บันทึกความยินยอม LINE',
+  'line.consentGrantFailed': 'บันทึกความยินยอมไม่สำเร็จ',
   'line.richMenuSection': 'เมนูรูปบน LINE OA (Rich Menu)',
   'line.richMenuHelp':
     'เผยแพร่เมนูมาตรฐานของแพลตฟอร์มไปยัง Official Account — ปุ่มส่งข้อความยอด / งวดถัดไป / ประวัติ / จ่าย / ช่วยเหลือ',
@@ -1071,6 +1081,16 @@ const en: Record<string, string> = {
   'line.reminderNeedConnect': 'Connect LINE (CONNECTED) before sending reminders',
   'line.reminderSent': 'Delivery status',
   'line.reminderFailed': 'Failed to send reminder',
+  'line.reminderNeedConsent':
+    'Missing LINE_MESSAGING consent — open the customer → LINE link and record consent',
+  'line.reminderNeedLink': 'Customer is not linked on LINE — create a link code first',
+  'line.messagingConsent': 'LINE messaging consent',
+  'line.messagingConsentYes': 'Granted',
+  'line.messagingConsentNo': 'Missing',
+  'line.messagingConsentHelp':
+    'Required before reminder / payment confirmation — record when the customer agrees to LINE messages',
+  'line.grantMessagingConsent': 'Record LINE consent',
+  'line.consentGrantFailed': 'Failed to record messaging consent',
   'line.richMenuSection': 'LINE OA image menu (Rich Menu)',
   'line.richMenuHelp':
     'Publish the platform-default menu to the Official Account — buttons send ยอด / งวดถัดไป / ประวัติ / จ่าย / ช่วยเหลือ',

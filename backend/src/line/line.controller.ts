@@ -94,6 +94,15 @@ export class LineController {
     };
   }
 
+  @Post('customers/:customerId/messaging-consent')
+  @RequirePermissions('line.link')
+  async grantMessagingConsent(
+    @CurrentUser() user: TenantContext,
+    @Param('customerId', new ParseUUIDPipe()) customerId: string,
+  ) {
+    return { data: await this.linking.grantMessagingConsent(user, customerId) };
+  }
+
   @Post('notifications/reminder')
   @RequirePermissions('line.notify')
   async reminder(
