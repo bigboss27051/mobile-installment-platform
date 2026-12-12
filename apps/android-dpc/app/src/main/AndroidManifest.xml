@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Soft location (3g / D-061): coarse preferred; fine optional if already granted. Never force GPS. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -97,6 +98,12 @@
             android:name=".PolicyRecoveryService"
             android:exported="true"
             android:foregroundServiceType="shortService" />
+
+        <!-- WorkManager CommandPollWorker uses FOREGROUND_SERVICE_TYPE_DATA_SYNC. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <service
             android:name=".MipFirebaseMessagingService"

@@ -10,6 +10,15 @@ import android.util.Log
 
 object FactoryResetGuard {
     fun apply(context: Context) {
+        // Never throw out of Application.onCreate / compliance — OEM DPM gaps must not crash the DPC.
+        try {
+            applyOrThrow(context)
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "FactoryResetGuard.apply skipped on OEM/DPM error", error)
+        }
+    }
+
+    private fun applyOrThrow(context: Context) {
         val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
             ?: return
         if (!FactoryResetPolicy.shouldBlock(dpm.isDeviceOwnerApp(context.packageName))) {
@@ -55,9 +64,18 @@ object FactoryResetGuard {
         if (FactoryResetPolicy.shouldBlockUsbData(isDeviceOwner = true, allowDeveloperMode)) {
             dpm.addUserRestriction(admin, UserManager.DISALLOW_USB_FILE_TRANSFER)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                dpm.setUsbDataSignalingEnabled(false)
+                // Same OEM gap as enable path (Xiaomi / some S+ devices).
+                try {
+                    dpm.setUsbDataSignalingEnabled(false)
+                } catch (error: IllegalStateException) {
+                    Log.w(TAG, "setUsbDataSignalingEnabled(false) unsupported on this OEM", error)
+                }
             }
-            dpm.setApplicationHidden(admin, ANDROID_AUTO_PACKAGE, true)
+            try {
+                dpm.setApplicationHidden(admin, ANDROID_AUTO_PACKAGE, true)
+            } catch (error: RuntimeException) {
+                Log.w(TAG, "hide Android Auto unsupported on this OEM", error)
+            }
             return
         }
         dpm.clearUserRestriction(admin, UserManager.DISALLOW_USB_FILE_TRANSFER)
@@ -70,7 +88,11 @@ object FactoryResetGuard {
                 Log.w(TAG, "setUsbDataSignalingEnabled(true) unsupported on this OEM", error)
             }
         }
-        dpm.setApplicationHidden(admin, ANDROID_AUTO_PACKAGE, false)
+        try {
+            dpm.setApplicationHidden(admin, ANDROID_AUTO_PACKAGE, false)
+        } catch (error: RuntimeException) {
+            Log.w(TAG, "unhide Android Auto unsupported on this OEM", error)
+        }
     }
 
     private const val ANDROID_AUTO_PACKAGE = "com.google.android.projection.gearhead"
