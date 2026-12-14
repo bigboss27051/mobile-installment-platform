@@ -60,6 +60,8 @@ Lab-only shortcuts (`adb`, sideload + `dpm`) are for engineering evidence — **
 
 Optional later for reseller-pre-registered units (D-049). Mark **BLOCKED** until lab proof exists. Not required for the default QR shop path.
 
+Sample portal payload (placeholders only): [examples/zero-touch-provisioning-payload.example.json](./examples/zero-touch-provisioning-payload.example.json).
+
 ## Product copy (short)
 
 - Before wipe: “After reset, Google may ask for the previous account. Our app cannot skip that screen.”

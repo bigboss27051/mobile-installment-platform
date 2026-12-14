@@ -1,0 +1,12 @@
+{
+  "_comment": "OPS SAMPLE ONLY (D-049 / D-080 / D-105). Paste into Google Zero-touch or map to Samsung KME custom DPC fields after the reseller registers the IMEI. Does not enable auto re-enroll by itself. Never put Wi-Fi passwords, private keys, or Google account passwords here (D-045).",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME": "com.mip.dpc/com.mip.dpc.MipDeviceAdminReceiver",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": "https://REPLACE-HOST/dpc/app.apk",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM": "REPLACE_WITH_BASE64URL_SHA256_FROM_scripts_dpc-apk-checksum.sh",
+  "android.app.extra.PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED": true,
+  "android.app.extra.PROVISIONING_SKIP_ENCRYPTION": false,
+  "android.app.extra.PROVISIONING_ADMIN_EXTRAS_BUNDLE": {
+    "enrollmentEndpoint": "https://REPLACE-API-HOST/api/v1/devices/enroll/check-in",
+    "_note": "Shop path still issues a short-lived enc_ token via Merchant Web QR. Zero-touch units may use a separate enrollment contract once reseller lab proof exists."
+  }
+}

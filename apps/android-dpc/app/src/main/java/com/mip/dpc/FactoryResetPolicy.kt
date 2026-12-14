@@ -31,4 +31,10 @@ object FactoryResetPolicy {
      */
     fun shouldBlockUsbData(isDeviceOwner: Boolean, allowDeveloperMode: Boolean): Boolean =
         isDeviceOwner && !allowDeveloperMode
+
+    /**
+     * Safe Mode can let a user disable or remove apps outside normal policy.
+     * Block it while Device Owner. Does not survive a recovery wipe (D-105).
+     */
+    fun shouldBlockSafeBoot(isDeviceOwner: Boolean): Boolean = isDeviceOwner
 }

@@ -92,3 +92,29 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging-ktx")
     testImplementation("junit:junit:4.13.2")
 }
+
+/** Prints Android base64url SHA-256 for Zero-touch / QR checksum (same as scripts/dpc-apk-checksum.sh). */
+tasks.register<Exec>("printApkChecksum") {
+    group = "mip"
+    description =
+        "SHA-256 base64url of an APK. Example: ./gradlew :app:printApkChecksum -PapkPath=app/build/outputs/apk/shop/release/app-shop-release.apk"
+    val apkPath = project.findProperty("apkPath") as String?
+    // rootProject = apps/android-dpc → ../../scripts is repo scripts/
+    val script = rootProject.file("../../scripts/dpc-apk-checksum.sh")
+    onlyIf {
+        if (apkPath.isNullOrBlank()) {
+            logger.error("Pass -PapkPath=/path/to/app.apk (relative to apps/android-dpc or absolute)")
+            false
+        } else if (!script.exists()) {
+            logger.error("Missing ${script.absolutePath}")
+            false
+        } else {
+            true
+        }
+    }
+    doFirst {
+        val apkFile = rootProject.file(apkPath!!)
+        require(apkFile.isFile) { "APK not found: ${apkFile.absolutePath}" }
+        commandLine("bash", script.absolutePath, apkFile.absolutePath)
+    }
+}

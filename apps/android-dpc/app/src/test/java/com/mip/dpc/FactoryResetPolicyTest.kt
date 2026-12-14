@@ -74,4 +74,10 @@ class FactoryResetPolicyTest {
             ),
         )
     }
+
+    @Test
+    fun blocksSafeBootOnlyWhileDeviceOwner() {
+        assertTrue(FactoryResetPolicy.shouldBlockSafeBoot(isDeviceOwner = true))
+        assertFalse(FactoryResetPolicy.shouldBlockSafeBoot(isDeviceOwner = false))
+    }
 }

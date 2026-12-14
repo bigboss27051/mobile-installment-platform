@@ -62,10 +62,13 @@ Without this file, `assembleShopRelease` still builds an unsigned/debug-signed a
 
 ```bash
 ../../scripts/dpc-apk-checksum.sh app/build/outputs/apk/shop/release/app-shop-release.apk
+# or:
+./gradlew :app:printApkChecksum -PapkPath=app/build/outputs/apk/shop/release/app-shop-release.apk
 ```
 
 4. Set API env: `DPC_COMPONENT_NAME`, `DPC_DOWNLOAD_URL`, `DPC_PACKAGE_CHECKSUM`, `DPC_ENROLLMENT_ENDPOINT` (`https://…/api/v1/devices/enroll/check-in`).
 5. Merchant Web enroll preflight must show DPC configured before Issue QR.
+6. Zero-touch / KME portal sample (ops only, not a live claim): [zero-touch-provisioning-payload.example.json](../../docs/device-management/examples/zero-touch-provisioning-payload.example.json).
 
 ## Ops notes
 
