@@ -70,6 +70,7 @@ Distinguish these events; they are not the same:
 | **Customer uninstall of companion UI** | DO **survives** if DPC is owner; UI may be reinstalled by policy | Treat as policy compliance event, not unenroll |
 | **DPC removal** | Not possible for a normal user while DO is intact | If owner lost, session `RECOVERY_REQUIRED` |
 | **Factory reset from Settings** | Blocked while `com.mip.dpc` is Device Owner (`DISALLOW_FACTORY_RESET`) | Customer cannot wipe from Settings. Emergency calling stays available. Not yet proven on every OEM. |
+| **Safe Mode** | Blocked while DO (`DISALLOW_SAFE_BOOT`, D-105) | Reduces Safe Mode bypass of policy. OEM unproven; does not stop recovery wipe. |
 | **Factory reset from recovery** | DO **does not survive** a recovery wipe | Device is unmanaged. Staff must run a **new enrollment** (new QR) unless Zero-touch applies. |
 | **Factory Reset Protection** | Google account FRP may block reuse | Document per SKU; not a substitute for enrollment |
 | **Enterprise re-enrollment** | Zero-touch / OEM / FRP+enterprise | Optional; **unverified** for this pilot |
@@ -88,3 +89,13 @@ Factory reset is **not** a collections action.
 ## Zero-touch
 
 Use when the IMEI/serial is pre-registered (D-049). Wizard must tell staff QR vs Zero-touch from inventory flags. Walk-in unregistered stock uses QR.
+
+Ops sample custom-DPC extras (not a live claim): [examples/zero-touch-provisioning-payload.example.json](./examples/zero-touch-provisioning-payload.example.json). Checksum: `scripts/dpc-apk-checksum.sh` or `./gradlew :app:printApkChecksum -PapkPath=…`.
+
+### Lab checks (Settings anti-reset — ask before any wipe)
+
+1. Device Owner `com.mip.dpc` enrolled (QR or lab path).
+2. Settings → System → Reset: Factory reset control unavailable / blocked.
+3. Power menu / Safe Mode: Safe Mode entry blocked or unavailable (OEM UI varies).
+4. Shop build only: Developer options / USB file transfer restricted (lab flavor leaves cable open).
+5. After an **approved** recovery wipe: DO is gone → clear FRP on-device → Merchant `REENROLL` → **new** QR. Do not expect the old APK to auto-reappear without Zero-touch portal registration.

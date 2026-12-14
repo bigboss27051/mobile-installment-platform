@@ -26,6 +26,9 @@ object FactoryResetGuard {
         }
         val admin = ComponentName(context, MipDeviceAdminReceiver::class.java)
         dpm.addUserRestriction(admin, UserManager.DISALLOW_FACTORY_RESET)
+        if (FactoryResetPolicy.shouldBlockSafeBoot(true)) {
+            dpm.addUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT)
+        }
         applyAccountLock(context, dpm, admin)
         if (FactoryResetPolicy.shouldBlockSideload(true)) {
             dpm.addUserRestriction(admin, UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES)
