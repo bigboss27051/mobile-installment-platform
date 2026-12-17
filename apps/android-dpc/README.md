@@ -6,8 +6,8 @@ Android Device Policy Controller (`com.mip.dpc`). **Lab evidence ≠ production 
 
 | Flavor | Version | Default `API_BASE_URL` |
 |--------|---------|-------------------------|
-| `lab` | `0.1.30-lab` | `https://api-dev.mb-pay.net/api/v1` (local Nest: `-PmipApiBaseUrl=http://10.0.2.2:3000/api/v1`) |
-| `shop` | `0.2.2-shop` | **empty** unless `-PmipApiBaseUrl=https://api-dev.mb-pay.net/api/v1` (or prod host) |
+| `lab` | `0.1.31-lab` | `https://api-dev.mb-pay.net/api/v1` (local Nest: `-PmipApiBaseUrl=http://10.0.2.2:3000/api/v1`) |
+| `shop` | `0.2.3-shop` | **empty** unless `-PmipApiBaseUrl=https://api-dev.mb-pay.net/api/v1` (or prod host) |
 
 `applicationId` stays `com.mip.dpc` for both. Admin component: `com.mip.dpc/com.mip.dpc.MipDeviceAdminReceiver`.
 
@@ -29,7 +29,9 @@ cp app/google-services.json.example app/google-services.json
 # Replace placeholders with values from Firebase Console → Project settings → Your apps
 ```
 
-FCM builds need a real `google-services.json` from the lab/prod Firebase project. Restrict the Android API key to package `com.mip.dpc` (+ signing cert SHA) in Google Cloud Console.
+FCM and **Crashlytics** need a real `google-services.json` from the lab/prod Firebase project. In Firebase Console, enable Crashlytics for the Android app `com.mip.dpc`. Restrict the Android API key to package `com.mip.dpc` (+ signing cert SHA) in Google Cloud Console.
+
+Crashlytics custom keys are limited to channel / version / device-owner flag (D-106) — no tokens, IMEI, or national IDs.
 
 ```bash
 cd apps/android-dpc

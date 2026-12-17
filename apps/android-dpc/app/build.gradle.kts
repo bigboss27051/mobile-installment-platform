@@ -4,6 +4,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
 }
 
 val mipApiProp = project.findProperty("mipApiBaseUrl") as String?
@@ -33,17 +34,19 @@ android {
     productFlavors {
         create("lab") {
             dimension = "channel"
-            versionCode = 30
-            versionName = "0.1.30-lab"
+            versionCode = 31
+            versionName = "0.1.31-lab"
             buildConfigField("String", "API_BASE_URL", "\"$labApiBaseUrl\"")
             buildConfigField("boolean", "ALLOW_DEVELOPER_MODE", "true")
+            buildConfigField("String", "MIP_CHANNEL", "\"lab\"")
         }
         create("shop") {
             dimension = "channel"
-            versionCode = 22
-            versionName = "0.2.2-shop"
+            versionCode = 23
+            versionName = "0.2.3-shop"
             buildConfigField("String", "API_BASE_URL", "\"$shopApiBaseUrl\"")
             buildConfigField("boolean", "ALLOW_DEVELOPER_MODE", "false")
+            buildConfigField("String", "MIP_CHANNEL", "\"shop\"")
         }
     }
 
@@ -90,6 +93,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-messaging-ktx")
+    implementation("com.google.firebase:firebase-crashlytics-ktx")
     testImplementation("junit:junit:4.13.2")
 }
 
