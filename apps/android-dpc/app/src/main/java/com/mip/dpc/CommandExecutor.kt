@@ -77,20 +77,25 @@ object CommandExecutor {
                     return
                 }
                 applyCleanup(context, dpm, admin, command.type)
+                LockTaskRuntime.markInactive()
                 context.startActivity(
                     Intent(context, MpPayLockActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         .putExtra(MpPayLockActivity.EXTRA_REASON, command.reason),
                 )
                 LockHomeHelper.enableLockHome(context, dpm, admin)
+                val lockTaskActive = LockTaskRuntime.awaitActive(LOCK_TASK_WAIT_MS)
+                val ack = LockTaskStart.ack(lockTaskActive)
                 CommandClient.ack(
                     session,
                     command.id,
-                    status = "ACKED_SUCCESS",
-                    platformState = "LOCK_TASK",
-                    resultCode = "LOCK_TASK_ACTIVE",
+                    status = ack.status,
+                    platformState = ack.platformState,
+                    resultCode = ack.resultCode,
                 )
-                PolicyCacheStore(context).save("LOCK", "LOCK_TASK", bumpVersion(context))
+                if (lockTaskActive) {
+                    PolicyCacheStore(context).save("LOCK", "LOCK_TASK", bumpVersion(context))
+                }
             }
             "STOP_LOCK_TASK" -> {
                 applyCleanup(context, dpm, admin, command.type)
@@ -183,4 +188,6 @@ object CommandExecutor {
         val store = PolicyCacheStore(context)
         return store.load().policyVersion + 1
     }
+
+    private const val LOCK_TASK_WAIT_MS = 8_000L
 }

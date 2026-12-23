@@ -6,8 +6,8 @@ Android Device Policy Controller (`com.mip.dpc`). **Lab evidence ≠ production 
 
 | Flavor | Version | Default `API_BASE_URL` |
 |--------|---------|-------------------------|
-| `lab` | `0.1.32-lab` | `https://api-dev.mb-pay.net/api/v1` (local Nest: `-PmipApiBaseUrl=http://10.0.2.2:3000/api/v1`) |
-| `shop` | `0.2.4-shop` | **empty** unless `-PmipApiBaseUrl=https://api-dev.mb-pay.net/api/v1` (or prod host) |
+| `lab` | `0.1.33-lab` | `https://api-dev.mb-pay.net/api/v1` (local Nest: `-PmipApiBaseUrl=http://10.0.2.2:3000/api/v1`) |
+| `shop` | `0.2.5-shop` | **empty** unless `-PmipApiBaseUrl=https://api-dev.mb-pay.net/api/v1` (or prod host) |
 
 `applicationId` stays `com.mip.dpc` for both. Admin component: `com.mip.dpc/com.mip.dpc.MipDeviceAdminReceiver`.
 

@@ -17,6 +17,8 @@ import android.widget.TextView
  * Clear must run there too — not only in [onCreate].
  */
 class MpPayLockActivity : Activity() {
+    private var lockTaskAttempts = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (applyClearLockIfRequested(intent)) {
@@ -37,19 +39,56 @@ class MpPayLockActivity : Activity() {
         findViewById<Button>(R.id.lock_emergency).setOnClickListener {
             startActivity(EmergencyDial.intent())
         }
+    }
 
-        val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        val admin = ComponentName(this, MipDeviceAdminReceiver::class.java)
-        if (dpm.isDeviceOwnerApp(packageName)) {
-            dpm.setLockTaskPackages(admin, EmergencyDial.lockTaskPackages(packageName))
-            startLockTask()
-        }
+    override fun onResume() {
+        super.onResume()
+        window.decorView.post { enterLockTaskIfAllowed() }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        applyClearLockIfRequested(intent)
+        if (!applyClearLockIfRequested(intent)) {
+            window.decorView.post { enterLockTaskIfAllowed() }
+        }
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) {
+            LockTaskRuntime.markInactive()
+        }
+        super.onDestroy()
+    }
+
+    private fun enterLockTaskIfAllowed() {
+        if (isFinishing) {
+            return
+        }
+        val clear = intent?.getBooleanExtra(LockClearRequest.EXTRA_CLEAR_LOCK, false) == true
+        val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        if (
+            !LockTaskStart.shouldAttempt(
+                deviceOwner = dpm.isDeviceOwnerApp(packageName),
+                clearLock = clear,
+                lifecycle = LockTaskLifecycle.RESUME,
+            )
+        ) {
+            return
+        }
+        val admin = ComponentName(this, MipDeviceAdminReceiver::class.java)
+        try {
+            dpm.setLockTaskPackages(admin, EmergencyDial.lockTaskPackages(packageName))
+            startLockTask()
+            LockTaskRuntime.markActive()
+            lockTaskAttempts = 0
+        } catch (error: Exception) {
+            LockTaskRuntime.markInactive()
+            if (LockTaskStart.shouldRetry(error) && lockTaskAttempts < MAX_LOCK_TASK_ATTEMPTS) {
+                lockTaskAttempts += 1
+                window.decorView.postDelayed({ enterLockTaskIfAllowed() }, LOCK_TASK_RETRY_MS)
+            }
+        }
     }
 
     /** @return true when this activity is finishing after a clear request */
@@ -64,6 +103,7 @@ class MpPayLockActivity : Activity() {
         } catch (_: Exception) {
             // already stopped
         }
+        LockTaskRuntime.markInactive()
         finish()
         return true
     }
@@ -114,5 +154,7 @@ class MpPayLockActivity : Activity() {
 
         /** When true, exit Lock Task and finish (used from WorkManager / non-Activity context). */
         const val EXTRA_CLEAR_LOCK = LockClearRequest.EXTRA_CLEAR_LOCK
+        private const val MAX_LOCK_TASK_ATTEMPTS = 20
+        private const val LOCK_TASK_RETRY_MS = 150L
     }
 }

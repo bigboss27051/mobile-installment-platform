@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- **LOCK stays on after staff lock:** `MpPayLockActivity` starts Lock Task in `onResume`, retries Android 10 `Invalid task, not in foreground`, and acks `LOCK_TASK_ACTIVE` only after Lock Task is actually running. Lab `0.1.33-lab` / shop `0.2.5-shop`. The phone must install this build; `0.1.30-lab` also crash-looped WorkManager because `SystemForegroundService` lacked `dataSync`.
 - **Check-in restores command-ready status:** Reusing a device row after `REENROLL` / unenroll now sets `ENROLLED` and rotates the agent token. An `ACTIVE` unit stays `ACTIVE`. Commands from Merchant Web work again after check-in without requiring a second activate just to leave `PENDING_ENROLL`.
 
 ### Added
