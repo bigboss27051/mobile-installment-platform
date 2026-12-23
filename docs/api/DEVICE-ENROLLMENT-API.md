@@ -79,7 +79,7 @@ Invalidates old token, issues new, resets to `WAITING_FOR_DEVICE` if recovery al
 **Auth:** enrollment token (`Authorization: Bearer enc_<token>` or header `X-Enrollment-Token`).  
 **Purpose:** First contact from the custom DPC that the device exists.
 
-Request body: `deviceOwner` (boolean), optional `sessionId`, optional `errorCode`, optional `serial`. The token stays in the header. Tenant comes from the token hash. A `QR_GENERATED` session with `deviceOwner: true` creates or reuses the device row and moves the session to `ENROLLING`. `deviceOwner: false` sets `FAILED` and does not create a device.
+Request body: `deviceOwner` (boolean), optional `sessionId`, optional `errorCode`, optional `serial`. The token stays in the header. Tenant comes from the token hash. A `QR_GENERATED` session with `deviceOwner: true` creates or reuses the device row and moves the session to `ENROLLING`. Reusing a row after `REENROLL` or unenroll restores `ENROLLED` and rotates the agent token; an `ACTIVE` unit stays `ACTIVE`. `deviceOwner: false` sets `FAILED` and does not create a device.
 
 Idempotent on `(tenant_id, platform, hardware_fingerprint)`.
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Check-in restores command-ready status:** Reusing a device row after `REENROLL` / unenroll now sets `ENROLLED` and rotates the agent token. An `ACTIVE` unit stays `ACTIVE`. Commands from Merchant Web work again after check-in without requiring a second activate just to leave `PENDING_ENROLL`.
+
 ### Added
 
 - **Lab factory reset + shop pilot USB debug (D-107):** Lab DPC `0.1.32-lab` leaves Settings factory reset open, declares `wipe-data`, and keeps approved `LabWipeActivity`. Shop DPC `0.2.4-shop` still blocks Settings wipe. During the pilot both flavors leave USB debugging and USB data open so a defective DPC can be recovered over the cable. Shop still blocks sideload, Safe Mode, and Settings factory reset. Re-lock shop debug before a production Device Owner claim.

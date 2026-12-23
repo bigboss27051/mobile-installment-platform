@@ -119,7 +119,13 @@ export class DeviceCheckInService {
       } else {
         device = await tx.device.update({
           where: { id: device.id },
-          data: { agentTokenHash: agentToken.hash },
+          data: {
+            agentTokenHash: agentToken.hash,
+            status:
+              device.status === DeviceLifecycleStatus.ACTIVE
+                ? DeviceLifecycleStatus.ACTIVE
+                : DeviceLifecycleStatus.ENROLLED,
+          },
         });
       }
       await tx.deviceEnrollmentSession.updateMany({

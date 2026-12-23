@@ -274,4 +274,85 @@ describe('DeviceCheckInService', () => {
       }),
     );
   });
+
+  it('restores ENROLLED when check-in reuses a PENDING_ENROLL device after reenroll', async () => {
+    prisma.deviceEnrollmentSession.findFirst.mockResolvedValue(session);
+    prisma.device.findFirst.mockResolvedValue({
+      id: 'dev-existing',
+      tenantId: 'tenant-a',
+      status: DeviceLifecycleStatus.PENDING_ENROLL,
+    });
+    prisma.device.update.mockResolvedValue({
+      id: 'dev-existing',
+      tenantId: 'tenant-a',
+      status: DeviceLifecycleStatus.ENROLLED,
+    });
+    prisma.deviceEnrollmentSession.update.mockResolvedValue({});
+    prisma.deviceAuditEvent.create.mockResolvedValue({});
+
+    await service.checkIn(rawToken, { deviceOwner: true });
+
+    expect(prisma.device.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'dev-existing' },
+        data: expect.objectContaining({
+          agentTokenHash: expect.any(String),
+          status: DeviceLifecycleStatus.ENROLLED,
+        }),
+      }),
+    );
+  });
+
+  it('restores ENROLLED when check-in reuses an UNENROLLED device', async () => {
+    prisma.deviceEnrollmentSession.findFirst.mockResolvedValue(session);
+    prisma.device.findFirst.mockResolvedValue({
+      id: 'dev-existing',
+      tenantId: 'tenant-a',
+      status: DeviceLifecycleStatus.UNENROLLED,
+    });
+    prisma.device.update.mockResolvedValue({
+      id: 'dev-existing',
+      tenantId: 'tenant-a',
+      status: DeviceLifecycleStatus.ENROLLED,
+    });
+    prisma.deviceEnrollmentSession.update.mockResolvedValue({});
+    prisma.deviceAuditEvent.create.mockResolvedValue({});
+
+    await service.checkIn(rawToken, { deviceOwner: true });
+
+    expect(prisma.device.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: DeviceLifecycleStatus.ENROLLED,
+        }),
+      }),
+    );
+  });
+
+  it('does not downgrade an ACTIVE device when check-in reuses the row', async () => {
+    prisma.deviceEnrollmentSession.findFirst.mockResolvedValue(session);
+    prisma.device.findFirst.mockResolvedValue({
+      id: 'dev-existing',
+      tenantId: 'tenant-a',
+      status: DeviceLifecycleStatus.ACTIVE,
+    });
+    prisma.device.update.mockResolvedValue({
+      id: 'dev-existing',
+      tenantId: 'tenant-a',
+      status: DeviceLifecycleStatus.ACTIVE,
+    });
+    prisma.deviceEnrollmentSession.update.mockResolvedValue({});
+    prisma.deviceAuditEvent.create.mockResolvedValue({});
+
+    await service.checkIn(rawToken, { deviceOwner: true });
+
+    expect(prisma.device.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          agentTokenHash: expect.any(String),
+          status: DeviceLifecycleStatus.ACTIVE,
+        }),
+      }),
+    );
+  });
 });
