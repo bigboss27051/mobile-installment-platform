@@ -34,18 +34,20 @@ android {
     productFlavors {
         create("lab") {
             dimension = "channel"
-            versionCode = 31
-            versionName = "0.1.31-lab"
+            versionCode = 32
+            versionName = "0.1.32-lab"
             buildConfigField("String", "API_BASE_URL", "\"$labApiBaseUrl\"")
             buildConfigField("boolean", "ALLOW_DEVELOPER_MODE", "true")
+            buildConfigField("boolean", "ALLOW_FACTORY_RESET", "true")
             buildConfigField("String", "MIP_CHANNEL", "\"lab\"")
         }
         create("shop") {
             dimension = "channel"
-            versionCode = 23
-            versionName = "0.2.3-shop"
+            versionCode = 24
+            versionName = "0.2.4-shop"
             buildConfigField("String", "API_BASE_URL", "\"$shopApiBaseUrl\"")
-            buildConfigField("boolean", "ALLOW_DEVELOPER_MODE", "false")
+            buildConfigField("boolean", "ALLOW_DEVELOPER_MODE", "true")
+            buildConfigField("boolean", "ALLOW_FACTORY_RESET", "false")
             buildConfigField("String", "MIP_CHANNEL", "\"shop\"")
         }
     }

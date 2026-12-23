@@ -6,8 +6,8 @@ Android Device Policy Controller (`com.mip.dpc`). **Lab evidence ≠ production 
 
 | Flavor | Version | Default `API_BASE_URL` |
 |--------|---------|-------------------------|
-| `lab` | `0.1.31-lab` | `https://api-dev.mb-pay.net/api/v1` (local Nest: `-PmipApiBaseUrl=http://10.0.2.2:3000/api/v1`) |
-| `shop` | `0.2.3-shop` | **empty** unless `-PmipApiBaseUrl=https://api-dev.mb-pay.net/api/v1` (or prod host) |
+| `lab` | `0.1.32-lab` | `https://api-dev.mb-pay.net/api/v1` (local Nest: `-PmipApiBaseUrl=http://10.0.2.2:3000/api/v1`) |
+| `shop` | `0.2.4-shop` | **empty** unless `-PmipApiBaseUrl=https://api-dev.mb-pay.net/api/v1` (or prod host) |
 
 `applicationId` stays `com.mip.dpc` for both. Admin component: `com.mip.dpc/com.mip.dpc.MipDeviceAdminReceiver`.
 
@@ -17,6 +17,8 @@ Android Device Policy Controller (`com.mip.dpc`). **Lab evidence ≠ production 
 - Command delivery via WorkManager + FCM; Lock Task (`MpPayLockActivity`) + package suspend
 - REMINDER notification; LOCK preserves emergency dial (`tel:112`)
 - Lab-only wipe activity requires human confirm — does not clear Google FRP
+- Lab Device Owner leaves Settings factory reset open (D-107). Shop still blocks it
+- Shop pilot leaves USB debugging / USB data open (D-107) so engineering can recover a defective DPC; re-lock before a production Device Owner claim
 
 ## Build
 

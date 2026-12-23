@@ -69,7 +69,7 @@ Distinguish these events; they are not the same:
 | **Device restart** | DO **survives** | Recovery Handler re-applies last authorized policy; heartbeat resumes |
 | **Customer uninstall of companion UI** | DO **survives** if DPC is owner; UI may be reinstalled by policy | Treat as policy compliance event, not unenroll |
 | **DPC removal** | Not possible for a normal user while DO is intact | If owner lost, session `RECOVERY_REQUIRED` |
-| **Factory reset from Settings** | Blocked while `com.mip.dpc` is Device Owner (`DISALLOW_FACTORY_RESET`) | Customer cannot wipe from Settings. Emergency calling stays available. Not yet proven on every OEM. |
+| **Factory reset from Settings** | Shop Device Owner still sets `DISALLOW_FACTORY_RESET`. Lab Device Owner leaves Settings wipe open (D-107) | Customer shop units cannot wipe from Settings. Lab units can. Emergency calling stays available. Not yet proven on every OEM. |
 | **Safe Mode** | Blocked while DO (`DISALLOW_SAFE_BOOT`, D-105) | Reduces Safe Mode bypass of policy. OEM unproven; does not stop recovery wipe. |
 | **Factory reset from recovery** | DO **does not survive** a recovery wipe | Device is unmanaged. Staff must run a **new enrollment** (new QR) unless Zero-touch applies. |
 | **Factory Reset Protection** | Google account FRP may block reuse | Document per SKU; not a substitute for enrollment |

@@ -6,9 +6,53 @@ import org.junit.Test
 
 class FactoryResetPolicyTest {
     @Test
-    fun blocksSettingsFactoryResetOnlyWhileDeviceOwner() {
+    fun appliesDeviceOwnerGuardsOnlyWhileDeviceOwner() {
         assertTrue(FactoryResetPolicy.shouldBlock(isDeviceOwner = true))
         assertFalse(FactoryResetPolicy.shouldBlock(isDeviceOwner = false))
+    }
+
+    @Test
+    fun blocksSettingsFactoryResetOnShopAndLeavesLabOpen() {
+        assertTrue(
+            FactoryResetPolicy.shouldBlockFactoryReset(
+                isDeviceOwner = true,
+                allowFactoryReset = false,
+            ),
+        )
+        assertFalse(
+            FactoryResetPolicy.shouldBlockFactoryReset(
+                isDeviceOwner = true,
+                allowFactoryReset = true,
+            ),
+        )
+        assertFalse(
+            FactoryResetPolicy.shouldBlockFactoryReset(
+                isDeviceOwner = false,
+                allowFactoryReset = false,
+            ),
+        )
+    }
+
+    @Test
+    fun allowsLabWipeOnlyOnLabDeviceOwner() {
+        assertTrue(
+            FactoryResetPolicy.shouldAllowLabWipe(
+                isDeviceOwner = true,
+                allowFactoryReset = true,
+            ),
+        )
+        assertFalse(
+            FactoryResetPolicy.shouldAllowLabWipe(
+                isDeviceOwner = true,
+                allowFactoryReset = false,
+            ),
+        )
+        assertFalse(
+            FactoryResetPolicy.shouldAllowLabWipe(
+                isDeviceOwner = false,
+                allowFactoryReset = true,
+            ),
+        )
     }
 
     @Test
@@ -32,7 +76,7 @@ class FactoryResetPolicyTest {
     }
 
     @Test
-    fun blocksDeveloperModeForCustomersAndLeavesTheLabBuildOpen() {
+    fun leavesDeveloperModeOpenWhenTheBuildAllowsIt() {
         assertTrue(
             FactoryResetPolicy.shouldBlockDeveloperMode(
                 isDeviceOwner = true,
@@ -54,7 +98,7 @@ class FactoryResetPolicyTest {
     }
 
     @Test
-    fun blocksUsbDataForCustomersAndLeavesTheLabCableOpen() {
+    fun leavesUsbDataOpenWhenTheBuildAllowsDeveloperMode() {
         assertTrue(
             FactoryResetPolicy.shouldBlockUsbData(
                 isDeviceOwner = true,

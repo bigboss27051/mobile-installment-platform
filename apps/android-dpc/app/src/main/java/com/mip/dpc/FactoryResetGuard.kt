@@ -25,7 +25,11 @@ object FactoryResetGuard {
             return
         }
         val admin = ComponentName(context, MipDeviceAdminReceiver::class.java)
-        dpm.addUserRestriction(admin, UserManager.DISALLOW_FACTORY_RESET)
+        if (FactoryResetPolicy.shouldBlockFactoryReset(true, BuildConfig.ALLOW_FACTORY_RESET)) {
+            dpm.addUserRestriction(admin, UserManager.DISALLOW_FACTORY_RESET)
+        } else {
+            dpm.clearUserRestriction(admin, UserManager.DISALLOW_FACTORY_RESET)
+        }
         if (FactoryResetPolicy.shouldBlockSafeBoot(true)) {
             dpm.addUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT)
         }
@@ -38,6 +42,8 @@ object FactoryResetGuard {
         }
         if (FactoryResetPolicy.shouldBlockDeveloperMode(true, BuildConfig.ALLOW_DEVELOPER_MODE)) {
             dpm.addUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
+        } else {
+            dpm.clearUserRestriction(admin, UserManager.DISALLOW_DEBUGGING_FEATURES)
         }
         applyUsbData(dpm, admin, BuildConfig.ALLOW_DEVELOPER_MODE)
     }

@@ -1,12 +1,23 @@
 package com.mip.dpc
 
 /**
- * Settings → Factory reset is blocked only while this app is Device Owner.
- * A recovery-mode wipe still removes Device Owner. Zero-touch re-provision
- * after that wipe is a separate path and is not implemented here.
+ * Device Owner guards. Shop still blocks Settings factory reset (D-080 / D-107).
+ * Lab leaves Settings wipe and LabWipe open. A recovery-mode wipe still removes
+ * Device Owner. Zero-touch re-provision after that wipe is not implemented here.
  */
 object FactoryResetPolicy {
     fun shouldBlock(isDeviceOwner: Boolean): Boolean = isDeviceOwner
+
+    /**
+     * Shop Device Owner still blocks Settings factory reset (D-080).
+     * Lab Device Owner leaves Settings wipe open so this team can re-provision.
+     */
+    fun shouldBlockFactoryReset(isDeviceOwner: Boolean, allowFactoryReset: Boolean): Boolean =
+        isDeviceOwner && !allowFactoryReset
+
+    /** LabWipeActivity is Device Owner wipe for approved lab recovery only. */
+    fun shouldAllowLabWipe(isDeviceOwner: Boolean, allowFactoryReset: Boolean): Boolean =
+        isDeviceOwner && allowFactoryReset
 
     /**
      * After a shop Google account exists, Settings cannot add/remove/switch it (D-081).
@@ -19,15 +30,16 @@ object FactoryResetPolicy {
     fun shouldBlockSideload(isDeviceOwner: Boolean): Boolean = isDeviceOwner
 
     /**
-     * Customer builds hide developer options. The lab build used by this team
-     * keeps USB debugging so a tablet under development stays reachable.
+     * Hide developer options only when the build does not allow them.
+     * Lab and the shop pilot leave USB debugging open so a defective DPC
+     * can still be recovered over the cable.
      */
     fun shouldBlockDeveloperMode(isDeviceOwner: Boolean, allowDeveloperMode: Boolean): Boolean =
         isDeviceOwner && !allowDeveloperMode
 
     /**
-     * Customer builds turn USB data off, so a computer or a car cannot read the
-     * device over the cable. Charging stays. The lab build keeps the cable open.
+     * Turn USB data off only when the build does not allow developer mode.
+     * Charging stays. Lab and the shop pilot keep the cable open.
      */
     fun shouldBlockUsbData(isDeviceOwner: Boolean, allowDeveloperMode: Boolean): Boolean =
         isDeviceOwner && !allowDeveloperMode

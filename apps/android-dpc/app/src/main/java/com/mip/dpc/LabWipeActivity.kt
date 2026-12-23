@@ -24,8 +24,13 @@ class LabWipeActivity : Activity() {
         }
 
         val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        if (!dpm.isDeviceOwnerApp(packageName)) {
-            shell.body.text = "Refused: not Device Owner."
+        val isDeviceOwner = dpm.isDeviceOwnerApp(packageName)
+        if (!FactoryResetPolicy.shouldAllowLabWipe(isDeviceOwner, BuildConfig.ALLOW_FACTORY_RESET)) {
+            shell.body.text = if (!isDeviceOwner) {
+                "Refused: not Device Owner."
+            } else {
+                "Refused: lab wipe is lab-only."
+            }
             return
         }
 
