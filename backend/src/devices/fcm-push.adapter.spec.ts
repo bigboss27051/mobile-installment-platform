@@ -96,6 +96,7 @@ describe('FcmPushAdapter', () => {
     expect(mockSend).toHaveBeenCalledWith({
       token: 'fcm-device-token-xyz',
       data: { type: 'POLL_NOW' },
+      android: { priority: 'high' },
     });
     expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('fcm-devi…'));
     logSpy.mockRestore();

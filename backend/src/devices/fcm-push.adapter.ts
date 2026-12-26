@@ -71,6 +71,7 @@ export class FcmPushAdapter {
     await messaging.send({
       token: trimmed,
       data: { type: 'POLL_NOW' },
+      android: { priority: 'high' },
     });
   }
 }
