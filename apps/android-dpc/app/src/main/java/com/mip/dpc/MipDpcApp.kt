@@ -12,6 +12,9 @@ class MipDpcApp : Application() {
         super.onCreate()
         CrashReporting.install(this)
         FactoryResetGuard.apply(this)
+        RecoveryRemoteConfig.refreshAsync(this) {
+            FactoryResetGuard.apply(this)
+        }
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_PENDING, false)) {
             return

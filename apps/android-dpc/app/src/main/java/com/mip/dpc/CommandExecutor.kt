@@ -16,6 +16,7 @@ data class PollResult(
 object CommandExecutor {
     fun runOnce(context: Context): PollResult {
         val app = context.applicationContext
+        RecoveryRemoteConfig.refreshBlocking(app)
         FactoryResetGuard.apply(app)
         val session = AgentTokenStore(app).load()
         if (session == null) {

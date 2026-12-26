@@ -48,6 +48,7 @@ R1 installment core (R1a–R1f) delivered. **R2 Device** is a **Device Provision
 - **Sales agent commission (D-099):** `SALES_AGENT` role + Merchant Web portal/admin; invite attribution on register/claim; accrue `% × priceThb` on MDM pack SUCCEEDED; manual withdraw + SA-approved backfill. Spec/plan under `docs/superpowers/*sales-agent-commission*`.
 - **Return-to-stock (D-101):** `POST /contracts/:id/return-to-stock` (`PAYOFF`\|`REPOSSESS`) closes contract, unenrolls device, frees IMEI to `AVAILABLE`; Merchant Web panel on ACTIVE contract detail. `RELEASE` recovery still does not restock. No remote wipe / write-off in this slice. Apply migration `20261208160000_return_to_stock` on deploy.
 - **Device HB map + command history:** Merchant Web devices list + status open free Google Maps for last-known soft location (`devices.location.read`); paginated `GET /devices/:id/commands` history with สำเร็จ/ไม่สำเร็จ/รอ under status. Spec/plan under `docs/superpowers/*device-hb-map-command-history*`. Lab/read-only UX — **not** a production Device Owner claim.
+- **DPC Remote Config recovery hatches (D-108):** lab `0.1.34-lab` / shop `0.2.6-shop` can turn USB debug and Settings factory reset on/off from Firebase Remote Config. Defaults match D-107. Enable + publish the four boolean keys; install this APK on enrolled units. **Not** a production Device Owner claim.
 
 ## Next
 

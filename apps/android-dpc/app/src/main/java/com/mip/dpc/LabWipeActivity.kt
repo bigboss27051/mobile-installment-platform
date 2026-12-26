@@ -5,6 +5,7 @@ import android.app.admin.DevicePolicyManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import kotlin.concurrent.thread
 
 /**
  * Lab-only factory wipe via Device Owner.
@@ -25,27 +26,42 @@ class LabWipeActivity : Activity() {
 
         val dpm = getSystemService(DEVICE_POLICY_SERVICE) as DevicePolicyManager
         val isDeviceOwner = dpm.isDeviceOwnerApp(packageName)
-        if (!FactoryResetPolicy.shouldAllowLabWipe(isDeviceOwner, BuildConfig.ALLOW_FACTORY_RESET)) {
-            shell.body.text = if (!isDeviceOwner) {
-                "Refused: not Device Owner."
-            } else {
-                "Refused: lab wipe is lab-only."
+        thread(name = "mip-lab-wipe") {
+            RecoveryRemoteConfig.refreshBlocking(this)
+            FactoryResetGuard.apply(this)
+            val recovery = RecoveryFlagsReader.current(this)
+            runOnUiThread {
+                if (!RecoveryFlagsPolicy.shouldAllowLabWipe(
+                        isDeviceOwner,
+                        BuildConfig.ALLOW_FACTORY_RESET,
+                        recovery.allowFactoryReset,
+                    )
+                ) {
+                    shell.body.text = if (!isDeviceOwner) {
+                        "Refused: not Device Owner."
+                    } else {
+                        "Refused: lab wipe is lab-only."
+                    }
+                    return@runOnUiThread
+                }
+                wipeNow(dpm, shell)
             }
-            return
         }
+    }
 
-        val flags = DevicePolicyManager.WIPE_EXTERNAL_STORAGE
+    private fun wipeNow(dpm: DevicePolicyManager, shell: LabShellViews) {
+        val wipeFlags = DevicePolicyManager.WIPE_EXTERNAL_STORAGE
         val reason = "MIP lab FRP re-prove (approved wipe)"
-        shell.body.text = "Wiping via Device Owner (flags=$flags). Device should reboot."
-        Log.w(TAG, "Lab wipe starting: flags=$flags reason=$reason")
+        shell.body.text = "Wiping via Device Owner (flags=$wipeFlags). Device should reboot."
+        Log.w(TAG, "Lab wipe starting: flags=$wipeFlags reason=$reason")
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                dpm.wipeDevice(flags)
+                dpm.wipeDevice(wipeFlags)
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                dpm.wipeData(flags, reason)
+                dpm.wipeData(wipeFlags, reason)
             } else {
                 @Suppress("DEPRECATION")
-                dpm.wipeData(flags)
+                dpm.wipeData(wipeFlags)
             }
             Log.w(TAG, "wipe call returned without exception")
         } catch (error: Exception) {

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<defaultsMap>
+    <entry>
+        <key>dpc_lab_allow_developer_mode</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>dpc_lab_allow_factory_reset</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>dpc_shop_allow_developer_mode</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>dpc_shop_allow_factory_reset</key>
+        <value>false</value>
+    </entry>
+</defaultsMap>

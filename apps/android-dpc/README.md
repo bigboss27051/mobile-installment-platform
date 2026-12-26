@@ -6,8 +6,8 @@ Android Device Policy Controller (`com.mip.dpc`). **Lab evidence ≠ production 
 
 | Flavor | Version | Default `API_BASE_URL` |
 |--------|---------|-------------------------|
-| `lab` | `0.1.33-lab` | `https://api-dev.mb-pay.net/api/v1` (local Nest: `-PmipApiBaseUrl=http://10.0.2.2:3000/api/v1`) |
-| `shop` | `0.2.5-shop` | **empty** unless `-PmipApiBaseUrl=https://api-dev.mb-pay.net/api/v1` (or prod host) |
+| `lab` | `0.1.34-lab` | `https://api-dev.mb-pay.net/api/v1` (local Nest: `-PmipApiBaseUrl=http://10.0.2.2:3000/api/v1`) |
+| `shop` | `0.2.6-shop` | **empty** unless `-PmipApiBaseUrl=https://api-dev.mb-pay.net/api/v1` (or prod host) |
 
 `applicationId` stays `com.mip.dpc` for both. Admin component: `com.mip.dpc/com.mip.dpc.MipDeviceAdminReceiver`.
 
@@ -17,8 +17,9 @@ Android Device Policy Controller (`com.mip.dpc`). **Lab evidence ≠ production 
 - Command delivery via WorkManager + FCM; Lock Task (`MpPayLockActivity`) + package suspend
 - REMINDER notification; LOCK preserves emergency dial (`tel:112`)
 - Lab-only wipe activity requires human confirm — does not clear Google FRP
-- Lab Device Owner leaves Settings factory reset open (D-107). Shop still blocks it
-- Shop pilot leaves USB debugging / USB data open (D-107) so engineering can recover a defective DPC; re-lock before a production Device Owner claim
+- Lab Device Owner leaves Settings factory reset open by default (D-107). Shop still blocks it by default
+- Shop pilot leaves USB debugging / USB data open by default (D-107) so engineering can recover a defective DPC; re-lock before a production Device Owner claim
+- Firebase Remote Config can override those two recovery hatches per channel (D-108). Defaults match D-107 until the console publishes new values. Existing enrolled units need this APK before a console toggle applies
 
 ## Build
 
@@ -31,7 +32,18 @@ cp app/google-services.json.example app/google-services.json
 # Replace placeholders with values from Firebase Console → Project settings → Your apps
 ```
 
-FCM and **Crashlytics** need a real `google-services.json` from the lab/prod Firebase project. In Firebase Console, enable Crashlytics for the Android app `com.mip.dpc`. Restrict the Android API key to package `com.mip.dpc` (+ signing cert SHA) in Google Cloud Console.
+FCM, **Crashlytics**, and **Remote Config** need a real `google-services.json` from the lab/prod Firebase project. In Firebase Console, enable Crashlytics and Remote Config for the Android app `com.mip.dpc`. Restrict the Android API key to package `com.mip.dpc` (+ signing cert SHA) in Google Cloud Console.
+
+Remote Config keys (boolean). Publish after edit. Devices pick up on app start, reboot recovery, or the next command poll (minimum fetch interval 60s):
+
+| Key | Default | Effect when `true` |
+|-----|---------|-------------------|
+| `dpc_lab_allow_developer_mode` | `true` | Lab leaves USB debugging and USB data open |
+| `dpc_lab_allow_factory_reset` | `true` | Lab leaves Settings factory reset and `LabWipeActivity` open |
+| `dpc_shop_allow_developer_mode` | `true` | Shop pilot leaves USB debugging and USB data open |
+| `dpc_shop_allow_factory_reset` | `false` | Shop Settings factory reset. `LabWipeActivity` stays lab-only even if this is `true` |
+
+Lab and shop share `applicationId` `com.mip.dpc`, so the keys are channel-scoped. Fetch failure keeps the last cached values, then the flavor defaults.
 
 Crashlytics custom keys are limited to channel / version / device-owner flag (D-106) — no tokens, IMEI, or national IDs.
 
